@@ -3145,8 +3145,8 @@ function kittens(){
   let tk='',due=0,dur=0,has=false;
   function plan(){
     if(G.phase!=='play'||G.paused)return null;const d=G.pend,p=G.players[d?d.by:G.cur],slow=on(p)?1:.3;
-    if(!d)return ['t'+G.n,60000*slow];if(d.k==='play')return ['p'+d.id,5000];
-    return [d.k+G.n,{boom:15000,put:30000,give:30000,rig:40000}[d.k]*slow];
+    if(d?.k==='play')return ['p'+d.id,5000];
+    return null;
   }
   function sched(){const p=plan();has=!!p;if(!p){tk='';return}if(p[0]!==tk){tk=p[0];dur=p[1];due=Date.now()+dur}}
   function change(f){
@@ -3157,7 +3157,7 @@ function kittens(){
   function upd(){if(dead)return;G.ts=Date.now();sched();save('ek-game',G);render();pub()}
   function view(i){
     const d=G.pend,p=G.players[i],mine=d&&d.by===i;
-    return {k:'me',seat:i,phase:G.phase,n:G.n,paused:!!G.paused,pl:G.players.map(q=>({n:q.name,c:q.hand?.length||0,o:!!q.out})),cur:G.cur,turns:G.turns,dir:G.dir,deck:G.deck?.length||0,up:!!G.deck?.[0]?.up,odds:G.deck?ekOdds(G):0,win:G.win,log:G.log.slice(-3),tm:has?{ms:dur,left:Math.max(0,due-Date.now())}:null,
+    return {k:'me',seat:i,phase:G.phase,n:G.n,paused:!!G.paused,pl:G.players.map(q=>({n:q.name,c:q.hand?.length||0,o:!!q.out})),cur:G.cur,turns:G.turns,dir:G.dir,deck:G.deck?.length||0,up:!!G.deck?.[0]?.up,win:G.win,log:G.log.slice(-3),tm:has?{ms:dur,left:Math.max(0,due-Date.now())}:null,
       hand:p.hand||[],msg:p.msg||'',top:p.view||null,disc:G.phase==='play'&&i===G.cur&&!d?Object.values(Object.fromEntries(G.discard.map(c=>[c.t,c]))):[],
       pend:d?{k:d.k,by:d.by,id:d.id,say:d.say,no:d.no,t:d.t,to:d.to}:null,rig:mine&&d.k==='rig'?G.deck.slice(0,3):null};
   }
@@ -3185,7 +3185,7 @@ function kittens(){
   const acts={
     start(){if(G.players.length<2||(!G.exp&&G.players.length>5))return;ekDeal(G,R);tone(520,.3);upd()},
     exp(){G.exp=!G.exp;upd()},
-    help(){dlg.innerHTML=`<div class="row top"><h2>How to play</h2><button class="main" data-a="close">Got it</button></div><p><b>On your turn:</b> play as many cards as you like, then draw one card to end your turn.</p><p style="margin-top:8px"><b>Draw an Exploding Kitten</b> and you're out, unless you use an Defuse. Then you secretly hide the kitten back in the deck. Last player left wins.</p><p style="margin-top:8px"><b>The Imploding Kitten</b> can't be defused. The first person to draw it puts it back face up. Whoever draws it next is out.</p><p style="margin-top:8px"><b>Matching cards:</b> two steal a random card. Three let you ask for a card by name. Five different cards take one from the discards.</p><ul style="margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px">${[...EKA,'nuh','tape'].map(t=>'<li><b>'+EKC[t][0]+':</b> '+EKC[t][1]+'</li>').join('')}</ul>`;dlg.showModal()},
+    help(){dlg.innerHTML=`<div class="row top"><h2>How to play</h2><button class="main" data-a="close">Got it</button></div><p><b>On your turn:</b> play as many cards as you like, then draw one card to end your turn.</p><p style="margin-top:8px"><b>Draw an Exploding Kitten</b> and you're out, unless you use a Defuse. Then you secretly hide the kitten back in the deck. Last player left wins.</p><p style="margin-top:8px"><b>The Imploding Kitten</b> can't be defused. The first person to draw it puts it back face up. Whoever draws it next is out.</p><p style="margin-top:8px"><b>Online play:</b> players have five seconds to play a Nope before a card resolves. Other turns have no time limit.</p><p style="margin-top:8px"><b>Matching cards:</b> two steal a random card. Three let you ask for a card by name. Five different cards take one from the discards.</p><ul style="margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px">${[...EKA,'nuh','tape'].map(t=>'<li><b>'+EKC[t][0]+':</b> '+EKC[t][1]+'</li>').join('')}</ul>`;dlg.showModal()},
     kick(d){if(G.phase==='lobby'){G.players.splice(+d.i,1);upd()}},
     pause(){G.paused=!G.paused;tk='';upd()},
     full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})},
@@ -3210,7 +3210,7 @@ function kittens(){
       const d=G.pend,odds=ekOdds(G),c=P[G.cur],td=G.discard.at(-1),txt=d?{play:esc(d.say||'')+(d.no?`<br><span class="kno">${d.no%2?'Nope! Canceled':'Nope to that! Back on'}</span>`:''),boom:esc(P[d.by].name)+' drew an Exploding Kitten!',put:esc(P[d.by].name)+' is hiding it in the deck',give:esc(P[d.by].name)+' is choosing a card to give '+esc(P[d.to]?.name),rig:esc(P[d.by].name)+' is reordering the deck'}[d.k]:esc(c.name)+'\'s turn';
       h=`<div class="row top"><h2>Exploding Kittens</h2><div class="row">${btn('pause',G.paused?'Resume':'Pause',G.paused?'main':'quiet')}${btn('full','Full screen','quiet')}${btn('again','Start over','quiet')}</div></div>
       <div class="ktable"><div class="kmid"><div class="kpiles"><div><div class="kcard back ${G.deck[0]?.up?'up':''}" ${G.deck[0]?.up?ekStyle('hole'):''}>${G.deck[0]?.up?ekIcon('hole')+'<b>Imploding Kitten</b>':ekIcon('boom')}</div><p><b>${G.deck.length}</b> cards left</p></div><div>${td?`<div class="kcard" ${ekStyle(td.t)}>${ekIcon(td.t)}<b>${EKC[td.t][0]}</b></div>`:'<div class="kcard none"></div>'}<p>Last played</p></div></div>
-      <div class="kodds"><span>Chance of kaboom on the next draw</span><b class="num">${odds}%</b></div></div>
+      </div>
       <div class="ksay"><div class="big">${G.paused?'Paused':txt}</div>${d?.k==='play'&&!G.paused?'<p>Anyone with a Nope can stop it</p>':!d&&G.turns>1?`<p>${G.turns} turns to take</p>`:''}${bar()}<ul>${G.log.slice(-5,-1).reverse().map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
       ${!online()?'<p class="warn">Phones are disconnected. Reconnecting…</p>':''}
       <div class="kpl" style="grid-template-columns:repeat(${P.length},minmax(0,1fr))">${P.map((p,i)=>`<div class="kp ${p.out?'out':''} ${i===G.cur&&!p.out?'now':''}"><b>${esc(p.name)}</b><span>${p.out?'Out':p.hand.length+(p.hand.length===1?' card':' cards')}${!p.out&&!on(p)?', offline':''}</span></div>`).join('')}</div><p class="note" style="text-align:center;margin-top:6px">Play goes ${G.dir>0?'left to right':'right to left'}</p>`;
@@ -3279,7 +3279,7 @@ function ephone(room){
         let top='';
         if(S.paused)top='<p class="warn">Game paused</p>';
         else if(mine&&d.k==='boom')top=`<h1>Exploding Kitten!</h1>${tb}<button class="kboom" data-x="unplug">Defuse it!</button>`;
-        else if(mine&&d.k==='put'){const L=S.deck;top=`<h2>${d.t==='hole'?'You found the Imploding Kitten. Where does it go, face up?':'Hide the kitten. Nobody else sees where.'}</h2>${tb}<div class="kopts">${[['0','Top'],...(L>1?[['1','2nd']]:[]),...(L>2?[['2','3rd']]:[]),...(L>4?[['4','5th']]:[]),...(L>7?[['7','8th']]:[]),...(L>3?[[String(Math.floor(L/2)),'Middle']]:[]),[String(L),'Bottom'],['r','Surprise me']].map(([v,l])=>`<button class="main" data-pos="${v}">${l}</button>`).join('')}</div>`}
+        else if(mine&&d.k==='put'){const L=S.deck;top=`<h2>${d.t==='hole'?'You found the Imploding Kitten. Where does it go, face up?':'Hide the kitten. Nobody else sees where.'}</h2>${tb}<div class="kopts">${[...Array.from({length:L+1},(_,i)=>[String(i),i===0?'Top':i===L?'Bottom':'After '+i+(i===1?' card':' cards')]),['r','Surprise me']].map(([v,l])=>`<button class="main" data-pos="${v}">${l}</button>`).join('')}</div>`}
         else if(mine&&d.k==='give')top=`<h2>Give ${name(d.to)} a card</h2>${tb}<p>Tap the one to give up.</p>`;
         else if(mine&&d.k==='rig'&&S.rig)top=`<h2>Tap the cards in the order you want them drawn</h2>${tb}<div class="khand">${S.rig.map(c=>card(c,`data-rig="${c.id}" aria-pressed="${ord.includes(c.id)}"`,ord.includes(c.id)?ord.indexOf(c.id)+1:'')).join('')}</div><button class="main" data-x="rig" ${ord.length===S.rig.length?'':'disabled'}>Set the order</button>`;
         else if(d)top=`<h2>${d.k==='play'?esc(d.say)+(d.no?d.no%2?' (canceled)':' (back on)':''):d.k==='boom'?name(d.by)+' drew an Exploding Kitten!':d.k==='put'?name(d.by)+' is hiding it in the deck':d.k==='give'?name(d.by)+' is choosing a card':name(d.by)+' is reordering the deck'}</h2>${tb}${nuh?'<button class="kboom" data-x="nuh">Nope!</button>':''}`;
@@ -3291,8 +3291,8 @@ function ephone(room){
             else if(c==='triple')top+=`<p>Ask for which card?</p><div class="kopts">${Object.keys(EKC).filter(t=>t!=='boom'&&t!=='hole').map(t=>`<button class="main" data-want="${t}">${EKC[t][0]}</button>`).join('')}</div>`;
             else if(c==='five')top+=`<p>Take which discard?</p><div class="kopts">${S.disc.map(x=>`<button class="main" data-pick="${x.id}">${EKC[x.t][0]}</button>`).join('')}</div>`;
             top+='<button class="quiet" data-x="cancel">Cancel</button>';
-          }else top+=`<div class="kgo"><button class="main" data-x="draw" ${waiting()?'disabled':''}>Draw and end turn</button>${sel.length?`<button class="kplay" data-x="play" ${ok&&!waiting()?'':'disabled'}>${ok?'Play '+({pair:'pair',triple:'three of a kind',five:'five different'}[c]||EKC[c][0]):'Can\'t play that'}</button>`:''}</div><p class="note">${S.up?'<b>The Imploding Kitten is on top!</b>':`${S.deck} cards left. ${S.odds}% chance of kaboom.`}</p>`;
-        }else top=`<h2>${name(S.cur)}'s turn</h2><p class="note">${S.deck} cards left. ${S.up?'The Imploding Kitten is on top!':S.odds+'% chance of kaboom.'}</p>`;
+          }else top+=`<div class="kgo"><button class="main" data-x="draw" ${waiting()?'disabled':''}>Draw and end turn</button>${sel.length?`<button class="kplay" data-x="play" ${ok&&!waiting()?'':'disabled'}>${ok?'Play '+({pair:'pair',triple:'three of a kind',five:'five different'}[c]||EKC[c][0]):'Can\'t play that'}</button>`:''}</div><p class="note">${S.up?'<b>The Imploding Kitten is on top!</b>':`${S.deck} cards left.`}</p>`;
+        }else top=`<h2>${name(S.cur)}'s turn</h2><p class="note">${S.deck} cards left. ${S.up?'The Imploding Kitten is on top!':'Draw carefully.'}</p>`;
         if(S.top&&myTurn)top+=`<div class="ktop"><b>Next cards:</b> ${S.top.map((t,i)=>(i+1)+'. '+EKC[t][0]).join(', ')}</div>`;
         if(S.msg)top+=`<p class="ktop">${esc(S.msg)}</p>`;
         const order=Object.keys(EKC),hand=[...S.hand].sort((a,c)=>order.indexOf(a.t)-order.indexOf(c.t)),can=myTurn&&!d||mine&&d.k==='give';
