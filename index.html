@@ -153,6 +153,7 @@ body.kb{--bg:#4a1526;--deep:#2e0a16;--tile:#6e2238;--hi:#96384f;--soft:#f3d3c4;-
 .opt:hover{background:var(--buzz)}
 .mini .gone{color:var(--soft);text-decoration:line-through;opacity:.5}
 .mini span.gone{background:none;box-shadow:inset 0 0 0 2px var(--tile)}
+.late{background:var(--t0);color:var(--deep);border-radius:14px;padding:10px 26px;font:clamp(26px,4vw,56px)/1.2 "Lilita One",sans-serif}
 .timer{width:min(420px,80%);height:14px;border-radius:7px;background:var(--deep);overflow:hidden}
 .timer i{display:block;height:100%;background:var(--buzz);transform-origin:left;animation:drain linear both}
 @keyframes drain{to{transform:scaleX(0)}}
@@ -2655,103 +2656,103 @@ async function tqFetch(title){
   return {pg,e,L};
 }
 
-// ---- Exploding Kittens rules. Every change to a game goes through these functions; deck[0] is the top card.
-const EKC={boom:['Exploding Kitten','Defuse it or you\'re out.'],hole:['Imploding Kitten','Nothing stops it once it\'s face up.'],unplug:['Defuse','Saves you from an Exploding Kitten.'],push:['Attack','End your turn without drawing. The next player takes 2 turns.'],aim:['Targeted Attack','Like Attack, but you pick who.'],skip:['Skip','End one turn without drawing.'],flip:['Reverse','Reverse the order and end one turn without drawing.'],crumb:['Draw from the Bottom','Draw from the bottom of the deck.'],borrow:['Favor','Someone has to give you a card. They choose which.'],blend:['Shuffle','Shuffle the deck.'],peek:['See the Future','See the top 3 cards.'],rig:['Alter the Future','See the top 3 cards and reorder them.'],nuh:['Nope','Cancel a card someone just played.'],spork:['Tacocat','Play 2 matching to steal a card.'],whisk:['Cattermelon','Play 2 matching to steal a card.'],ladle:['Hairy Potato Cat','Play 2 matching to steal a card.'],tongs:['Beard Cat','Play 2 matching to steal a card.'],grater:['Rainbow-Ralphing Cat','Play 2 matching to steal a card.'],tape:['Feral Cat','Matches any cat card.']};
-const EKU=['spork','whisk','ladle','tongs','grater'],EKA=['push','aim','skip','flip','crumb','borrow','blend','peek','rig'];
-const EKBASE={push:4,borrow:4,nuh:5,blend:4,skip:4,peek:5,spork:4,whisk:4,ladle:4,tongs:4,grater:4},EKEXP={flip:4,crumb:4,tape:4,rig:4,aim:3};
-const ekRand=n=>{const x=new Uint32Array(1),m=Math.floor(2**32/n)*n;do crypto.getRandomValues(x);while(x[0]>=m);return x[0]%n};
-const ekShuffle=(a,R)=>{for(let i=a.length-1;i>0;i--){const k=R(i+1);[a[i],a[k]]=[a[k],a[i]]}return a};
+// ---- Kitchen Kaboom rules. Every change to a game goes through these functions; deck[0] is the top card.
+const KBC={boom:['Kaboom Toaster','Unplug it or you\'re out.'],hole:['Black Hole','Nothing stops it once it\'s face up.'],unplug:['Unplug','Saves you from a Kaboom Toaster.'],push:['Dinner Rush','End your turn without drawing. The next player takes 2 turns.'],aim:['Special Order','Like Dinner Rush, but you pick who.'],skip:['Coffee Break','End one turn without drawing.'],flip:['Flapjack','Reverse the order and end one turn without drawing.'],crumb:['Crumb Tray','Draw from the bottom of the deck.'],borrow:['Cup of Sugar','Someone has to give you a card. They choose which.'],blend:['Blender','Shuffle the deck.'],peek:['Oven Window','See the top 3 cards.'],rig:['Meal Prep','See the top 3 cards and reorder them.'],nuh:['Nuh-uh','Cancel a card someone just played.'],spork:['Spork','Play 2 matching to steal a card.'],whisk:['Whisk','Play 2 matching to steal a card.'],ladle:['Ladle','Play 2 matching to steal a card.'],tongs:['Tongs','Play 2 matching to steal a card.'],grater:['Grater','Play 2 matching to steal a card.'],tape:['Mystery Utensil','Matches any utensil.']};
+const KBU=['spork','whisk','ladle','tongs','grater'],KBA=['push','aim','skip','flip','crumb','borrow','blend','peek','rig'];
+const KBBASE={push:4,borrow:4,nuh:5,blend:4,skip:4,peek:5,spork:4,whisk:4,ladle:4,tongs:4,grater:4},KBEXP={flip:4,crumb:4,tape:4,rig:4,aim:3};
+const kbRand=n=>{const x=new Uint32Array(1),m=Math.floor(2**32/n)*n;do crypto.getRandomValues(x);while(x[0]>=m);return x[0]%n};
+const kbShuffle=(a,R)=>{for(let i=a.length-1;i>0;i--){const k=R(i+1);[a[i],a[k]]=[a[k],a[i]]}return a};
 // what a set of cards does when played together, or null
-function ekCombo(t){
-  if(t.some(x=>!EKC[x]||x==='boom'||x==='hole'))return null;
+function kbCombo(t){
+  if(t.some(x=>!KBC[x]||x==='boom'||x==='hole'))return null;
   const set=new Set(t);
-  if(t.length===1)return EKA.includes(t[0])?t[0]:null;
-  if(t.length===2||t.length===3){const u=new Set(t.filter(x=>x!=='tape'));if(set.size===1||(t.every(x=>x==='tape'||EKU.includes(x))&&u.size<2))return t.length===2?'pair':'triple'}
+  if(t.length===1)return KBA.includes(t[0])?t[0]:null;
+  if(t.length===2||t.length===3){const u=new Set(t.filter(x=>x!=='tape'));if(set.size===1||(t.every(x=>x==='tape'||KBU.includes(x))&&u.size<2))return t.length===2?'pair':'triple'}
   return t.length===5&&set.size===5?'five':null;
 }
-const ekNeedsTarget=c=>['aim','borrow','pair','triple'].includes(c);
-const ekAlive=G=>G.players.map((p,i)=>p.out?-1:i).filter(i=>i>=0);
-const ekLog=(G,s)=>{G.log.push(s);if(G.log.length>40)G.log.shift()};
-function ekDeal(G,R){
+const kbNeedsTarget=c=>['aim','borrow','pair','triple'].includes(c);
+const kbAlive=G=>G.players.map((p,i)=>p.out?-1:i).filter(i=>i>=0);
+const kbLog=(G,s)=>{G.log.push(s);if(G.log.length>40)G.log.shift()};
+function kbDeal(G,R){
   const n=G.players.length;let id=0;const mk=(t,c)=>Array.from({length:c},()=>({id:++id,t})),of=o=>Object.entries(o).flatMap(([t,c])=>mk(t,c));
-  let deck=ekShuffle([...of(EKBASE),...(G.exp?of(EKEXP):[])],R);const un=mk('unplug',6);
+  let deck=kbShuffle([...of(KBBASE),...(G.exp?of(KBEXP):[])],R);const un=mk('unplug',6);
   for(const p of G.players){p.out=false;p.view=null;p.msg='';p.hand=[un.pop(),...deck.splice(0,7)]}
   deck.push(...un.splice(0,n<4?2:6),...mk('boom',G.exp?Math.max(1,n-2):n-1),...(G.exp?mk('hole',1):[]));
-  Object.assign(G,{phase:'play',deck:ekShuffle(deck,R),discard:[],dir:1,cur:R(n),turns:1,attacked:false,pend:null,held:null,log:[],win:null,n:(G.n||0)+1,pid:0});
-  ekLog(G,G.players[G.cur].name+' goes first');
+  Object.assign(G,{phase:'play',deck:kbShuffle(deck,R),discard:[],dir:1,cur:R(n),turns:1,attacked:false,pend:null,held:null,log:[],win:null,n:(G.n||0)+1,pid:0});
+  kbLog(G,G.players[G.cur].name+' goes first');
 }
-function ekNext(G,from){let i=from;do i=(i+G.dir+G.players.length)%G.players.length;while(G.players[i].out);return i}
-function ekStart(G,i,turns,att){G.cur=i;G.turns=turns;G.attacked=att}
-function ekEnd(G){G.players[G.cur].view=null;if(--G.turns<1)ekStart(G,ekNext(G,G.cur),1,false)}
-function ekHit(G,t){G.players[G.cur].view=null;ekStart(G,t,(G.attacked?G.turns:0)+2,true)}
-function ekDie(G,i,why){
-  const p=G.players[i];p.out=true;p.view=null;G.discard.push(...p.hand);p.hand=[];G.held=null;G.pend=null;ekLog(G,p.name+(why==='hole'?' drew the Imploding Kitten':' went kaboom'));
-  const a=ekAlive(G);if(a.length===1){G.phase='over';G.win=a[0];ekLog(G,G.players[a[0]].name+' wins')}else ekStart(G,ekNext(G,i),1,false);
+function kbNext(G,from){let i=from;do i=(i+G.dir+G.players.length)%G.players.length;while(G.players[i].out);return i}
+function kbStart(G,i,turns,att){G.cur=i;G.turns=turns;G.attacked=att}
+function kbEnd(G){G.players[G.cur].view=null;if(--G.turns<1)kbStart(G,kbNext(G,G.cur),1,false)}
+function kbHit(G,t){G.players[G.cur].view=null;kbStart(G,t,(G.attacked?G.turns:0)+2,true)}
+function kbDie(G,i,why){
+  const p=G.players[i];p.out=true;p.view=null;G.discard.push(...p.hand);p.hand=[];G.held=null;G.pend=null;kbLog(G,p.name+(why==='hole'?' fell into the Black Hole':' went kaboom'));
+  const a=kbAlive(G);if(a.length===1){G.phase='over';G.win=a[0];kbLog(G,G.players[a[0]].name+' wins')}else kbStart(G,kbNext(G,i),1,false);
 }
-function ekDraw(G,bottom){
+function kbDraw(G,bottom){
   const i=G.cur,p=G.players[i],c=bottom?G.deck.pop():G.deck.shift();p.msg='';
-  if(c.t==='boom'){if(p.hand.some(x=>x.t==='unplug')){G.held=c;G.pend={k:'boom',by:i};ekLog(G,p.name+' drew an Exploding Kitten!')}else ekDie(G,i,'boom')}
-  else if(c.t==='hole'){if(c.up)ekDie(G,i,'hole');else{c.up=true;G.held=c;G.pend={k:'put',by:i,t:'hole'};ekLog(G,p.name+' found the Imploding Kitten and puts it back face up')}}
-  else{p.hand.push(c);p.msg='You drew '+EKC[c.t][0];ekLog(G,p.name+' drew a card'+(bottom?' from the bottom':''));ekEnd(G)}
+  if(c.t==='boom'){if(p.hand.some(x=>x.t==='unplug')){G.held=c;G.pend={k:'boom',by:i};kbLog(G,p.name+' drew a Kaboom Toaster!')}else kbDie(G,i,'boom')}
+  else if(c.t==='hole'){if(c.up)kbDie(G,i,'hole');else{c.up=true;G.held=c;G.pend={k:'put',by:i,t:'hole'};kbLog(G,p.name+' found the Black Hole and puts it back face up')}}
+  else{p.hand.push(c);p.msg='You drew '+KBC[c.t][0];kbLog(G,p.name+' drew a card'+(bottom?' from the bottom':''));kbEnd(G)}
 }
-function ekTake(G,from,to,c){const f=G.players[from],t=G.players[to];f.hand=f.hand.filter(x=>x!==c);t.hand.push(c);t.msg='You got '+EKC[c.t][0]+' from '+f.name;f.msg=t.name+' took your '+EKC[c.t][0]}
-function ekResolve(G,R){
+function kbTake(G,from,to,c){const f=G.players[from],t=G.players[to];f.hand=f.hand.filter(x=>x!==c);t.hand.push(c);t.msg='You got '+KBC[c.t][0]+' from '+f.name;f.msg=t.name+' took your '+KBC[c.t][0]}
+function kbResolve(G,R){
   const d=G.pend;if(d?.k!=='play')return false;G.pend=null;G.n++;const p=G.players[d.by],t=G.players[d.target];
-  if(d.no%2){ekLog(G,d.label+' was canceled');return true}
+  if(d.no%2){kbLog(G,d.label+' was canceled');return true}
   switch(d.c){
-    case'skip':ekEnd(G);break;
-    case'flip':G.dir*=-1;ekEnd(G);break;
-    case'push':ekHit(G,ekNext(G,d.by));break;
-    case'aim':ekHit(G,d.target);break;
-    case'crumb':ekDraw(G,true);break;
-    case'blend':ekShuffle(G.deck,R);p.view=null;break;
+    case'skip':kbEnd(G);break;
+    case'flip':G.dir*=-1;kbEnd(G);break;
+    case'push':kbHit(G,kbNext(G,d.by));break;
+    case'aim':kbHit(G,d.target);break;
+    case'crumb':kbDraw(G,true);break;
+    case'blend':kbShuffle(G.deck,R);p.view=null;break;
     case'peek':p.view=G.deck.slice(0,3).map(c=>c.t);break;
     case'rig':G.pend={k:'rig',by:d.by};break;
     case'borrow':if(t.hand.length)G.pend={k:'give',by:d.target,to:d.by};break;
-    case'pair':if(t.hand.length){ekTake(G,d.target,d.by,t.hand[R(t.hand.length)]);ekLog(G,p.name+' stole a card from '+t.name)}break;
-    case'triple':{const c=t.hand.find(x=>x.t===d.want);if(c){ekTake(G,d.target,d.by,c);ekLog(G,p.name+' took '+EKC[d.want][0]+' from '+t.name)}else{p.msg=t.name+' didn\'t have it';ekLog(G,t.name+' didn\'t have '+EKC[d.want][0])}break}
-    case'five':{const c=G.discard.find(x=>x.id===d.pick);if(c){G.discard=G.discard.filter(x=>x!==c);p.hand.push(c);p.msg='You got '+EKC[c.t][0];ekLog(G,p.name+' took '+EKC[c.t][0]+' from the discards')}break}
+    case'pair':if(t.hand.length){kbTake(G,d.target,d.by,t.hand[R(t.hand.length)]);kbLog(G,p.name+' stole a card from '+t.name)}break;
+    case'triple':{const c=t.hand.find(x=>x.t===d.want);if(c){kbTake(G,d.target,d.by,c);kbLog(G,p.name+' took '+KBC[d.want][0]+' from '+t.name)}else{p.msg=t.name+' didn\'t have it';kbLog(G,t.name+' didn\'t have '+KBC[d.want][0])}break}
+    case'five':{const c=G.discard.find(x=>x.id===d.pick);if(c){G.discard=G.discard.filter(x=>x!==c);p.hand.push(c);p.msg='You got '+KBC[c.t][0];kbLog(G,p.name+' took '+KBC[c.t][0]+' from the discards')}break}
   }
   return true;
 }
 // one move from one player; returns true only if it was legal and happened
-function ekAct(G,s,m,R){
+function kbAct(G,s,m,R){
   const p=G.players[s],d=G.pend;if(G.phase!=='play'||!p||p.out)return false;
   const done=()=>{G.n++;return true};
   if(m.a==='nuh'){
     const c=p.hand.find(x=>x.t==='nuh');if(d?.k!=='play'||!c||m.pid!==d.id)return false;
-    p.hand=p.hand.filter(x=>x!==c);G.discard.push(c);d.no++;d.last=s;d.id=++G.pid;ekLog(G,p.name+' said Nope');return done();
+    p.hand=p.hand.filter(x=>x!==c);G.discard.push(c);d.no++;d.last=s;d.id=++G.pid;kbLog(G,p.name+' said Nuh-uh');return done();
   }
-  if(m.a==='unplug'){const c=p.hand.find(x=>x.t==='unplug');if(d?.k!=='boom'||d.by!==s||!c)return false;p.hand=p.hand.filter(x=>x!==c);G.discard.push(c);G.pend={k:'put',by:s,t:'boom'};ekLog(G,p.name+' defused it');return done()}
-  if(m.a==='put'){if(d?.k!=='put'||d.by!==s||!Number.isInteger(m.pos)||m.pos<0||m.pos>G.deck.length)return false;G.deck.splice(m.pos,0,G.held);G.held=null;G.pend=null;ekLog(G,p.name+' put it back in the deck');ekEnd(G);return done()}
-  if(m.a==='give'){const c=p.hand.find(x=>x.id===m.id);if(d?.k!=='give'||d.by!==s||!c)return false;G.pend=null;ekTake(G,s,d.to,c);p.msg='You gave away '+EKC[c.t][0];ekLog(G,p.name+' gave '+G.players[d.to].name+' a card');return done()}
-  if(m.a==='rig'){const top=G.deck.slice(0,3);if(d?.k!=='rig'||d.by!==s||!Array.isArray(m.order)||m.order.length!==top.length||new Set(m.order).size!==top.length||!m.order.every(x=>top.some(c=>c.id===x)))return false;G.deck.splice(0,top.length,...m.order.map(x=>top.find(c=>c.id===x)));p.view=G.deck.slice(0,3).map(c=>c.t);G.pend=null;ekLog(G,p.name+' reordered the top cards');return done()}
+  if(m.a==='unplug'){const c=p.hand.find(x=>x.t==='unplug');if(d?.k!=='boom'||d.by!==s||!c)return false;p.hand=p.hand.filter(x=>x!==c);G.discard.push(c);G.pend={k:'put',by:s,t:'boom'};kbLog(G,p.name+' unplugged it');return done()}
+  if(m.a==='put'){if(d?.k!=='put'||d.by!==s||!Number.isInteger(m.pos)||m.pos<0||m.pos>G.deck.length)return false;G.deck.splice(m.pos,0,G.held);G.held=null;G.pend=null;kbLog(G,p.name+' put it back in the deck');kbEnd(G);return done()}
+  if(m.a==='give'){const c=p.hand.find(x=>x.id===m.id);if(d?.k!=='give'||d.by!==s||!c)return false;G.pend=null;kbTake(G,s,d.to,c);p.msg='You gave away '+KBC[c.t][0];kbLog(G,p.name+' gave '+G.players[d.to].name+' a card');return done()}
+  if(m.a==='rig'){const top=G.deck.slice(0,3);if(d?.k!=='rig'||d.by!==s||!Array.isArray(m.order)||m.order.length!==top.length||new Set(m.order).size!==top.length||!m.order.every(x=>top.some(c=>c.id===x)))return false;G.deck.splice(0,top.length,...m.order.map(x=>top.find(c=>c.id===x)));p.view=G.deck.slice(0,3).map(c=>c.t);G.pend=null;kbLog(G,p.name+' reordered the top cards');return done()}
   if(d||s!==G.cur)return false;
-  if(m.a==='draw'){ekDraw(G,false);return done()}
+  if(m.a==='draw'){kbDraw(G,false);return done()}
   if(m.a==='play'){
     if(!Array.isArray(m.ids)||new Set(m.ids).size!==m.ids.length)return false;
     const cs=m.ids.map(x=>p.hand.find(c=>c.id===x));if(cs.some(c=>!c))return false;
-    const c=ekCombo(cs.map(x=>x.t));if(!c)return false;const t=G.players[m.target];
-    if(ekNeedsTarget(c)&&(!Number.isInteger(m.target)||!t||t.out||m.target===s||(c!=='aim'&&!t.hand.length)))return false;
-    if(c==='triple'&&(!EKC[m.want]||m.want==='boom'||m.want==='hole'))return false;
+    const c=kbCombo(cs.map(x=>x.t));if(!c)return false;const t=G.players[m.target];
+    if(kbNeedsTarget(c)&&(!Number.isInteger(m.target)||!t||t.out||m.target===s||(c!=='aim'&&!t.hand.length)))return false;
+    if(c==='triple'&&(!KBC[m.want]||m.want==='boom'||m.want==='hole'))return false;
     if(c==='five'&&!G.discard.some(x=>x.id===m.pick))return false;
     p.hand=p.hand.filter(x=>!cs.includes(x));G.discard.push(...cs);p.msg='';
-    const nm=c==='pair'?'a matching pair':c==='triple'?'three of a kind':c==='five'?'five different cards':EKC[c][0],label=nm+(ekNeedsTarget(c)?' on '+t.name:'')+(c==='triple'?', asking for '+EKC[m.want][0]:'');
-    G.pend={k:'play',id:++G.pid,by:s,c,target:ekNeedsTarget(c)?m.target:null,want:m.want,pick:m.pick,no:0,last:s,label:p.name+'\'s '+nm,say:p.name+' played '+label};ekLog(G,G.pend.say);return done();
+    const nm=c==='pair'?'a matching pair':c==='triple'?'three of a kind':c==='five'?'five different cards':KBC[c][0],label=nm+(kbNeedsTarget(c)?' on '+t.name:'')+(c==='triple'?', asking for '+KBC[m.want][0]:'');
+    G.pend={k:'play',id:++G.pid,by:s,c,target:kbNeedsTarget(c)?m.target:null,want:m.want,pick:m.pick,no:0,last:s,label:p.name+'\'s '+nm,say:p.name+' played '+label};kbLog(G,G.pend.say);return done();
   }
   return false;
 }
 // when someone runs out of time
-function ekTimeout(G,R){
+function kbTimeout(G,R){
   const d=G.pend;if(G.phase!=='play')return false;
-  if(!d)return ekAct(G,G.cur,{a:'draw'},R);
-  if(d.k==='play')return ekResolve(G,R);
-  if(d.k==='boom')return ekAct(G,d.by,{a:'unplug'},R);
-  if(d.k==='put')return ekAct(G,d.by,{a:'put',pos:R(G.deck.length+1)},R);
-  if(d.k==='give'){const h=G.players[d.by].hand;return ekAct(G,d.by,{a:'give',id:h[R(h.length)].id},R)}
-  if(d.k==='rig')return ekAct(G,d.by,{a:'rig',order:G.deck.slice(0,3).map(c=>c.id)},R);
+  if(!d)return kbAct(G,G.cur,{a:'draw'},R);
+  if(d.k==='play')return kbResolve(G,R);
+  if(d.k==='boom')return kbAct(G,d.by,{a:'unplug'},R);
+  if(d.k==='put')return kbAct(G,d.by,{a:'put',pos:R(G.deck.length+1)},R);
+  if(d.k==='give'){const h=G.players[d.by].hand;return kbAct(G,d.by,{a:'give',id:h[R(h.length)].id},R)}
+  if(d.k==='rig')return kbAct(G,d.by,{a:'rig',order:G.deck.slice(0,3).map(c=>c.id)},R);
 }
-const ekOdds=G=>G.deck.length?(G.deck[0].up?100:Math.round(100*G.deck.filter(c=>c.t==='boom'||c.up).length/G.deck.length)):0;
+const kbOdds=G=>G.deck.length?(G.deck[0].up?100:Math.round(100*G.deck.filter(c=>c.t==='boom'||c.up).length/G.deck.length)):0;
 
 // ---- network: every message goes through several free public relays at once; duplicates are dropped
 const test=new URLSearchParams(location.search).get('relay');
@@ -2778,8 +2779,8 @@ function paint(html){
 const jh=location.hash.match(/^#judge-([a-z0-9]{5})-([a-z0-9]{12})$/);
 const hash=location.hash.match(/^#j-?([a-z0-9]{5})?$/i);
 addEventListener('hashchange',()=>location.reload());
-const eh=location.hash.match(/^#e(?:-([a-z0-9]{5}))?$/i);
-if(eh)setTimeout(()=>ephone((eh[1]||'').toLowerCase()));else if(location.hash==='#exploding-kittens')setTimeout(kittens);else if(location.hash==='#20-questions')twenty();else if(!jh&&!hash&&location.hash!=='#jeopardy')launcher();else if(jh)judge(jh[1],jh[2]);else if(hash)phone((hash[1]||'').toLowerCase());else host();
+const kh=location.hash.match(/^#k(?:-([a-z0-9]{5}))?$/i);
+if(kh)setTimeout(()=>kphone((kh[1]||'').toLowerCase()));else if(location.hash==='#kitchen-kaboom')setTimeout(kitchen);else if(location.hash==='#20-questions')twenty();else if(!jh&&!hash&&location.hash!=='#jeopardy')launcher();else if(jh)judge(jh[1],jh[2]);else if(hash)phone((hash[1]||'').toLowerCase());else host();
 
 // ================= LAUNCHER =================
 function launcher(){
@@ -2787,7 +2788,7 @@ function launcher(){
   let b='',h='',k=0;for(let r=0;r<4;r++)for(let c=0;c<5;c++){const t=r*5+c,out=[3,7,16].includes(t);b+=`<rect x="${c*68+2}" y="${r*55+2}" width="62" height="48" rx="8" fill="${out?'none':t===11?'#eaaa00':'#b3a369'}" stroke="${out?'#2d78b8':'none'}" stroke-width="2"/>`}
   const col=['#eaaa00','#ff8672','#eaaa00','#64ccc9','#ff8672','#eaaa00','#eaaa00','#fff'];
   for(let r=0;r<4;r++)for(let c=0;c<5;c++){const x=30+c*62+(r%2)*31,y=34+r*51,p=[];for(let i=0;i<6;i++){const a=Math.PI/3*i+Math.PI/6;p.push((x+32*Math.cos(a)).toFixed(1)+','+(y+32*Math.sin(a)).toFixed(1))}h+=`<polygon points="${p}" fill="${col[k++]||'#001d38'}"/>`}
-  paint(`<div class="launch"><h1>What are we playing?</h1><div class="games"><a href="#jeopardy"><svg viewBox="0 0 340 220" aria-hidden="true">${b}</svg><h2>Jeopardy</h2><p>Three teams buzz in from their phones, with or without a judge.</p></a><a href="#20-questions"><svg viewBox="0 0 340 220" aria-hidden="true">${h}</svg><h2>20 Questions</h2><p>There's a mystery person. Ask yes or no, then guess who it is.</p></a><a href="#exploding-kittens"><svg viewBox="0 0 340 220" aria-hidden="true"><circle cx="170" cy="110" r="78" fill="#ffb35c"/><path d="M105 85 110 30 150 53M190 53 230 30 235 85" fill="#ffb35c" stroke="#3a1a12" stroke-width="8"/><circle cx="145" cy="105" r="7" fill="#3a1a12"/><circle cx="195" cy="105" r="7" fill="#3a1a12"/><path d="M155 132q15 16 30 0M170 121v12" fill="none" stroke="#3a1a12" stroke-width="7" stroke-linecap="round"/></svg><h2>Exploding Kittens</h2><p>Play cards, dodge exploding kittens, and beware the imploding kitten.</p></a></div><p class="row"><a href="#e" style="color:var(--soft)">Join Exploding Kittens with a code</a><a href="#j" style="color:var(--soft)">Join Jeopardy with a code</a></p></div>`);
+  paint(`<div class="launch"><h1>What are we playing?</h1><div class="games"><a href="#jeopardy"><svg viewBox="0 0 340 220" aria-hidden="true">${b}</svg><h2>Jeopardy</h2><p>Three teams buzz in from their phones, with or without a judge.</p></a><a href="#20-questions"><svg viewBox="0 0 340 220" aria-hidden="true">${h}</svg><h2>20 Questions</h2><p>There's a mystery person. Ask yes or no, then guess who it is.</p></a><a href="#kitchen-kaboom"><svg viewBox="0 0 340 220" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="80" y="96" width="180" height="94" rx="22" fill="#ff6a4d"/><rect x="112" y="60" width="46" height="50" rx="10" fill="#ffd9a0"/><rect x="182" y="44" width="46" height="66" rx="10" fill="#ffd9a0"/><rect x="98" y="94" width="144" height="16" rx="8" fill="#8f2f1e"/><path d="M260 130h16v22" stroke="#8f2f1e" stroke-width="12"/><path d="M60 60 36 40M54 100H22M286 56l26-22M290 92h30M170 28V4" stroke="#eaaa00" stroke-width="9"/><path d="M100 196v12M240 196v12" stroke="#001d38" stroke-width="14"/></g></svg><h2>Kitchen Kaboom</h2><p>Play cards from your phone and don't draw the exploding toaster.</p></a></div><p class="row"><a href="#j" style="color:var(--soft)">Join Jeopardy with a code</a><a href="#k" style="color:var(--soft)">Join Kitchen Kaboom with a code</a></p></div>`);
 }
 
 // ================= 20 QUESTIONS =================
@@ -2853,16 +2854,16 @@ function twenty(){
   draw();facts();
 }
 
-// ================= EXPLODING KITTENS =================
-const EKI={boom:'<path d="M8 37V15l8 5 8-6 8 6 8-5v22zM16 27h.1M32 27h.1M20 33q4 4 8 0M24 8V3M8 9 4 5M40 9l4-4"/>',hole:'<circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="11"/><circle cx="24" cy="24" r="4" fill="currentColor"/><path d="M6 24c4-4 8 2 12 0M42 24c-4 4-8-2-12 0"/>',unplug:'<path d="M18 6v10M30 6v10M13 16h22v7a11 11 0 0 1-22 0zM24 34v9M8 40l8-8"/>',push:'<path d="m8 12 12 12L8 36M24 12l12 12-12 12"/>',aim:'<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="5"/><path d="M24 4v10M24 34v10M4 24h10M34 24h10"/>',skip:'<path d="M10 18h24v14a8 8 0 0 1-8 8h-8a8 8 0 0 1-8-8zM34 22h4a5 5 0 0 1 0 10h-4M17 6v6M25 6v6"/>',flip:'<path d="M8 20a16 16 0 0 1 30-2M38 8v10H28M40 28a16 16 0 0 1-30 2M10 40V30h10"/>',crumb:'<path d="M6 32v9h36v-9M24 6v24M15 22l9 9 9-9"/>',borrow:'<path d="M10 14h24l-3 28H13zM34 20h5a4 4 0 0 1 0 10h-6M16 8h12"/>',blend:'<path d="M14 6h20l-3 24H17zM15 34h18l3 9H12zM18 15h14M24 20v6"/>',peek:'<path d="M4 24s7-13 20-13 20 13 20 13-7 13-20 13S4 24 4 24z"/><circle cx="24" cy="24" r="6"/>',rig:'<rect x="5" y="14" width="11" height="22" rx="2"/><rect x="19" y="9" width="11" height="22" rx="2"/><rect x="33" y="16" width="11" height="22" rx="2"/><path d="M24 35v8M20 40l4 4 4-4"/>',nuh:'<path d="M16 5h16l11 11v16L32 43H16L5 32V16zM15 15l18 18M33 15 15 33"/>',spork:'<path d="M16 5v12a8 8 0 0 0 16 0V5M24 5v12M24 25v18"/>',whisk:'<path d="M24 28c-12-6-12-23 0-23s12 17 0 23zM24 5v23M24 28c-5-8-5-18 0-23 5 5 5 15 0 23v15"/>',ladle:'<path d="M32 5v22M32 27c0 18-24 18-24 0zM32 5h7"/>',tongs:'<path d="M24 5c-9 10-11 22-8 38M24 5c9 10 11 22 8 38M12 43h7M29 43h7"/>',grater:'<path d="M14 12h20l5 31H9zM18 12V5h12v7M18 21h3M27 21h3M17 29h3M25 29h3M16 36h3M28 36h3"/>',tape:'<path d="M17 18a7 7 0 1 1 10 6c-3 2-3 4-3 7M24 38v2"/><circle cx="24" cy="24" r="20"/>'};
-const EKCOL={boom:'#ff6a4d',hole:'#3a2a55',unplug:'#9be08a',nuh:'#ff9d8a',push:'#ffb35c',aim:'#ffb35c',skip:'#ffd66b',flip:'#ffd66b',crumb:'#ffd66b',peek:'#a5d8ff',rig:'#a5d8ff',blend:'#c9b8ff',borrow:'#c9b8ff'};
-const ekIcon=t=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EKI[t]||''}</svg>`;
-const ekStyle=t=>`style="background:${EKCOL[t]||'#fff1d6'};color:${t==='hole'?'#fff':'#3a1a12'}"`;
-const ekWake=()=>{if(!document.hidden)navigator.wakeLock?.request('screen').catch(()=>{})};
-function kittens(){
-  document.title='Exploding Kittens';document.body.classList.add('kb');
-  const R=ekRand,fresh=()=>({v:1,ts:Date.now(),room:rid(5),phase:'lobby',exp:true,players:[],log:[],n:0});
-  let G=load('ek-game',null),dead=false,seq=Date.now(),last={},net=null,wasOn='',ac=null,banner='';const tab=rid(8);
+// ================= KITCHEN KABOOM =================
+const KBI={boom:'<path d="M10 22h28v16H10zM14 22c0-6 3-9 10-9s10 3 10 9M14 38v4M34 38v4M38 27h5M24 10V3M14 12 9 6M34 12l5-6"/>',hole:'<circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="11"/><circle cx="24" cy="24" r="4" fill="currentColor"/><path d="M6 24c4-4 8 2 12 0M42 24c-4 4-8-2-12 0"/>',unplug:'<path d="M18 6v10M30 6v10M13 16h22v7a11 11 0 0 1-22 0zM24 34v9M8 40l8-8"/>',push:'<path d="m8 12 12 12L8 36M24 12l12 12-12 12"/>',aim:'<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="5"/><path d="M24 4v10M24 34v10M4 24h10M34 24h10"/>',skip:'<path d="M10 18h24v14a8 8 0 0 1-8 8h-8a8 8 0 0 1-8-8zM34 22h4a5 5 0 0 1 0 10h-4M17 6v6M25 6v6"/>',flip:'<path d="M8 20a16 16 0 0 1 30-2M38 8v10H28M40 28a16 16 0 0 1-30 2M10 40V30h10"/>',crumb:'<path d="M6 32v9h36v-9M24 6v24M15 22l9 9 9-9"/>',borrow:'<path d="M10 14h24l-3 28H13zM34 20h5a4 4 0 0 1 0 10h-6M16 8h12"/>',blend:'<path d="M14 6h20l-3 24H17zM15 34h18l3 9H12zM18 15h14M24 20v6"/>',peek:'<path d="M4 24s7-13 20-13 20 13 20 13-7 13-20 13S4 24 4 24z"/><circle cx="24" cy="24" r="6"/>',rig:'<rect x="5" y="14" width="11" height="22" rx="2"/><rect x="19" y="9" width="11" height="22" rx="2"/><rect x="33" y="16" width="11" height="22" rx="2"/><path d="M24 35v8M20 40l4 4 4-4"/>',nuh:'<path d="M16 5h16l11 11v16L32 43H16L5 32V16zM15 15l18 18M33 15 15 33"/>',spork:'<path d="M16 5v12a8 8 0 0 0 16 0V5M24 5v12M24 25v18"/>',whisk:'<path d="M24 28c-12-6-12-23 0-23s12 17 0 23zM24 5v23M24 28c-5-8-5-18 0-23 5 5 5 15 0 23v15"/>',ladle:'<path d="M32 5v22M32 27c0 18-24 18-24 0zM32 5h7"/>',tongs:'<path d="M24 5c-9 10-11 22-8 38M24 5c9 10 11 22 8 38M12 43h7M29 43h7"/>',grater:'<path d="M14 12h20l5 31H9zM18 12V5h12v7M18 21h3M27 21h3M17 29h3M25 29h3M16 36h3M28 36h3"/>',tape:'<path d="M17 18a7 7 0 1 1 10 6c-3 2-3 4-3 7M24 38v2"/><circle cx="24" cy="24" r="20"/>'};
+const KBCOL={boom:'#ff6a4d',hole:'#3a2a55',unplug:'#9be08a',nuh:'#ff9d8a',push:'#ffb35c',aim:'#ffb35c',skip:'#ffd66b',flip:'#ffd66b',crumb:'#ffd66b',peek:'#a5d8ff',rig:'#a5d8ff',blend:'#c9b8ff',borrow:'#c9b8ff'};
+const kbIcon=t=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KBI[t]||''}</svg>`;
+const kbStyle=t=>`style="background:${KBCOL[t]||'#fff1d6'};color:${t==='hole'?'#fff':'#3a1a12'}"`;
+const kbWake=()=>{if(!document.hidden)navigator.wakeLock?.request('screen').catch(()=>{})};
+function kitchen(){
+  document.title='Kitchen Kaboom';document.body.classList.add('kb');
+  const R=kbRand,fresh=()=>({v:1,ts:Date.now(),room:rid(5),phase:'lobby',exp:true,players:[],log:[],n:0});
+  let G=load('kb-game',null),dead=false,seq=Date.now(),last={},net=null,wasOn='',ac=null,banner='';const tab=rid(8);
   if(!G||G.v!==1||Date.now()-(G.ts||0)>3*36e5)G=fresh();
   const base=()=>(/^https?:/.test(location.protocol)?location.href:load('jgn-url','')).split('#')[0],on=p=>Date.now()-(last[p.cid]||0)<13000;
   const tone=(f,d,type='triangle',to=f)=>{try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}catch{}};
@@ -2870,19 +2871,19 @@ function kittens(){
   let tk='',due=0,dur=0,has=false;
   function plan(){
     if(G.phase!=='play'||G.paused)return null;const d=G.pend,p=G.players[d?d.by:G.cur],slow=on(p)?1:.3;
-    if(d?.k==='play')return ['p'+d.id,5000];
-    return null;
+    if(!d)return ['t'+G.n,60000*slow];if(d.k==='play')return ['p'+d.id,5000];
+    return [d.k+G.n,{boom:15000,put:30000,give:30000,rig:40000}[d.k]*slow];
   }
   function sched(){const p=plan();has=!!p;if(!p){tk='';return}if(p[0]!==tk){tk=p[0];dur=p[1];due=Date.now()+dur}}
   function change(f){
     if(dead)return false;const outs=G.players.filter(p=>p.out).length,nl=G.log.at(-1),ph=G.phase;if(!f())return false;
-    const now=G.players.filter(p=>p.out).length;if(now>outs&&ph==='play')tone(220,1.1,'sawtooth',30);else if(G.phase==='over'&&ph!=='over')tone(520,.6);else if(G.log.at(-1)!==nl)tone(/Nope/.test(G.log.at(-1)||'')?180:440,.16,'square');
+    const now=G.players.filter(p=>p.out).length;if(now>outs&&ph==='play')tone(220,1.1,'sawtooth',30);else if(G.phase==='over'&&ph!=='over')tone(520,.6);else if(G.log.at(-1)!==nl)tone(/Nuh-uh/.test(G.log.at(-1)||'')?180:440,.16,'square');
     upd();return true;
   }
-  function upd(){if(dead)return;G.ts=Date.now();sched();save('ek-game',G);render();pub()}
+  function upd(){if(dead)return;G.ts=Date.now();sched();save('kb-game',G);render();pub()}
   function view(i){
     const d=G.pend,p=G.players[i],mine=d&&d.by===i;
-    return {k:'me',seat:i,phase:G.phase,n:G.n,paused:!!G.paused,pl:G.players.map(q=>({n:q.name,c:q.hand?.length||0,o:!!q.out})),cur:G.cur,turns:G.turns,dir:G.dir,deck:G.deck?.length||0,up:!!G.deck?.[0]?.up,win:G.win,log:G.log.slice(-3),tm:has?{ms:dur,left:Math.max(0,due-Date.now())}:null,
+    return {k:'me',seat:i,phase:G.phase,n:G.n,paused:!!G.paused,pl:G.players.map(q=>({n:q.name,c:q.hand?.length||0,o:!!q.out})),cur:G.cur,turns:G.turns,dir:G.dir,deck:G.deck?.length||0,up:!!G.deck?.[0]?.up,odds:G.deck?kbOdds(G):0,win:G.win,log:G.log.slice(-3),tm:has?{ms:dur,left:Math.max(0,due-Date.now())}:null,
       hand:p.hand||[],msg:p.msg||'',top:p.view||null,disc:G.phase==='play'&&i===G.cur&&!d?Object.values(Object.fromEntries(G.discard.map(c=>[c.t,c]))):[],
       pend:d?{k:d.k,by:d.by,id:d.id,say:d.say,no:d.no,t:d.t,to:d.to}:null,rig:mine&&d.k==='rig'?G.deck.slice(0,3):null};
   }
@@ -2905,12 +2906,12 @@ function kittens(){
     if(m.t==='hi'){if(!was){sched();render();pub()}else if(document.hidden)pub();return}
     if(m.t!=='do'||G.paused)return;
     if(m.a!=='nuh'&&m.n!==G.n)return pub();
-    if(!change(()=>ekAct(G,i,m,R)))pub();
+    if(!change(()=>kbAct(G,i,m,R)))pub();
   }
   const acts={
-    start(){if(G.players.length<2||(!G.exp&&G.players.length>5))return;ekDeal(G,R);tone(520,.3);upd()},
+    start(){if(G.players.length<2||(!G.exp&&G.players.length>5))return;kbDeal(G,R);tone(520,.3);upd()},
     exp(){G.exp=!G.exp;upd()},
-    help(){dlg.innerHTML=`<div class="row top"><h2>How to play</h2><button class="main" data-a="close">Got it</button></div><p><b>On your turn:</b> play as many cards as you like, then draw one card to end your turn.</p><p style="margin-top:8px"><b>Draw an Exploding Kitten</b> and you're out, unless you use a Defuse. Then you secretly hide the kitten back in the deck. Last player left wins.</p><p style="margin-top:8px"><b>The Imploding Kitten</b> can't be defused. The first person to draw it puts it back face up. Whoever draws it next is out.</p><p style="margin-top:8px"><b>Online play:</b> players have five seconds to play a Nope before a card resolves. Other turns have no time limit.</p><p style="margin-top:8px"><b>Matching cards:</b> two steal a random card. Three let you ask for a card by name. Five different cards take one from the discards.</p><ul style="margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px">${[...EKA,'nuh','tape'].map(t=>'<li><b>'+EKC[t][0]+':</b> '+EKC[t][1]+'</li>').join('')}</ul>`;dlg.showModal()},
+    help(){dlg.innerHTML=`<div class="row top"><h2>How to play</h2><button class="main" data-a="close">Got it</button></div><p><b>On your turn:</b> play as many cards as you like, then draw one card to end your turn.</p><p style="margin-top:8px"><b>Draw a Kaboom Toaster</b> and you're out, unless you use an Unplug. Then you secretly hide the toaster back in the deck. Last player left wins.</p><p style="margin-top:8px"><b>The Black Hole</b> can't be unplugged. The first person to draw it puts it back face up. Whoever draws it next is out.</p><p style="margin-top:8px"><b>Matching cards:</b> two steal a random card. Three let you ask for a card by name. Five different cards take one from the discards.</p><ul style="margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px">${[...KBA,'nuh','tape'].map(t=>'<li><b>'+KBC[t][0]+':</b> '+KBC[t][1]+'</li>').join('')}</ul>`;dlg.showModal()},
     kick(d){if(G.phase==='lobby'){G.players.splice(+d.i,1);upd()}},
     pause(){G.paused=!G.paused;tk='';upd()},
     full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})},
@@ -2924,40 +2925,40 @@ function kittens(){
   function render(){
     if(dead)return;let h='';const P=G.players;
     if(G.phase==='lobby'){
-      const u=base();let svg='';if(u){const k=qrcode(0,'M');k.addData(u+'#e-'+G.room);k.make();svg=k.createSvgTag({cellSize:8,margin:0,scalable:true})}
+      const u=base();let svg='';if(u){const k=qrcode(0,'M');k.addData(u+'#k-'+G.room);k.make();svg=k.createSvgTag({cellSize:8,margin:0,scalable:true})}
       const many=!G.exp&&P.length>5;
-      h=`<div class="lobby"><div>${svg?`<div class="qr" role="img" aria-label="QR code to join">${svg}</div><p class="note" style="margin-top:10px;overflow-wrap:anywhere">Or open ${esc(u.replace(/^https?:\/\//,''))}#e and enter <b>${G.room.toUpperCase()}</b></p>`:`<div class="warn"><p>Open this page from its web address so phones can join.</p><div class="row"><input id="u" style="color:#fff" placeholder="https://">${btn('url','Show QR code')}</div></div>`}</div>
-      <div><p><a href="#" style="color:var(--soft)">All games</a></p><h1>Exploding Kittens</h1><p style="font-size:20px">Don't draw the Exploding Kitten. Two to six players, one phone each.</p>
+      h=`<div class="lobby"><div>${svg?`<div class="qr" role="img" aria-label="QR code to join">${svg}</div><p class="note" style="margin-top:10px;overflow-wrap:anywhere">Or open ${esc(u.replace(/^https?:\/\//,''))}#k and enter <b>${G.room.toUpperCase()}</b></p>`:`<div class="warn"><p>Open this page from its web address so phones can join.</p><div class="row"><input id="u" style="color:#fff" placeholder="https://">${btn('url','Show QR code')}</div></div>`}</div>
+      <div><p><a href="#" style="color:var(--soft)">All games</a></p><h1>Kitchen Kaboom</h1><p style="font-size:20px">Don't draw the Kaboom Toaster. Two to six players, one phone each.</p>
       <div class="kseats">${[0,1,2,3,4,5].map(i=>P[i]?`<div class="kseat in"><span>${esc(P[i].name)}${on(P[i])?'':' <small>(offline)</small>'}</span>${btn('kick','Remove','',`data-i="${i}"`)}</div>`:'<div class="kseat">Open seat</div>').join('')}</div>
-      <div class="row" style="margin-top:18px">${btn('start','Start game','main',P.length<2||many?'disabled':'')}${btn('help','How to play')}${btn('exp',G.exp?'Imploding Kitten cards: on':'Imploding Kitten cards: off','quiet')}</div>
-      <p class="note" style="margin-top:10px">${P.length<2?'Needs at least two players. ':many?'Six players need the Imploding Kitten cards. ':''}${online()?'Connected.':'Connecting to phones…'}</p></div></div>`;
+      <div class="row" style="margin-top:18px">${btn('start','Start game','main',P.length<2||many?'disabled':'')}${btn('help','How to play')}${btn('exp',G.exp?'Black Hole cards: on':'Black Hole cards: off','quiet')}</div>
+      <p class="note" style="margin-top:10px">${P.length<2?'Needs at least two players. ':many?'Six players need the Black Hole cards. ':''}${online()?'Connected.':'Connecting to phones…'}</p></div></div>`;
     }else if(G.phase==='play'){
-      const d=G.pend,odds=ekOdds(G),c=P[G.cur],td=G.discard.at(-1),txt=d?{play:esc(d.say||'')+(d.no?`<br><span class="kno">${d.no%2?'Nope! Canceled':'Nope to that! Back on'}</span>`:''),boom:esc(P[d.by].name)+' drew an Exploding Kitten!',put:esc(P[d.by].name)+' is hiding it in the deck',give:esc(P[d.by].name)+' is choosing a card to give '+esc(P[d.to]?.name),rig:esc(P[d.by].name)+' is reordering the deck'}[d.k]:esc(c.name)+'\'s turn';
-      h=`<div class="row top"><h2>Exploding Kittens</h2><div class="row">${btn('pause',G.paused?'Resume':'Pause',G.paused?'main':'quiet')}${btn('full','Full screen','quiet')}${btn('again','Start over','quiet')}</div></div>
-      <div class="ktable"><div class="kmid"><div class="kpiles"><div><div class="kcard back ${G.deck[0]?.up?'up':''}" ${G.deck[0]?.up?ekStyle('hole'):''}>${G.deck[0]?.up?ekIcon('hole')+'<b>Imploding Kitten</b>':ekIcon('boom')}</div><p><b>${G.deck.length}</b> cards left</p></div><div>${td?`<div class="kcard" ${ekStyle(td.t)}>${ekIcon(td.t)}<b>${EKC[td.t][0]}</b></div>`:'<div class="kcard none"></div>'}<p>Last played</p></div></div>
-      </div>
-      <div class="ksay"><div class="big">${G.paused?'Paused':txt}</div>${d?.k==='play'&&!G.paused?'<p>Anyone with a Nope can stop it</p>':!d&&G.turns>1?`<p>${G.turns} turns to take</p>`:''}${bar()}<ul>${G.log.slice(-5,-1).reverse().map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
+      const d=G.pend,odds=kbOdds(G),c=P[G.cur],td=G.discard.at(-1),txt=d?{play:esc(d.say||'')+(d.no?`<br><span class="kno">${d.no%2?'Nuh-uh! Canceled':'Nuh-uh to that! Back on'}</span>`:''),boom:esc(P[d.by].name)+' drew a Kaboom Toaster!',put:esc(P[d.by].name)+' is hiding it in the deck',give:esc(P[d.by].name)+' is choosing a card to give '+esc(P[d.to]?.name),rig:esc(P[d.by].name)+' is reordering the deck'}[d.k]:esc(c.name)+'\'s turn';
+      h=`<div class="row top"><h2>Kitchen Kaboom</h2><div class="row">${btn('pause',G.paused?'Resume':'Pause',G.paused?'main':'quiet')}${btn('full','Full screen','quiet')}${btn('again','Start over','quiet')}</div></div>
+      <div class="ktable"><div class="kmid"><div class="kpiles"><div><div class="kcard back ${G.deck[0]?.up?'up':''}" ${G.deck[0]?.up?kbStyle('hole'):''}>${G.deck[0]?.up?kbIcon('hole')+'<b>Black Hole</b>':kbIcon('boom')}</div><p><b>${G.deck.length}</b> cards left</p></div><div>${td?`<div class="kcard" ${kbStyle(td.t)}>${kbIcon(td.t)}<b>${KBC[td.t][0]}</b></div>`:'<div class="kcard none"></div>'}<p>Last played</p></div></div>
+      <div class="kodds"><span>Chance of kaboom on the next draw</span><b class="num">${odds}%</b></div></div>
+      <div class="ksay"><div class="big">${G.paused?'Paused':txt}</div>${d?.k==='play'&&!G.paused?'<p>Anyone with a Nuh-uh can stop it</p>':!d&&G.turns>1?`<p>${G.turns} turns to take</p>`:''}${bar()}<ul>${G.log.slice(-5,-1).reverse().map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
       ${!online()?'<p class="warn">Phones are disconnected. Reconnecting…</p>':''}
       <div class="kpl" style="grid-template-columns:repeat(${P.length},minmax(0,1fr))">${P.map((p,i)=>`<div class="kp ${p.out?'out':''} ${i===G.cur&&!p.out?'now':''}"><b>${esc(p.name)}</b><span>${p.out?'Out':p.hand.length+(p.hand.length===1?' card':' cards')}${!p.out&&!on(p)?', offline':''}</span></div>`).join('')}</div><p class="note" style="text-align:center;margin-top:6px">Play goes ${G.dir>0?'left to right':'right to left'}</p>`;
-    }else h=`<div class="clue" style="gap:26px"><h1 style="font-size:clamp(40px,8vw,110px)">${esc(P[G.win].name)} wins!</h1><p style="font-size:22px">Last kitten standing.</p></div><div class="row bar">${btn('reset','Play again','main')}<a href="#" style="color:var(--soft)">All games</a></div>`;
+    }else h=`<div class="clue" style="gap:26px"><h1 style="font-size:clamp(40px,8vw,110px)">${esc(P[G.win].name)} wins!</h1><p style="font-size:22px">Last cook standing.</p></div><div class="row bar">${btn('reset','Play again','main')}<a href="#" style="color:var(--soft)">All games</a></div>`;
     paint(h);
   }
-  document.addEventListener('click',e=>{ekWake();const b=e.target.closest('[data-a]');if(b&&!dead&&!b.disabled)acts[b.dataset.a]?.(b.dataset)});
-  document.addEventListener('visibilitychange',ekWake);ekWake();
-  save('ek-tab',tab);
-  addEventListener('storage',e=>{if(e.key==='ek-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){dead=true;conns.forEach(c=>c.end(true));app.innerHTML='<div class="phone"><h1>This game is open in another tab</h1><button class="main" onclick="location.reload()">Use this tab</button></div>'}});
+  document.addEventListener('click',e=>{kbWake();const b=e.target.closest('[data-a]');if(b&&!dead&&!b.disabled)acts[b.dataset.a]?.(b.dataset)});
+  document.addEventListener('visibilitychange',kbWake);kbWake();
+  save('kb-tab',tab);
+  addEventListener('storage',e=>{if(e.key==='kb-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){dead=true;conns.forEach(c=>c.end(true));app.innerHTML='<div class="phone"><h1>This game is open in another tab</h1><button class="main" onclick="location.reload()">Use this tab</button></div>'}});
   connect(G.room,'t',onMsg,()=>{const n=online();if(n!==net){net=n;render()}pub()});
-  setInterval(()=>{if(dead)return;if(!online()||dlg.open){due+=250;return}sched();if(has&&Date.now()>=due)change(()=>ekTimeout(G,R))},250);
+  setInterval(()=>{if(dead)return;if(!online()||dlg.open){due+=250;return}sched();if(has&&Date.now()>=due)change(()=>kbTimeout(G,R))},250);
   setInterval(()=>{if(dead)return;const s=G.players.map(on).join();if(s!==wasOn){wasOn=s;render()}pub()},2500);
-  sched();save('ek-game',G);render();
+  sched();save('kb-game',G);render();
 }
-function ephone(room){
-  document.title='Exploding Kittens';document.body.classList.add('kb');
+function kphone(room){
+  document.title='Kitchen Kaboom';document.body.classList.add('kb');
   if(!room){
-    paint('<form class="phone"><h1>Join Exploding Kittens</h1><input id="code" aria-label="Game code" maxlength="5" autocapitalize="none" autocomplete="off" placeholder="5-character code"><button class="main">Join</button></form>');
-    app.querySelector('form').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toLowerCase();if(/^[a-z0-9]{5}$/.test(c))location.hash='e-'+c};return;
+    paint('<form class="phone"><h1>Join Kitchen Kaboom</h1><input id="code" aria-label="Game code" maxlength="5" autocapitalize="none" autocomplete="off" placeholder="5-character code"><button class="main">Join</button></form>');
+    app.querySelector('form').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toLowerCase();if(/^[a-z0-9]{5}$/.test(c))location.hash='k-'+c};return;
   }
-  const cid=load('ek-cid',null)||rid(12);save('ek-cid',cid);
+  const cid=load('kb-cid',null)||rid(12);save('kb-cid',cid);
   let S=null,pubS=null,at=0,sig='',sel=[],step=null,ord=[],busy='',sentAt=0,seqMe=0,seqPub=0,atMe=0,atPub=0;
   const tx=(t,x={})=>send(room,'t',{t,cid,...x}),act=x=>{tx('do',{n:S.n,...x});sel=[];step=null;ord=[];sentAt=Date.now();sig='';render();setTimeout(()=>{sig='';render()},1600)};
   const waiting=()=>Date.now()-sentAt<1500;
@@ -2966,36 +2967,36 @@ function ephone(room){
     else if(m.k==='me'){if(m.seq<=seqMe)return;const old=S;seqMe=m.seq;S=m;at=atMe=Date.now();busy='';if(!old||old.n!==m.n){sentAt=0;sel=sel.filter(x=>m.hand.some(c=>c.id===x));if(m.cur!==m.seat||m.pend){step=null}if(m.pend?.k!=='rig')ord=[];if(old&&m.phase==='play'&&m.cur===m.seat&&old.cur!==m.cur)navigator.vibrate?.(150);if(m.pend?.k==='boom'&&m.pend.by===m.seat)navigator.vibrate?.([200,80,200,80,400])}}
     render()},()=>{if(S)tx('hi');render()});
   setInterval(()=>{if(S&&Date.now()-atMe>9000&&Date.now()-atPub<4000){S=null;sel=[];step=null;busy='The host removed you. You can join again.'}if(S)tx('hi');render()},3000);
-  document.addEventListener('visibilitychange',()=>{ekWake();if(!document.hidden&&S)tx('hi')});
+  document.addEventListener('visibilitychange',()=>{kbWake();if(!document.hidden&&S)tx('hi')});
   const name=i=>esc(S.pl[i]?.n),types=()=>sel.map(x=>S.hand.find(c=>c.id===x)?.t).filter(Boolean);
   function go(x={}){
-    const c=ekCombo(types());if(!c)return;step={c,...(step||{}),...x};
-    if(ekNeedsTarget(c)&&step.target==null||c==='triple'&&!step.want||c==='five'&&step.pick==null){sig='';return render()}
+    const c=kbCombo(types());if(!c)return;step={c,...(step||{}),...x};
+    if(kbNeedsTarget(c)&&step.target==null||c==='triple'&&!step.want||c==='five'&&step.pick==null){sig='';return render()}
     act({a:'play',ids:sel,target:step.target,want:step.want,pick:step.pick});
   }
-  app.addEventListener('submit',e=>{e.preventDefault();ekWake();busy='Joining…';tx('kjoin',{name:$('nm').value});setTimeout(()=>{if(!S){busy=pubS&&pubS.phase!=='lobby'?'That game already started. You can join the next one.':pubS&&pubS.names.length>5?'That game is full.':'That didn\'t go through. Try again.';sig='';render()}},4000);sig='';render()});
+  app.addEventListener('submit',e=>{e.preventDefault();kbWake();busy='Joining…';tx('kjoin',{name:$('nm').value});setTimeout(()=>{if(!S){busy=pubS&&pubS.phase!=='lobby'?'That game already started. You can join the next one.':pubS&&pubS.names.length>5?'That game is full.':'That didn\'t go through. Try again.';sig='';render()}},4000);sig='';render()});
   app.addEventListener('click',e=>{
-    ekWake();const b=e.target.closest('button');if(!b||b.disabled||!S)return;const d=b.dataset,me=S.pend?.by===S.seat;
+    kbWake();const b=e.target.closest('button');if(!b||b.disabled||!S)return;const d=b.dataset,me=S.pend?.by===S.seat;
     if(d.card){const id=+d.card;if(me&&S.pend.k==='give')return act({a:'give',id});step=null;sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id];sig='';render()}
     else if(d.rig){const id=+d.rig;ord=ord.includes(id)?ord.filter(x=>x!==id):[...ord,id];sig='';render()}
     else if(d.x==='play')go();else if(d.x==='cancel'){step=null;sig='';render()}
     else if(d.tg)go({target:+d.tg});else if(d.want)go({want:d.want});else if(d.pick)go({pick:+d.pick});
     else if(d.x==='draw')act({a:'draw'});else if(d.x==='nuh')act({a:'nuh',pid:S.pend.id});else if(d.x==='unplug')act({a:'unplug'});
-    else if(d.pos)act({a:'put',pos:d.pos==='r'?ekRand(S.deck+1):+d.pos});
+    else if(d.pos)act({a:'put',pos:d.pos==='r'?kbRand(S.deck+1):+d.pos});
     else if(d.x==='rig')act({a:'rig',order:ord});
   });
-  const card=(c,x='',n='')=>`<button class="kc" ${ekStyle(c.t)} ${x}>${ekIcon(c.t)}<b>${EKC[c.t][0]}</b><small>${EKC[c.t][1]}</small>${n?`<i>${n}</i>`:''}</button>`;
+  const card=(c,x='',n='')=>`<button class="kc" ${kbStyle(c.t)} ${x}>${kbIcon(c.t)}<b>${KBC[c.t][0]}</b><small>${KBC[c.t][1]}</small>${n?`<i>${n}</i>`:''}</button>`;
   function render(){
     const lost=!at||Date.now()-at>11000,k=JSON.stringify([lost,S&&{...S,seq:0,mid:0,tm:0},!S&&pubS&&[pubS.phase,pubS.names],sel,step,ord,busy,waiting()]);if(k===sig)return;sig=k;
     if(!S){
       if(!pubS)return paint(`<div class="phone"><h1>Finding the game…</h1><p>Keep the main screen open to game <b>${esc(room.toUpperCase())}</b>.</p></div>`);
-      return paint(`<form class="phone"><h1>Exploding Kittens</h1><p>${pubS.names.length?'In so far: '+pubS.names.map(esc).join(', '):'You\'re the first one here.'}</p><input id="nm" aria-label="Your name" maxlength="14" autocomplete="off" placeholder="Your name"><button class="main">Join game</button><p>${esc(busy)}</p></form>`);
+      return paint(`<form class="phone"><h1>Kitchen Kaboom</h1><p>${pubS.names.length?'In so far: '+pubS.names.map(esc).join(', '):'You\'re the first one here.'}</p><input id="nm" aria-label="Your name" maxlength="14" autocomplete="off" placeholder="Your name"><button class="main">Join game</button><p>${esc(busy)}</p></form>`);
     }
     const me=S.pl[S.seat],myTurn=S.phase==='play'&&S.cur===S.seat&&!me.o,d=S.pend,mine=d&&d.by===S.seat,msg=(t,s='')=>`<div style="flex:1;display:grid;place-content:center;text-align:center;gap:10px"><h1>${t}</h1><p>${s}</p></div>`;
     const tb=S.tm&&!S.paused?`<div class="timer" style="width:100%"><i style="animation-duration:${S.tm.ms}ms;animation-delay:-${S.tm.ms-S.tm.left}ms"></i></div>`:'';
     let head='',b='';
     if(S.phase==='lobby')b=msg('You\'re in','Waiting for the host to start.');
-    else if(S.phase==='over')b=S.win===S.seat?msg('You win!','Last kitten standing.'):msg(name(S.win)+' wins','Good game.');
+    else if(S.phase==='over')b=S.win===S.seat?msg('You win!','Last cook standing.'):msg(name(S.win)+' wins','Good game.');
     else{
       head=`<div class="krow">${S.pl.map((p,i)=>`<span class="${p.o?'out':i===S.cur?'now':''}">${esc(p.n)} ${p.o?'':p.c}</span>`).join('')}</div>`;
       const nuh=d?.k==='play'&&S.hand.some(c=>c.t==='nuh');
@@ -3003,30 +3004,30 @@ function ephone(room){
       else{
         let top='';
         if(S.paused)top='<p class="warn">Game paused</p>';
-        else if(mine&&d.k==='boom')top=`<h1>Exploding Kitten!</h1>${tb}<button class="kboom" data-x="unplug">Defuse it!</button>`;
-        else if(mine&&d.k==='put'){const L=S.deck;top=`<h2>${d.t==='hole'?'You found the Imploding Kitten. Where does it go, face up?':'Hide the kitten. Nobody else sees where.'}</h2>${tb}<div class="kopts">${[...Array.from({length:L+1},(_,i)=>[String(i),i===0?'Top':i===L?'Bottom':'After '+i+(i===1?' card':' cards')]),['r','Surprise me']].map(([v,l])=>`<button class="main" data-pos="${v}">${l}</button>`).join('')}</div>`}
+        else if(mine&&d.k==='boom')top=`<h1>Kaboom Toaster!</h1>${tb}<button class="kboom" data-x="unplug">Unplug it!</button>`;
+        else if(mine&&d.k==='put'){const L=S.deck;top=`<h2>${d.t==='hole'?'You found the Black Hole. Where does it go, face up?':'Hide the toaster. Nobody else sees where.'}</h2>${tb}<div class="kopts">${[['0','Top'],...(L>1?[['1','2nd']]:[]),...(L>2?[['2','3rd']]:[]),...(L>4?[['4','5th']]:[]),...(L>7?[['7','8th']]:[]),...(L>3?[[String(Math.floor(L/2)),'Middle']]:[]),[String(L),'Bottom'],['r','Surprise me']].map(([v,l])=>`<button class="main" data-pos="${v}">${l}</button>`).join('')}</div>`}
         else if(mine&&d.k==='give')top=`<h2>Give ${name(d.to)} a card</h2>${tb}<p>Tap the one to give up.</p>`;
         else if(mine&&d.k==='rig'&&S.rig)top=`<h2>Tap the cards in the order you want them drawn</h2>${tb}<div class="khand">${S.rig.map(c=>card(c,`data-rig="${c.id}" aria-pressed="${ord.includes(c.id)}"`,ord.includes(c.id)?ord.indexOf(c.id)+1:'')).join('')}</div><button class="main" data-x="rig" ${ord.length===S.rig.length?'':'disabled'}>Set the order</button>`;
-        else if(d)top=`<h2>${d.k==='play'?esc(d.say)+(d.no?d.no%2?' (canceled)':' (back on)':''):d.k==='boom'?name(d.by)+' drew an Exploding Kitten!':d.k==='put'?name(d.by)+' is hiding it in the deck':d.k==='give'?name(d.by)+' is choosing a card':name(d.by)+' is reordering the deck'}</h2>${tb}${nuh?'<button class="kboom" data-x="nuh">Nope!</button>':''}`;
+        else if(d)top=`<h2>${d.k==='play'?esc(d.say)+(d.no?d.no%2?' (canceled)':' (back on)':''):d.k==='boom'?name(d.by)+' drew a Kaboom Toaster!':d.k==='put'?name(d.by)+' is hiding it in the deck':d.k==='give'?name(d.by)+' is choosing a card':name(d.by)+' is reordering the deck'}</h2>${tb}${nuh?'<button class="kboom" data-x="nuh">Nuh-uh!</button>':''}`;
         else if(myTurn){
-          const c=ekCombo(types()),ok=c&&(!ekNeedsTarget(c)||S.pl.some((p,i)=>i!==S.seat&&!p.o&&(c==='aim'||p.c)))&&(c!=='five'||S.disc.length);
+          const c=kbCombo(types()),ok=c&&(!kbNeedsTarget(c)||S.pl.some((p,i)=>i!==S.seat&&!p.o&&(c==='aim'||p.c)))&&(c!=='five'||S.disc.length);
           top=`<h2>Your turn${S.turns>1?`. ${S.turns} turns to take`:''}</h2>${tb}`;
           if(step&&c){
-            if(ekNeedsTarget(c)&&step.target==null)top+=`<p>Pick a player</p><div class="kopts">${S.pl.map((p,i)=>i!==S.seat&&!p.o&&(c==='aim'||p.c)?`<button class="main" data-tg="${i}">${esc(p.n)}</button>`:'').join('')}</div>`;
-            else if(c==='triple')top+=`<p>Ask for which card?</p><div class="kopts">${Object.keys(EKC).filter(t=>t!=='boom'&&t!=='hole').map(t=>`<button class="main" data-want="${t}">${EKC[t][0]}</button>`).join('')}</div>`;
-            else if(c==='five')top+=`<p>Take which discard?</p><div class="kopts">${S.disc.map(x=>`<button class="main" data-pick="${x.id}">${EKC[x.t][0]}</button>`).join('')}</div>`;
+            if(kbNeedsTarget(c)&&step.target==null)top+=`<p>Pick a player</p><div class="kopts">${S.pl.map((p,i)=>i!==S.seat&&!p.o&&(c==='aim'||p.c)?`<button class="main" data-tg="${i}">${esc(p.n)}</button>`:'').join('')}</div>`;
+            else if(c==='triple')top+=`<p>Ask for which card?</p><div class="kopts">${Object.keys(KBC).filter(t=>t!=='boom'&&t!=='hole').map(t=>`<button class="main" data-want="${t}">${KBC[t][0]}</button>`).join('')}</div>`;
+            else if(c==='five')top+=`<p>Take which discard?</p><div class="kopts">${S.disc.map(x=>`<button class="main" data-pick="${x.id}">${KBC[x.t][0]}</button>`).join('')}</div>`;
             top+='<button class="quiet" data-x="cancel">Cancel</button>';
-          }else top+=`<div class="kgo"><button class="main" data-x="draw" ${waiting()?'disabled':''}>Draw and end turn</button>${sel.length?`<button class="kplay" data-x="play" ${ok&&!waiting()?'':'disabled'}>${ok?'Play '+({pair:'pair',triple:'three of a kind',five:'five different'}[c]||EKC[c][0]):'Can\'t play that'}</button>`:''}</div><p class="note">${S.up?'<b>The Imploding Kitten is on top!</b>':`${S.deck} cards left.`}</p>`;
-        }else top=`<h2>${name(S.cur)}'s turn</h2><p class="note">${S.deck} cards left. ${S.up?'The Imploding Kitten is on top!':'Draw carefully.'}</p>`;
-        if(S.top&&myTurn)top+=`<div class="ktop"><b>Next cards:</b> ${S.top.map((t,i)=>(i+1)+'. '+EKC[t][0]).join(', ')}</div>`;
+          }else top+=`<div class="kgo"><button class="main" data-x="draw" ${waiting()?'disabled':''}>Draw and end turn</button>${sel.length?`<button class="kplay" data-x="play" ${ok&&!waiting()?'':'disabled'}>${ok?'Play '+({pair:'pair',triple:'three of a kind',five:'five different'}[c]||KBC[c][0]):'Can\'t play that'}</button>`:''}</div><p class="note">${S.up?'<b>The Black Hole is on top!</b>':`${S.deck} cards left. ${S.odds}% chance of kaboom.`}</p>`;
+        }else top=`<h2>${name(S.cur)}'s turn</h2><p class="note">${S.deck} cards left. ${S.up?'The Black Hole is on top!':S.odds+'% chance of kaboom.'}</p>`;
+        if(S.top&&myTurn)top+=`<div class="ktop"><b>Next cards:</b> ${S.top.map((t,i)=>(i+1)+'. '+KBC[t][0]).join(', ')}</div>`;
         if(S.msg)top+=`<p class="ktop">${esc(S.msg)}</p>`;
-        const order=Object.keys(EKC),hand=[...S.hand].sort((a,c)=>order.indexOf(a.t)-order.indexOf(c.t)),can=myTurn&&!d||mine&&d.k==='give';
+        const order=Object.keys(KBC),hand=[...S.hand].sort((a,c)=>order.indexOf(a.t)-order.indexOf(c.t)),can=myTurn&&!d||mine&&d.k==='give';
         b=top+(mine&&d.k==='rig'?'':`<div class="khand">${hand.map(c=>card(c,`data-card="${c.id}" aria-pressed="${sel.includes(c.id)}" ${can&&!S.paused?'':'disabled'}`)).join('')}</div>`);
       }
     }
     paint(`<div class="phone" style="justify-content:flex-start;gap:12px"><div class="me"><span>${esc(me.n)}</span></div>${lost?'<p class="warn">Lost the main screen. Reconnecting…</p>':''}${head}${b}</div>`);
   }
-  ekWake();render();
+  kbWake();render();
 }
 
 // ================= HOST =================
@@ -3116,9 +3117,9 @@ function host(){
     if(dead)return;
     const q=G.q,c=q&&clueOf();
     send(G.room,'s',{seq:seq=Math.max(seq+1,Date.now()),phase:G.phase,mode:G.mode,auto:!!G.auto,paused:!!G.paused,tm:fire?{ms:dur,left:Math.max(0,due-Date.now())}:null,round:G.round,vals:vals(),cats:B.cats.map(x=>x.n),used:G.used,top:1000*G.round,turn:G.turn,teams:G.teams.map((t,i)=>({...t,on:on(i)})),
-     q:q&&{id:q.id,kind:q.kind,stage:q.stage,shown:q.shown,opts:q.opts&&q.stage==='clue'&&!q.done&&(q.typed||q.buzz!=null)?q.opts:null,val:q.kind==='double'?q.wagers[q.ctl]??q.val:q.val,cat:c.n,clue:q.stage==='clue'&&!hidden()?c.q[0]:'',hid:hidden(),ans:q.ans?c.q[1]:'',open:q.open,buzz:q.buzz,locked:q.locked,typed:q.typed,ctl:q.ctl,done:q.done,gotA:[0,1,2].map(i=>q.answers[i]!=null),gotW:[0,1,2].map(i=>q.wagers[i]!=null),judged:q.judged}});
+     q:q&&{id:q.id,kind:q.kind,stage:q.stage,shown:q.shown,up:!!timing()&&q.up===upKey(),opts:q.opts&&q.stage==='clue'&&!q.done&&(q.typed||q.buzz!=null)?q.opts:null,val:q.kind==='double'?q.wagers[q.ctl]??q.val:q.val,cat:c.n,clue:q.stage==='clue'&&!hidden()?c.q[0]:'',hid:hidden(),ans:q.ans?c.q[1]:'',open:q.open,buzz:q.buzz,locked:q.locked,typed:q.typed,ctl:q.ctl,done:q.done,gotA:[0,1,2].map(i=>q.answers[i]!=null),gotW:[0,1,2].map(i=>q.wagers[i]!=null),judged:q.judged}});
     if(G.jcid)send(G.room,'j-'+G.jkey,{seq,jcid:G.jcid,phase:G.phase,teams:G.teams.map(t=>({name:t.name,score:t.score})),turn:G.turn,vals:vals(),round:G.round,cats:B.cats.map(x=>x.n),used:G.used,acts:jacts(),
-     q:q&&{id:q.id,kind:q.kind,stage:q.stage,val:q.kind==='normal'?q.val:q.wagers[q.ctl]||0,cat:c.n,clue:q.stage==='clue'?c.q[0]:'',ans:q.stage==='clue'?c.q[1]:'',buzz:q.buzz,done:q.done,typed:q.typed,shown:q.shown,answers:q.answers,judged:q.judged,gotW:[0,1,2].map(i=>q.wagers[i]!=null),ctl:q.ctl,hid:hidden()}});
+     q:q&&{id:q.id,kind:q.kind,stage:q.stage,val:q.kind==='normal'?q.val:q.wagers[q.ctl]||0,cat:c.n,clue:q.stage==='clue'?c.q[0]:'',ans:q.stage==='clue'?c.q[1]:'',buzz:q.buzz,done:q.done,typed:q.typed,shown:q.shown,answers:q.answers,judged:q.judged,gotW:[0,1,2].map(i=>q.wagers[i]!=null),ctl:q.ctl,up:!!timing()&&q.up===upKey(),hid:hidden()}});
   }
   // what the judge may press right now; the same list is checked when a press arrives
   function jacts(){
@@ -3180,7 +3181,7 @@ function host(){
     if(m.t==='ans'&&!G.auto&&q.typed&&q.stage==='clue'&&!q.shown){q.answers[m.slot]=String(m.v).slice(0,80);upd()}
     if(m.t==='wager'&&q.stage==='wager'&&(q.kind==='final'||q.ctl===m.slot)){setW(m.slot,m.v);upd()}
   }
-  function buzz(i){const q=G.q;if(!q||q.typed||q.stage!=='clue'||!q.open||q.buzz!=null||q.locked.includes(i))return;q.buzz=i;q.at=Date.now();beep();upd()}
+  function buzz(i){const q=G.q;if(!q||q.typed||q.stage!=='clue'||!q.open||q.buzz!=null||q.locked.includes(i))return;q.buzz=i;q.late='';q.at=Date.now();beep();upd()}
   // ---- no-judge mode: phones pick from four choices and timers move the game along
   function mkOpts(){const c=clueOf().q,o=[...new Set([...(c[2]||[]),...shuffle([...(G.q.kind==='final'?[]:B.cats[G.q.c].q.map(x=>x[1])),...shuffle(G.board.r.flat().flatMap(y=>y.q.map(x=>x[1])))])])].filter(x=>norm(x)!==norm(c[1])).slice(0,3);G.q.opts=shuffle([c[1],...o])}
   let tk='',due=0,dur=0,fire=null;
@@ -3191,7 +3192,7 @@ function host(){
     if(q.stage==='wager'){const who=q.kind==='final'?P:[q.ctl];return {k:q.id+'w',ms:40000,now:who.every(i=>q.wagers[i]!=null),fn:()=>{who.forEach(i=>q.wagers[i]??=0);acts.go()}}}
     if(q.done)return {k:q.id+'d',ms:6000,fn:acts.back};
     if(q.typed)return {k:q.id+'t',ms:q.kind==='final'?40000:25000,now:P.every(i=>q.answers[i]!=null),fn:grade};
-    if(q.buzz!=null)return {k:q.id+'b'+q.buzz,ms:q.kind==='double'?25000:15000,fn:()=>score(q.buzz,false)};
+    if(q.buzz!=null)return {k:q.id+'b'+q.buzz,ms:q.kind==='double'?15000:5000,fn:()=>score(q.buzz,false)};
     return {k:q.id+'o'+q.locked.length,ms:20000,fn:acts.ans};
   }
   function sched(){fire=plan();if(!fire){tk='';return}if(fire.k!==tk){tk=fire.k;dur=fire.ms;due=Date.now()+fire.ms}}
@@ -3200,7 +3201,17 @@ function host(){
     for(const i of players()){if(q.kind==='normal'&&q.answers[i]==null)continue;const ok=q.answers[i]===a,v=q.kind==='normal'?q.val:q.wagers[i]||0;G.teams[i].score+=ok?v:-v;q.judged[i]=ok}
     const w=(q.order||[]).find(i=>q.judged[i]);if(w!=null&&q.kind==='normal')G.turn=w;upd();
   }
-  setInterval(()=>{if(dead||!G.auto)return;if(!online()||dlg.open){due+=250;return}sched();if(fire&&(fire.now||Date.now()>=due)){const f=fire.fn;fire=null;f()}},250);
+  setInterval(()=>{if(dead||!G.auto)return;if(!online()||dlg.open){due+=250;return}sched();if(fire&&(fire.now||Date.now()>=due)){
+    const f=fire,q=G.q,b=q?.buzz,late=!f.now&&q&&q.stage==='clue'&&!q.done;fire=null;
+    if(late)q.late=b!=null?'Time\'s up, '+G.teams[b].name+'!':'Time\'s up!';
+    f.fn();if(late)timesUp()}},100);
+  // ---- answer clock when a person is judging: 5 seconds after a buzz
+  const limit=()=>G.q.typed?30:G.q.kind==='double'?15:5,upKey=()=>[G.q.id,G.q.buzz,G.q.locked.length].join(),timing=()=>{const q=G.q;return !G.auto&&G.phase==='clue'&&q.stage==='clue'&&q.at&&(q.typed?!q.shown:q.buzz!=null&&!q.done)};
+  function timesUp(){
+    try{ac??=new AudioContext();ac.resume();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=330;g.gain.setValueAtTime(.2,t);g.gain.setValueAtTime(.2,t+.55);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g).connect(ac.destination);o.start();o.stop(t+.7)}catch{}
+    setTimeout(()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Time\'s up!');u.lang='en-US';speechSynthesis.speak(u)}catch{}},650);
+  }
+  setInterval(()=>{if(dead||!timing()||G.q.up===upKey()||Date.now()-G.q.at<limit()*1000)return;G.q.up=upKey();timesUp();upd()},100);
   let ac=null;
   function beep(){try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=520;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.35);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.36)}catch{}}
   function ask(c,r){
@@ -3248,7 +3259,7 @@ function host(){
     mode(){G.mode=G.mode==='buzz'?'all':'buzz';upd()},
     adj(d){snap();G.teams[+d.i].score+=+d.v;upd()},
     free(d){G.teams[+d.i].cid=null;last[+d.i]=0;upd()},
-    undo(){const s=undo.pop();if(!s)return;const tm=G.teams,G0=G;G=JSON.parse(s);const jc=G0.jcid,jk=G0.jkey,jm=G0.judge;Object.assign(G,{jcid:jc,jkey:jk,judge:jm,auto:G0.auto,paused:G0.paused,mode:G0.mode});G.teams.forEach((t,i)=>{t.cid=tm[i].cid;t.name=tm[i].name});upd()},
+    undo(){const s=undo.pop();if(!s)return;const tm=G.teams,G0=G;G=JSON.parse(s);const jc=G0.jcid,jk=G0.jkey,jm=G0.judge;Object.assign(G,{jcid:jc,jkey:jk,judge:jm,auto:G0.auto,paused:G0.paused,mode:G0.mode});G.teams.forEach((t,i)=>{t.cid=tm[i].cid;t.name=tm[i].name});if(G.q)G.q.up=upKey();upd()},
     full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})},
     again(){if(!dlg.open){dlg.innerHTML='<h2>Start a new game?</h2><p style="margin:12px 0">Scores go back to $0 and you get all new questions. Teams stay connected.</p><div class="row"><button class="main" data-a="reset">New game</button><button data-a="close">Cancel</button></div>';dlg.showModal()}},
     reset(){dlg.close();again(G);upd();refill()},
@@ -3308,7 +3319,7 @@ function host(){
         bar=(q.kind==='double'?[0,1,2].filter(i=>i!==q.ctl).map(i=>btn('ctl','Give to '+T(i),'quiet',`data-i="${i}"`)).join(''):'')+btn('go','Show clue','main',q.kind==='double'&&q.wagers[q.ctl]==null?'disabled':'')+btn('undo','Undo','quiet');
       }else{
         body=`<p style="font-size:20px">${esc(c.n)}${q.kind==='final'?' · Final':' · '+money(q.kind==='double'?q.wagers[q.ctl]:q.val)}</p><div class="big">${hidden()?'Listen to the judge':esc(c.q[0])}</div>`;
-        const secs=q.typed?30:10;if(G.auto){if(fire&&!q.done)body+=tbar()}else if(q.at&&(q.typed?!q.shown:q.buzz!=null&&!q.done))body+=`<div class="timer"><i style="animation-duration:${secs}s;animation-delay:-${Math.max(0,(Date.now()-q.at)/1000)}s"></i></div>`;
+        const secs=limit();if(G.auto){if(q.late)body+=`<div class="late">${esc(q.late)}</div>`;if(fire&&!q.done)body+=tbar()}else if(timing()&&q.up===upKey())body+='<div class="late">Time\'s up!</div>';else if(timing())body+=`<div class="timer"><i style="animation-duration:${secs}s;animation-delay:-${Math.max(0,(Date.now()-q.at)/1000)}s"></i></div>`;
         if(q.typed){
           if(q.shown)body+=`<div class="subs">${[0,1,2].map(i=>`<div class="sub c${i}"><b>${T(i)}</b><span>${esc(q.answers[i]??'(no answer)')}</span>${q.kind==='final'?`<span>Wager ${money(q.wagers[i]||0)}</span>`:''}${q.judged[i]!=null?`<b>${q.judged[i]?'Right':'Wrong'}</b>`:G.auto||q.kind==='normal'&&q.answers[i]==null?'':`<div class="row">${btn('ok','Right','',`data-i="${i}"`)}${btn('no','Wrong','',`data-i="${i}"`)}</div>`}</div>`).join('')}</div>`;
           else body+=`<div class="subs">${[0,1,2].map(i=>`<div class="sub c${i}"><b>${T(i)}</b><span>${q.answers[i]!=null?'Answer in':'Thinking…'}</span></div>`).join('')}</div>`;
@@ -3365,7 +3376,7 @@ function judge(room,key){
       b=`<p>${esc(q.cat)}${q.kind==='final'?', final round':q.val?' for '+money(q.val):''}</p><h1 style="font-size:28px">${esc(q.clue)}</h1><div class="ans" style="font-size:26px;text-align:center">${esc(q.ans)}</div>`;
       if(q.stage==='wager')b=`<h1 style="font-size:clamp(44px,14vw,72px);color:var(--buzz)">${q.kind==='final'?'Final round':'Daily Double!'}</h1><p style="font-size:20px">${esc(q.cat)}</p><p>${q.kind==='final'?'Wagers come first. The question appears after you start the clue.':T(q.ctl)+' wagers first. The question appears after you start the clue.'}</p>`+status(i=>q.gotW[i]);
       else if(q.typed){if(q.shown)b+=[0,1,2].map(i=>{const a=S.acts.filter(x=>x.i===i);return `<div class="sub c${i}"><b>${T(i)}${q.judged[i]!=null?': '+(q.judged[i]?'right':'wrong'):''}</b><span>${esc(q.answers[i]??'(no answer)')}</span>${a.length?`<div class="row">${btns(a)}</div>`:''}</div>`}).join('');if(!q.shown)b+=status(i=>q.answers[i]!=null);rest=rest.filter(x=>x.i==null)}
-      else b+=q.buzz!=null&&!q.done?`<div class="who c${q.buzz}" style="text-align:center">${T(q.buzz)} buzzed</div>`:q.done?'':'<p>Buzzers are open.</p>';
+      else b+=q.buzz!=null&&!q.done?`<div class="who c${q.buzz}" style="text-align:center">${q.up?'Time\'s up, '+T(q.buzz)+'!':T(q.buzz)+' buzzed'}</div>`:q.done?'':'<p>Buzzers are open.</p>';
     }else b=S.phase==='over'?'<h1>Game over</h1>':'<h1>You\'re the judge</h1><p>Questions and answers show up here, and only here.</p>';
     paint(`<div class="phone" style="justify-content:flex-start">${lost?'<p class="warn">Lost the main screen. Reconnecting…</p>':''}${b}<div class="row">${btns(rest)}</div><p class="note">${S.teams.map((t,i)=>T(i)+' '+money(t.score)).join(' &nbsp; ')}</p></div>`);
   }
@@ -3420,7 +3431,7 @@ function phone(room){
         else b=`<form id="fa" style="display:grid;gap:14px"><p style="font-size:21px">${q.hid?'Listen to the judge, then type your answer.':esc(q.clue)}</p><input id="fv-${q.id}" maxlength="80" autocomplete="off" placeholder="Your answer" aria-label="Your answer"><button class="main">Send answer</button></form>`;
       }else if(S.auto&&q.buzz===i&&q.opts)b=choose();
       else{
-        const st=q.done?(q.judged[i]?'Right!':'Look up'):q.buzz===i?'Your answer!':q.buzz!=null?esc(S.teams[q.buzz].name)+(q.kind==='double'?' is answering':' buzzed'):q.locked.includes(i)?'Locked out':!q.open?'Wait for it…':'';
+        const st=q.done?(q.judged[i]?'Right!':'Look up'):q.buzz===i?(q.up?'Time\'s up!':'Your answer!'):q.buzz!=null?esc(S.teams[q.buzz].name)+(q.kind==='double'?' is answering':' buzzed'):q.locked.includes(i)?'Locked out':!q.open?'Wait for it…':'';
         b=`<p style="font-size:19px">${q.hid?esc(q.cat)+' for '+money(q.val):esc(q.clue)}</p><button class="buzz" ${st?'disabled':''} ${q.buzz===i&&!q.done?'style="background:var(--c);color:var(--deep)"':''}>${st||'BUZZ'}</button>`;
       }
     }
