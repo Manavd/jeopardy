@@ -72,6 +72,39 @@ fieldset{border:2px solid var(--tile);border-radius:14px;margin:14px 0;padding:1
 .buzz:active{box-shadow:inset 0 6px 0 #0003}
 .mini div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px}
 .mini span{background:var(--gold);color:var(--deep);border-radius:9px;padding:9px 0;text-align:center;font-weight:700;font-size:15px}
+.launch{flex:1;display:grid;grid-template-rows:auto 1fr auto;gap:22px;width:100%;max-width:1240px;margin:auto}
+.launch h1{font-size:clamp(34px,5vw,60px)}
+.launch h2{font-size:clamp(30px,4vw,50px)}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.games a{display:grid;grid-template-rows:1fr auto auto;gap:10px;background:var(--tile);color:inherit;text-decoration:none;border-radius:24px;padding:clamp(20px,3vw,40px);border:4px solid transparent}
+.games a:hover,.games a:focus-visible{border-color:var(--buzz);outline:0}
+.games svg{width:min(340px,100%);max-height:36vh;margin:auto}
+.tq{width:100%;max-width:1240px;margin:0 auto}
+.tq h1{font-size:clamp(30px,4vw,46px)}
+.tqg{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:clamp(18px,4vw,52px);align-items:start}
+.tqp{display:grid;gap:13px}
+.comb{overflow:hidden;--w:calc((100% - 16px)/5.5)}
+.comb .line{display:flex;gap:4px;margin-bottom:calc(var(--w)*-.22)}
+.comb .line:nth-child(even){transform:translateX(calc(9.09% + 1px))}
+.comb .line:last-child{margin-bottom:0}
+.hex{flex:0 0 var(--w);aspect-ratio:.88;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--tile);display:grid;place-items:center;font:clamp(16px,2vw,28px)/1 "Lilita One",sans-serif;color:var(--soft)}
+.hex.now{background:var(--ink);color:var(--deep)}
+.hex.yes{background:var(--buzz);color:var(--deep)}
+.hex.no{background:var(--t0);color:var(--deep)}
+.hex.half{background:var(--t1);color:var(--deep)}
+.say{font:clamp(32px,4.6vw,60px)/1.1 "Lilita One",Rubik,sans-serif;overflow-wrap:anywhere}
+.tq form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.ideas{gap:8px}
+.ideas button{font-weight:500;font-size:15px;padding:6px 12px}
+.tq ol{list-style:none;margin:0;padding:0;max-height:40vh;overflow-y:auto}
+.tq li{display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:8px;padding:8px 0;border-top:1px solid var(--tile);overflow-wrap:anywhere}
+.tq b.yes{color:var(--buzz)}
+.tq b.no{color:var(--t0)}
+.tq b.half{color:var(--t1)}
+@media(max-width:760px){.tqg,.games{grid-template-columns:1fr}.hex{aspect-ratio:1.02}.games svg{max-height:130px}.tq ol{max-height:none}}
+.mini button{background:var(--buzz);color:var(--deep);padding:0;font-size:15px}
+.opt{background:var(--ink);color:var(--deep);min-height:64px;font-size:20px;text-align:left;width:100%}
+.opt:hover{background:var(--buzz)}
 .mini .gone{color:var(--soft);text-decoration:line-through;opacity:.5}
 .mini span.gone{background:none;box-shadow:inset 0 0 0 2px var(--tile)}
 .timer{width:min(420px,80%);height:14px;border-radius:7px;background:var(--deep);overflow:hidden}
@@ -2408,87 +2441,173 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const money=n=>(n<0?'−$':'$')+Math.abs(n).toLocaleString('en-US');
 const VALS=[200,400,600,800,1000];
-const BANK=[{"n": "5-Letter Words", "w": true, "g": false, "t": false, "q": [["It's the opposite of heavy, or what a lamp gives off", "Light"], ["Striped African animal", "Zebra"], ["It has 88 black and white keys", "Piano"], ["This Japanese poem has 17 syllables", "Haiku"], ["Norway is famous for this narrow sea inlet between steep cliffs", "Fjord"]]},
-{"n": "4-Letter Words", "w": true, "g": false, "t": false, "q": [["It can be full, new or crescent", "Moon"], ["A white one is a symbol of peace", "Dove"], ["It's what magma is called once it reaches the surface", "Lava"], ["An oboe's mouthpiece has a double one", "Reed"], ["A small whirlpool that runs against the main current", "Eddy"]]},
-{"n": "6-Letter Words", "w": true, "g": false, "t": false, "q": [["The Golden Gate, for one", "Bridge"], ["The classic pirate keeps this bird on his shoulder", "Parrot"], ["A traditional Japanese robe", "Kimono"], ["A poem of 14 lines", "Sonnet"], ["The hard outer layer of a tooth", "Enamel"]]},
-{"n": "7-Letter Words", "w": true, "g": false, "t": false, "q": [["Smoke leaves the house through it", "Chimney"], ["Halloween falls in this month", "October"], ["A musical group of four", "Quartet"], ["It's the only metal that's liquid at room temperature", "Mercury"], ["Half man, half stallion", "Centaur"]]},
-{"n": "Starts With \"Bub\"", "w": true, "g": false, "t": false, "q": [["This packing sheet is hard not to pop", "Bubble wrap"], ["Forrest's shrimp-loving army friend", "Bubba"], ["Canadian crooner Michael, back every Christmas", "Bublé"], ["Tapioca pearls go in this drink from Taiwan", "Bubble tea"], ["Adjective for the plague known as the Black Death", "Bubonic"]]},
-{"n": "Starts With \"Cat\"", "w": true, "g": false, "t": false, "q": [["It turns into a butterfly", "Caterpillar"], ["This herb drives many felines wild", "Catnip"], ["This siege machine hurled stones at castles", "Catapult"], ["It speeds up a chemical reaction without being used up", "Catalyst"], ["Millions of skeletons lie in these tunnels under Paris", "Catacombs"]]},
-{"n": "The Letter \"Q\"", "w": true, "g": false, "t": false, "q": [["In movies, it slowly swallows you in the desert", "Quicksand"], ["A feather used as a pen", "Quill"], ["This protein-rich seed comes from the Andes", "Quinoa"], ["From the Italian for \"forty days,\" it's isolation to stop disease", "Quarantine"], ["The minimum number of members needed to hold a vote", "Quorum"]]},
-{"n": "Ologies", "w": true, "g": false, "t": false, "q": [["The study of rocks", "Geology"], ["The study of earthquakes", "Seismology"], ["The study of birds", "Ornithology"], ["The study of insects", "Entomology"], ["The study of where words come from", "Etymology"]]},
-{"n": "Rhyme Time", "w": true, "g": false, "t": false, "q": [["An overweight feline", "Fat cat"], ["A hilarious rabbit", "Funny bunny"], ["A chilly place to swim", "Cool pool"], ["An improved pullover", "Better sweater"], ["A crustacean in organized crime", "Lobster mobster"]]},
-{"n": "Before & After", "w": true, "g": false, "t": false, "q": [["The Whopper chain climbs the Empire State Building", "Burger King Kong"], ["The boy wizard sells home furnishings", "Harry Pottery Barn"], ["A classic sandwich that becomes a stinging sea creature", "Peanut butter and jellyfish"], ["The *NSYNC singer is also the largest Great Lake", "Justin Timberlake Superior"], ["The shopping day after Thanksgiving becomes a Texas football drama", "Black Friday Night Lights"]]},
-{"n": "Scrambled Animals", "w": true, "g": false, "t": false, "q": [["Unscramble BARE", "Bear"], ["Unscramble LOIN", "Lion"], ["Unscramble SHORE", "Horse"], ["Unscramble HARKS", "Shark"], ["Unscramble PAROLED", "Leopard"]]},
-{"n": "Palindromes", "w": true, "g": false, "t": false, "q": [["It's 12 p.m.", "Noon"], ["You paddle this narrow boat", "Kayak"], ["Police use it to catch speeders", "Radar"], ["A carpenter's tool, or flat and even", "Level"], ["Formula One drivers drive one (two words)", "Race car"]]},
-{"n": "Sounds the Same Twice", "w": true, "g": false, "t": false, "q": [["Two of a green fruit", "Pear pair"], ["A complete pit", "Whole hole"], ["Rabbit fur", "Hare hair"], ["A low-priced sound from a chick", "Cheap cheep"], ["Writing paper that isn't moving", "Stationary stationery"]]},
-{"n": "There's an \"Ant\" in It", "w": true, "g": false, "t": false, "q": [["He checks his list twice", "Santa"], ["The largest land animal", "Elephant"], ["Michelin hands out stars to this kind of place", "Restaurant"], ["An orange-fleshed melon", "Cantaloupe"], ["A word or phrase repeated in meditation", "Mantra"]]},
-{"n": "Body Language", "w": true, "g": false, "t": false, "q": [["Something very expensive costs this", "An arm and a leg"], ["To ignore somebody is to give them this", "The cold shoulder"], ["Hard scrubbing takes some of this", "Elbow grease"], ["Your one weak spot, after a Greek hero", "Achilles' heel"], ["If you barely escape, you do it \"by\" this", "The skin of your teeth"]]},
-{"n": "Double \"O\"", "w": true, "g": false, "t": false, "q": [["Riders go up in the hot-air kind at an Albuquerque festival", "Balloon"], ["A dome-shaped house of snow", "Igloo"], ["A panda eats this almost all day", "Bamboo"], ["A hurricane in the northwest Pacific", "Typhoon"], ["Oliver Stone's 1986 Vietnam film", "Platoon"]]},
-{"n": "Blended Words", "w": true, "g": false, "t": false, "q": [["Breakfast plus lunch", "Brunch"], ["Spoon plus fork", "Spork"], ["Smoke plus fog", "Smog"], ["Motor plus hotel", "Motel"], ["iPod plus broadcast", "Podcast"]]},
-{"n": "What's It Stand For?", "w": true, "g": false, "t": false, "q": [["ATM", "Automated teller machine"], ["GPS", "Global Positioning System"], ["PDF", "Portable Document Format"], ["NASA", "National Aeronautics and Space Administration"], ["SCUBA", "Self-contained underwater breathing apparatus"]]},
-{"n": "Same First & Last Letter", "w": true, "g": false, "t": false, "q": [["You look through it, or open it for air", "Window"], ["The Beatles believed in this day", "Yesterday"], ["Lhasa is the capital of this Himalayan region", "Tibet"], ["A company's cash payout to its shareholders", "Dividend"], ["The floor of a fireplace", "Hearth"]]},
-{"n": "Borrowed Words", "w": true, "g": false, "t": false, "q": [["From Spanish, it's an afternoon nap", "Siesta"], ["German for \"children's garden\"", "Kindergarten"], ["Japanese for \"empty orchestra\"", "Karaoke"], ["French for \"already seen\"", "Déjà vu"], ["German for \"double walker,\" it's your look-alike", "Doppelgänger"]]},
-{"n": "Potent Potables", "w": false, "g": false, "t": false, "q": [["Tequila, lime and orange liqueur, often with a salted rim", "Margarita"], ["Only sparkling wine from this French region can use the name", "Champagne"], ["Juniper berries give this spirit its flavor", "Gin"], ["This Japanese drink is brewed from rice", "Sake"], ["This strong spirit is nicknamed \"the Green Fairy\"", "Absinthe"]]},
-{"n": "World Capitals", "w": false, "g": false, "t": false, "q": [["It was called Edo until 1868", "Tokyo"], ["Canada's capital", "Ottawa"], ["Kenya's capital", "Nairobi"], ["The northernmost capital of a sovereign country", "Reykjavik"], ["Uruguay's capital", "Montevideo"]]},
-{"n": "State the State", "w": false, "g": false, "t": false, "q": [["It's the Sunshine State", "Florida"], ["It's the largest state by area", "Alaska"], ["Savannah and Macon are in this Peach State", "Georgia"], ["It's the only state that borders exactly one other state", "Maine"], ["This state has parishes instead of counties", "Louisiana"]]},
-{"n": "Lakes & Rivers", "w": false, "g": false, "t": false, "q": [["Huck Finn rafted down this river", "Mississippi"], ["This South American river carries more water than any other", "Amazon"], ["This river flows through Vienna, Budapest and Belgrade", "Danube"], ["It's Africa's largest lake", "Lake Victoria"], ["The world's deepest lake, it's in Siberia", "Lake Baikal"]]},
-{"n": "Islands", "w": false, "g": false, "t": false, "q": [["It's the world's largest island", "Greenland"], ["Times Square is on this island", "Manhattan"], ["Wild lemurs live only on this island nation and its neighbors", "Madagascar"], ["Mount Etna is on this Italian island", "Sicily"], ["Hobart is the capital of this Australian island state", "Tasmania"]]},
-{"n": "Shakespeare", "w": false, "g": false, "t": false, "q": [["Two teens from feuding families in Verona fall in love", "Romeo and Juliet"], ["The Prince of Denmark asks \"To be, or not to be\"", "Hamlet"], ["Three witches tell a Scottish general he'll be king", "Macbeth"], ["Iago tricks this general into jealousy", "Othello"], ["The magician Prospero is stranded on an island in this play", "The Tempest"]]},
-{"n": "Name the Author", "w": false, "g": false, "t": false, "q": [["\"1984\" and \"Animal Farm\"", "George Orwell"], ["\"Pride and Prejudice\"", "Jane Austen"], ["\"Frankenstein\"", "Mary Shelley"], ["\"The Old Man and the Sea\"", "Ernest Hemingway"], ["\"Beloved\"", "Toni Morrison"]]},
-{"n": "Kids' Books", "w": false, "g": false, "t": false, "q": [["A clever spider saves a pig named Wilbur", "Charlotte's Web"], ["A tall guest in a striped topper wrecks the house", "The Cat in the Hat"], ["Max sails off and becomes king of the monsters", "Where the Wild Things Are"], ["A bookish girl with special powers takes on Miss Trunchbull", "Matilda"], ["Jonas receives a colorless society's memories", "The Giver"]]},
-{"n": "Greek Myths", "w": false, "g": false, "t": false, "q": [["The king of the gods, he threw thunderbolts", "Zeus"], ["One look at this snake-haired woman turned you to stone", "Medusa"], ["The god of the sea, he carried a trident", "Poseidon"], ["He flew too close to the sun", "Icarus"], ["He had to push a boulder uphill forever", "Sisyphus"]]},
-{"n": "U.S. Presidents", "w": false, "g": false, "t": false, "q": [["He's on the one-dollar bill", "George Washington"], ["He signed the Emancipation Proclamation", "Abraham Lincoln"], ["He won four presidential elections", "Franklin D. Roosevelt"], ["He was a farmer in the town of Plains before he ran for office", "Jimmy Carter"], ["He was the first to serve two nonconsecutive terms", "Grover Cleveland"]]},
-{"n": "World History", "w": false, "g": false, "t": false, "q": [["It came down in November 1989", "Berlin Wall"], ["He was beaten at Waterloo", "Napoleon"], ["The last queen of ancient Egypt", "Cleopatra"], ["King John sealed this charter in 1215", "Magna Carta"], ["Born Temujin, he founded the Mongol Empire", "Genghis Khan"]]},
-{"n": "American History", "w": false, "g": false, "t": false, "q": [["Colonists dumped 342 chests into the harbor in this 1773 protest", "Boston Tea Party"], ["She refused to give up her Montgomery bus seat in 1955", "Rosa Parks"], ["Millions of immigrants passed through this New York Harbor station", "Ellis Island"], ["This 1803 deal with France doubled the size of the U.S.", "Louisiana Purchase"], ["This 1863 battle in Pennsylvania was the Civil War's bloodiest", "Battle of Gettysburg"]]},
-{"n": "Inventors", "w": false, "g": false, "t": false, "q": [["He patented the telephone in 1876", "Alexander Graham Bell"], ["He was the \"Wizard of Menlo Park\"", "Thomas Edison"], ["These siblings flew at Kitty Hawk in 1903", "The Wright brothers"], ["He brought movable-type printing to Europe in the 1400s", "Johannes Gutenberg"], ["His 1793 machine pulled the seeds out of cotton", "Eli Whitney"]]},
-{"n": "The Elements", "w": false, "g": false, "t": false, "q": [["We breathe it, and it's about 21% of the air", "Oxygen"], ["Breathing in this gas makes your voice squeaky", "Helium"], ["Diamonds are made of this", "Carbon"], ["Its symbol is Fe", "Iron"], ["Its symbol is W, and it has the highest melting point of any metal", "Tungsten"]]},
-{"n": "The Human Body", "w": false, "g": false, "t": false, "q": [["It pumps your blood", "Heart"], ["The longest bone in the body", "Femur"], ["This organ makes insulin", "Pancreas"], ["The clear front layer of the eye", "Cornea"], ["The smallest bone in the body, it's in the ear", "Stapes"]]},
-{"n": "Outer Space", "w": false, "g": false, "t": false, "q": [["It's called the Red Planet", "Mars"], ["He took \"one small step\" in 1969", "Neil Armstrong"], ["Our galaxy", "Milky Way"], ["Its gravity is so strong that nothing can escape", "Black hole"], ["Saturn's largest moon", "Titan"]]},
-{"n": "Animal Kingdom", "w": false, "g": false, "t": false, "q": [["The fastest land animal", "Cheetah"], ["The tallest land animal", "Giraffe"], ["The largest animal ever known", "Blue whale"], ["It has eight arms and blue blood", "Octopus"], ["This Australian mammal lays eggs and has a bill", "Platypus"]]},
-{"n": "Animal Groups", "w": false, "g": false, "t": false, "q": [["A gaggle of these", "Geese"], ["A murder of these", "Crows"], ["A parliament of these", "Owls"], ["A flamboyance of these", "Flamingos"], ["A crash of these", "Rhinos"]]},
-{"n": "'90s Movies", "w": false, "g": false, "t": false, "q": [["Kevin is left behind at Christmas", "Home Alone"], ["Dinosaurs get loose at a theme park", "Jurassic Park"], ["Woody and Buzz fight to be the favorite", "Toy Story"], ["Neo takes the red pill", "The Matrix"], ["Tarantino's 1994 film with a famous dance contest", "Pulp Fiction"]]},
-{"n": "Sitcoms", "w": false, "g": false, "t": false, "q": [["Six pals hang out at Central Perk", "Friends"], ["It was \"a show about nothing\"", "Seinfeld"], ["Leslie Knope works for the town of Pawnee", "Parks and Recreation"], ["It's set in a bar \"where everybody knows your name\"", "Cheers"], ["The Bluth family goes broke", "Arrested Development"]]},
-{"n": "Disney & Pixar Names", "w": false, "g": false, "t": false, "q": [["A clownfish dad crosses the ocean to find him", "Nemo"], ["She sings \"Let It Go\"", "Elsa"], ["\"To infinity and beyond!\"", "Buzz Lightyear"], ["She takes her father's place in the Chinese army", "Mulan"], ["The rat who can cook in \"Ratatouille\"", "Remy"]]},
-{"n": "Pop Stars", "w": false, "g": false, "t": false, "q": [["Her Eras Tour made more than $2 billion", "Taylor Swift"], ["She left Destiny's Child and released \"Lemonade\"", "Beyoncé"], ["She sang \"Hello\" and \"Someone Like You\"", "Adele"], ["\"Bad Guy\" and \"Birds of a Feather\" singer", "Billie Eilish"], ["\"Blinding Lights\" singer, born Abel Tesfaye", "The Weeknd"]]},
-{"n": "Classic Rock", "w": false, "g": false, "t": false, "q": [["Mick Jagger couldn't get no satisfaction with this band", "The Rolling Stones"], ["\"Hotel California\" band", "The Eagles"], ["\"Stairway to Heaven\" band", "Led Zeppelin"], ["\"The Dark Side of the Moon\" band", "Pink Floyd"], ["\"Rumours\" band", "Fleetwood Mac"]]},
-{"n": "Broadway", "w": false, "g": false, "t": false, "q": [["Lin-Manuel Miranda's hip-hop hit about a Founding Father", "Hamilton"], ["The witches of Oz before Dorothy", "Wicked"], ["A masked man haunts a Paris theater", "The Phantom of the Opera"], ["It measures a year as 525,600 minutes", "Rent"], ["Jean Valjean steals a loaf of bread", "Les Misérables"]]},
-{"n": "Painters", "w": false, "g": false, "t": false, "q": [["\"The Starry Night\"", "Vincent van Gogh"], ["\"Mona Lisa\"", "Leonardo da Vinci"], ["\"Water Lilies\"", "Claude Monet"], ["She painted 55 self-portraits and lived in Mexico City's Blue House", "Frida Kahlo"], ["He painted melting clocks", "Salvador Dalí"]]},
-{"n": "Sports", "w": false, "g": false, "t": false, "q": [["NHL champions win it", "Stanley Cup"], ["Three goals by one player in a game", "Hat trick"], ["It's the only tennis Grand Slam played on grass", "Wimbledon"], ["The winner gets a green jacket", "The Masters"], ["This race is 26.2 miles", "Marathon"]]},
-{"n": "World Food", "w": false, "g": false, "t": false, "q": [["Vinegared rice, often with raw fish", "Sushi"], ["Spicy fermented cabbage from Korea", "Kimchi"], ["A Spanish rice dish from Valencia", "Paella"], ["Fries, gravy and cheese curds from Quebec", "Poutine"], ["Its Italian name means \"pick me up\"", "Tiramisu"]]},
-{"n": "Cheese, Please", "w": false, "g": false, "t": false, "q": [["The classic pizza cheese", "Mozzarella"], ["The salty white cheese in a Greek salad", "Feta"], ["It's grated over spaghetti and named for Parma", "Parmesan"], ["This Dutch cheese is named for a city", "Gouda"], ["This fresh Indian cheese is cubed in palak dishes", "Paneer"]]},
-{"n": "Brand Names", "w": false, "g": false, "t": false, "q": [["It's named for the Greek goddess of victory", "Nike"], ["Its logo is a green, two-tailed mermaid", "Starbucks"], ["Its Danish name comes from \"play well\"", "Lego"], ["This Japanese carmaker sells the Corolla", "Toyota"], ["Its watch logo is a gold crown", "Rolex"]]},
-{"n": "Business Class", "w": false, "g": false, "t": false, "q": [["A market with only one seller", "Monopoly"], ["Japan's currency", "Yen"], ["A general rise in prices over time", "Inflation"], ["This statement lists assets, liabilities and equity", "Balance sheet"], ["Old investors get paid with new investors' money", "Ponzi scheme"]]},
-{"n": "Tech Traditions", "w": false, "g": true, "t": false, "q": [["Georgia Tech's costumed yellow jacket answers to this name", "Buzz"], ["This 1930 Ford leads the football team onto the field", "Ramblin' Wreck"], ["Tech freshmen traditionally wear this gold headgear to football games", "RAT cap"], ["He enrolled in 1927 and earned degrees, but he never existed", "George P. Burdell"], ["Powered by steam, it tells Tech students that class is over", "The Whistle"]]},
-{"n": "On Tech's Campus", "w": false, "g": true, "t": false, "q": [["Tech's campus is in this Atlanta neighborhood, just north of downtown", "Midtown"], ["Students have stolen the \"T\" from this 1888 building", "Tech Tower"], ["The Yellow Jackets play basketball in this arena", "McCamish Pavilion"], ["Students call this study building next to the library by a four-letter nickname", "The CULC"], ["This steel tower with a fountain was built for the 1996 Games", "Kessler Campanile"]]},
-{"n": "Famous Yellow Jackets", "w": false, "g": true, "t": false, "q": [["\"You might be a redneck\" comedian who attended Tech", "Jeff Foxworthy"], ["This Tech receiver was nicknamed \"Megatron\" in the NFL", "Calvin Johnson"], ["He played one season at Tech, then won two NBA titles with Miami", "Chris Bosh"], ["This Tech grad walked on the moon and commanded the first space shuttle flight", "John Young"], ["This Tech chemistry grad won a Nobel Prize for inventing PCR", "Kary Mullis"]]},
-{"n": "Yellow Jacket Sports", "w": false, "g": true, "t": false, "q": [["It's Tech's opponent in \"Clean, Old-Fashioned Hate\"", "University of Georgia"], ["Tech plays in this conference, for short", "ACC"], ["Tech's football stadium is named for this coach", "Bobby Dodd"], ["A trophy is named for this man, who coached Tech from 1904 to 1919", "John Heisman"], ["Tech beat this school 222-0 in 1916", "Cumberland"]]},
-{"n": "Georgia Tech 101", "w": false, "g": true, "t": false, "q": [["Tech's fight-day colors, one of them plain and one of them precious", "White and gold"], ["Tech's campus housed athletes during this 1996 event", "Summer Olympics"], ["Tech's student newspaper", "The Technique"], ["Tech's motto is \"Progress and\" this", "Service"], ["Tech was founded in this year", "1885"]]},
-{"n": "Tech Talk", "w": false, "g": true, "t": false, "q": [["In Tech's fight song, a Ramblin' Wreck is \"a hell of\" this kind of worker", "Engineer"], ["Tech's campus buses are named for what a yellow jacket can do to you", "Stinger"], ["Tech's business school carries this name", "Scheller"], ["Tech's huge online master's in computer science, for short", "OMSCS"], ["Tech's applied research arm, for short", "GTRI"]]},
-{"n": "Tech's Atlanta", "w": false, "g": true, "t": false, "q": [["Whale sharks swim in this downtown attraction", "Georgia Aquarium"], ["Tech students can catch this train at North Avenue", "MARTA"], ["Dozens of Atlanta streets share this fruity name", "Peachtree"], ["This drive-in by campus greets you with \"What'll ya have?\"", "The Varsity"], ["Cross the Fifth Street Bridge to reach this part of campus, home of the business school", "Tech Square"]]},
-{"n": "Tech Football", "w": false, "g": true, "t": false, "q": [["This former Tech lineman was named head coach in 2022", "Brent Key"], ["This quarterback came to Tech from Texas A&M in 2023", "Haynes King"], ["Tech opened 2024 by beating Florida State in this country", "Ireland"], ["He ran the triple option as Tech's coach from 2008 to 2018", "Paul Johnson"], ["A player from this school ran the wrong way against Tech in the 1929 Rose Bowl", "California"]]},
-{"n": "Disney Parks", "w": false, "g": false, "t": true, "q": [["His ears are on the most famous souvenir hat", "Mickey Mouse"], ["Disneyland opened in 1955 in this California city", "Anaheim"], ["The Tree of Life stands at the center of this park", "Animal Kingdom"], ["There are 999 happy ghosts here, with room for one more", "Haunted Mansion"], ["It's the ride inside Epcot's giant silver ball", "Spaceship Earth"]]},
-{"n": "Universal Parks", "w": false, "g": false, "t": true, "q": [["These yellow, goggle-wearing helpers have their own land", "Minions"], ["This sweet, foamy drink is sold in Hogsmeade", "Butterbeer"], ["This Orlando park opened in May 2025", "Epic Universe"], ["You ride a motorbike or its sidecar on this half-giant's coaster", "Hagrid"], ["It's the island where you'll find the Grinch and the Lorax", "Seuss Landing"]]},
-{"n": "Roller Coasters", "w": false, "g": false, "t": true, "q": [["A coaster goes upside down in this round track element", "Loop"], ["Cedar Point is in this state", "Ohio"], ["Fans use this word for the feeling of floating out of your seat", "Airtime"], ["This wooden coaster has run at Coney Island since 1927", "Cyclone"], ["This New Jersey coaster, once the world's tallest, closed in 2024", "Kingda Ka"]]},
-{"n": "American Theme Parks", "w": false, "g": false, "t": true, "q": [["A country star's Tennessee park", "Dollywood"], ["A chocolate company's Pennsylvania park", "Hersheypark"], ["SeaWorld's most famous killer whale name", "Shamu"], ["The first Six Flags park opened in this state in 1961", "Texas"], ["This California park began as a roadside fruit stand", "Knott's Berry Farm"]]},
-{"n": "Theme Park Food", "w": false, "g": false, "t": true, "q": [["This fluffy treat is spun from sugar", "Cotton candy"], ["It's a hot dog dipped in batter on a stick", "Corn dog"], ["This fried stick is rolled in cinnamon sugar", "Churro"], ["Batter is poured into hot oil in swirls to make this", "Funnel cake"], ["This pineapple soft serve is a Disney favorite", "Dole Whip"]]},
-{"n": "Midway Rides", "w": false, "g": false, "t": true, "q": [["A tall wheel with seats, first built for Chicago's 1893 fair", "Ferris wheel"], ["You're supposed to crash these", "Bumper cars"], ["Its painted ponies go up and down", "Carousel"], ["You ride a hollow tree trunk down a splashy drop", "Log flume"], ["Its cars spin freely on a hilly, turning platform", "Tilt-A-Whirl"]]},
-{"n": "Disney Rides", "w": false, "g": false, "t": true, "q": [["You can't get its song out of your head", "It's a Small World"], ["Yo ho! A Johnny Depp movie series came from this ride", "Pirates of the Caribbean"], ["You ride this indoor coaster in the dark", "Space Mountain"], ["A haunted hotel elevator drops you over and over", "Tower of Terror"], ["It replaced Splash Mountain in 2024", "Tiana's Bayou Adventure"]]},
-{"n": "Parks of the World", "w": false, "g": false, "t": true, "q": [["Europe's only Disneyland is near this city", "Paris"], ["The first Legoland opened in this country", "Denmark"], ["Tivoli Gardens is in this Scandinavian capital", "Copenhagen"], ["Europa-Park is in this country", "Germany"], ["Ferrari World is in this Middle Eastern city", "Abu Dhabi"]]},
-{"n": "8-Letter Words", "w": true, "g": false, "t": false, "q": [["Open it when it rains", "Umbrella"], ["This lunch is named for an English earl", "Sandwich"], ["This insect spreads malaria", "Mosquito"], ["It's Google's parent company", "Alphabet"], ["The longest or shortest day of the year", "Solstice"]]},
-{"n": "3-Letter Words", "w": true, "g": false, "t": false, "q": [["Humpty Dumpty was one", "Egg"], ["You go here to see caged animals", "Zoo"], ["It's a cloud that touches the ground", "Fog"], ["This vine covers Wrigley Field's outfield wall", "Ivy"], ["It's another name for a wildebeest", "Gnu"]]},
-{"n": "Starts With \"Pan\"", "w": true, "g": false, "t": false, "q": [["It's flipped on a griddle and covered in syrup", "Pancake"], ["This black-and-white bear comes from China", "Panda"], ["A wide, sweeping view, or a phone camera mode", "Panorama"], ["She opened a container and let out the world's evils", "Pandora"], ["All of today's continents were once part of this one", "Pangaea"]]},
-{"n": "Starts With \"Mar\"", "w": true, "g": false, "t": false, "q": [["It's roasted for s'mores", "Marshmallow"], ["Michelangelo carved \"David\" from this stone", "Marble"], ["A mammal that carries its young in a pouch", "Marsupial"], ["A puppet on strings", "Marionette"], ["These orange flowers decorate Day of the Dead altars", "Marigold"]]},
-{"n": "The Letter \"Z\"", "w": true, "g": false, "t": false, "q": [["It's the fastener on a pair of jeans", "Zipper"], ["It's undead and wants your brains", "Zombie"], ["This green squash is called \"courgette\" in Britain", "Zucchini"], ["Leo and Virgo are signs in this", "Zodiac"], ["The highest point, or the sky directly overhead", "Zenith"]]},
-{"n": "Ends in \"Ship\"", "w": true, "g": false, "t": false, "q": [["Players call out \"B-7\" in this naval board game", "Battleship"], ["Win this and you get the title", "Championship"], ["It helps pay for college, and you don't pay it back", "Scholarship"], ["A student's temporary summer job at a company", "Internship"], ["A government ruled by one all-powerful person", "Dictatorship"]]},
-{"n": "\"Eat\" Is Inside", "w": true, "g": false, "t": false, "q": [["Meteorologists predict it", "Weather"], ["Tanned cowhide", "Leather"], ["A place to see a play", "Theater"], ["It's on top of spaghetti, or in a Swedish furniture store's cafe", "Meatball"], ["Latin for \"let him beware,\" it's a warning or condition", "Caveat"]]},
-{"n": "More Rhyme Time", "w": true, "g": false, "t": false, "q": [["An angry father", "Mad dad"], ["A huge hog", "Big pig"], ["A library thief", "Book crook"], ["A very thin little horse", "Bony pony"], ["A wicked beetle", "Evil weevil"]]},
-{"n": "Finish the Saying", "w": true, "g": false, "t": false, "q": [["The early bird gets the...", "Worm"], ["Actions speak louder than...", "Words"], ["Don't count your chickens before they...", "Hatch"], ["A penny saved is a penny...", "Earned"], ["People who live in glass houses shouldn't throw...", "Stones"]]},
-{"n": "Famous Pairs", "w": true, "g": false, "t": false, "q": [["Salt and...", "Pepper"], ["Batman and...", "Robin"], ["Lewis and...", "Clark"], ["Bonnie and...", "Clyde"], ["Simon and...", "Garfunkel"]]},
-{"n": "Scrambled Foods", "w": true, "g": false, "t": false, "q": [["Unscramble CHEAP", "Peach"], ["Unscramble BEARD", "Bread"], ["Unscramble SKATE", "Steak"], ["Unscramble MELON", "Lemon"], ["Unscramble TAPAS", "Pasta"]]},
-{"n": "Silent \"K\"", "w": true, "g": false, "t": false, "q": [["You cut your dinner with it", "Knife"], ["It's the joint in the middle of your leg", "Knee"], ["Lancelot was one", "Knight"], ["It's the finger joint you crack", "Knuckle"], ["To work dough with your hands", "Knead"]]},
-{"n": "Fairy Tales", "w": false, "g": false, "t": false, "q": [["She lost a glass slipper", "Cinderella"], ["She let down her hair", "Rapunzel"], ["His nose grew when he lied", "Pinocchio"], ["Two kids find a house made of sweets", "Hansel and Gretel"], ["He spun straw into gold", "Rumpelstiltskin"]]},
-{"n": "World Languages", "w": false, "g": false, "t": false, "q": [["It has more native speakers than any other language", "Mandarin"], ["It's spoken in Lisbon", "Portuguese"], ["It's the main language of Israel", "Hebrew"], ["\"Safari\" came into English from this East African language", "Swahili"], ["It's the most widely spoken first language in Belgium", "Dutch"]]}];
-const FINALS=[{"n": "Flags", "w": false, "g": false, "t": false, "q": [["It's the only country whose flag isn't a rectangle or square", "Nepal"]]}, {"n": "Word Origins", "w": false, "g": false, "t": false, "q": [["This word for a worker's pay comes from the Latin for \"salt\"", "Salary"]]}, {"n": "Nobel Prizes", "w": false, "g": false, "t": false, "q": [["She's the only woman to win two Nobel Prizes, and they're in different sciences", "Marie Curie"]]}, {"n": "World Geography", "w": false, "g": false, "t": false, "q": [["It's the only country that borders both the Caspian Sea and the Persian Gulf", "Iran"]]}, {"n": "Famous First Lines", "w": false, "g": false, "t": false, "q": [["\"Call me Ishmael\" opens this novel", "Moby-Dick"]]}, {"n": "Soccer", "w": false, "g": false, "t": false, "q": [["It's the only country to have played in every men's World Cup", "Brazil"]]}, {"n": "State Capitals", "w": false, "g": false, "t": false, "q": [["It's the only state capital with three words in its name", "Salt Lake City"]]}, {"n": "The Ancient World", "w": false, "g": false, "t": false, "q": [["Of the Seven Wonders of the Ancient World, it's the only one still standing", "Great Pyramid of Giza"]]}];
+const BANK=[{"n": "Go Jackets", "g": true, "q": [["Tech's nickname is this kind of wasp", "Yellow jacket", ["Hornet", "Mud dauber", "Paper wasp"]], ["Tech and Georgia usually play football around this holiday", "Thanksgiving", ["Labor Day", "Halloween", "Christmas"]], ["Tech won the 2007 NCAA women's title in this sport", "Tennis", ["Volleyball", "Softball", "Golf"]], ["Tech lost the 2004 men's basketball title game to this school", "UConn", ["Duke", "Kansas", "Syracuse"]], ["It was the official name of Tech's \"Thrillerdome\"", "Alexander Memorial Coliseum", ["The Omni", "Ponce de Leon Park", "Lakewood Arena"]]]},
+{"n": "Tech History", "g": true, "q": [["The first degree Tech offered was in this field", "Mechanical engineering", ["Computer science", "Architecture", "Business"]], ["Women first enrolled at Tech in this decade", "1950s", ["1890s", "1920s", "1970s"]], ["Until 1948, Tech was the Georgia School of this", "Technology", ["Mines", "Agriculture", "Science"]], ["In 1961, Tech did this without a court order, a first in the Deep South", "Admitted Black students", ["Admitted women", "Offered a PhD", "Banned fraternities"]], ["This U.S. president spoke at Tech in 1905 and shook students' hands", "Theodore Roosevelt", ["William Howard Taft", "Woodrow Wilson", "William McKinley"]]]},
+{"n": "Tech Alumni", "g": true, "q": [["This golfer with a Tech engineering degree won the 1930 Grand Slam", "Bobby Jones", ["Ben Hogan", "Sam Snead", "Arnold Palmer"]], ["This Tech catcher became captain of the Red Sox", "Jason Varitek", ["Buster Posey", "Brian McCann", "Jorge Posada"]], ["This Tech shortstop won two AL batting titles with Boston", "Nomar Garciaparra", ["Derek Jeter", "Alex Rodriguez", "Cal Ripken Jr."]], ["This Tech grad was CEO of Walmart from 2009 to 2014", "Mike Duke", ["Doug McMillon", "Lee Scott", "Frank Blake"]], ["Tech's school of international affairs is named for this U.S. senator", "Sam Nunn", ["Zell Miller", "Johnny Isakson", "Max Cleland"]]]},
+{"n": "Tech Campus Life", "g": true, "q": [["At homecoming, Tech freshmen run a dawn race for this dessert", "Cake", ["Pie", "Donuts", "Cookies"]], ["It's the name of Tech's football student section", "The Swarm", ["The Hive", "The Stingers", "The Colony"]], ["Tech's recreation center pool hosted this sport at the Atlanta Games", "Swimming", ["Gymnastics", "Fencing", "Wrestling"]], ["Tech students compete for this annual invention award", "InVenture Prize", ["Buzz Bowl", "Jacket Cup", "Wreck Award"]], ["This Tech building makes more power than it uses", "Kendeda Building", ["Klaus Building", "Skiles Building", "Love Building"]]]},
+{"n": "More Georgia Tech", "g": true, "q": [["Tech's European campus is in this country", "France", ["Spain", "Italy", "Germany"]], ["At Tech, ISyE stands for Industrial and this kind of engineering", "Systems", ["Software", "Structural", "Safety"]], ["He became Tech's president in 2019", "Ángel Cabrera", ["Bud Peterson", "Wayne Clough", "Jere Morehead"]], ["Tech's library is named for Price and this last name", "Gilbert", ["Crosland", "Clough", "Ferst"]], ["Before it honored a coach, Tech's stadium was known as this", "Grant Field", ["Sanford Field", "Rose Field", "Hardy Field"]]]},
+{"n": "Walt Disney World", "t": true, "q": [["It's the Disney World park with the famous castle", "Magic Kingdom", ["EPCOT", "Hollywood Studios", "Typhoon Lagoon"]], ["It's the Star Wars land at Hollywood Studios", "Galaxy's Edge", ["Tomorrowland", "Outer Rim", "Pandora"]], ["The \"C\" in EPCOT stands for this", "Community", ["City", "Creative", "Company"]], ["A Yeti guards this Animal Kingdom coaster", "Expedition Everest", ["Big Thunder Mountain", "Slinky Dog Dash", "Kali River Rapids"]], ["Frozen Ever After replaced this Norway boat ride", "Maelstrom", ["Horizons", "Body Wars", "World of Motion"]]]},
+{"n": "Coaster Country", "t": true, "q": [["On this kind of coaster, riders hang facedown", "Flying", ["Dive", "Launched", "Wooden"]], ["It's the 200-foot hypercoaster at Six Flags Over Georgia", "Goliath", ["Mind Bender", "Scorcher", "Twisted Cyclone"]], ["This 1989 Cedar Point ride was the first full-circuit coaster over 200 feet", "Magnum XL-200", ["Raptor", "Gemini", "Millennium Force"]], ["This 2003 Cedar Point ride was the first coaster over 400 feet", "Top Thrill Dragster", ["Maverick", "Steel Vengeance", "Kingda Ka"]], ["This company built Cedar Point's Millennium Force", "Intamin", ["Vekoma", "Mack Rides", "Gerstlauer"]]]},
+{"n": "Universal Orlando", "t": true, "q": [["Guests ride this train between two Universal parks", "Hogwarts Express", ["Polar Express", "Orient Express", "Knight Bus"]], ["This green hero has a launched coaster there", "The Incredible Hulk", ["Green Lantern", "Shrek", "Green Arrow"]], ["Diagon Alley's indoor coaster is set in this wizard bank", "Gringotts", ["Azkaban", "Ollivanders", "Honeydukes"]], ["This Jurassic World coaster opened in 2021", "VelociCoaster", ["T. Rex Rally", "Raptor Run", "Dino Dash"]], ["This Universal park opened in Orlando in 1999", "Islands of Adventure", ["CityWalk", "Volcano Bay", "Sea World"]]]},
+{"n": "Name the Park's State", "t": true, "q": [["Six Flags Great Adventure", "New Jersey", ["New York", "Maryland", "Delaware"]], ["Silver Dollar City", "Missouri", ["Colorado", "Nevada", "Arkansas"]], ["Carowinds sits in North Carolina and this state", "South Carolina", ["Virginia", "Tennessee", "Georgia"]], ["Holiday World", "Indiana", ["Illinois", "Iowa", "Kentucky"]], ["Lagoon", "Utah", ["Oregon", "Idaho", "Arizona"]]]},
+{"n": "Disneyland and Beyond", "t": true, "q": [["Skippers tell bad jokes on this boat ride", "Jungle Cruise", ["Mark Twain Riverboat", "Storybook Land", "Grizzly River Run"]], ["It's a runaway mine train", "Big Thunder Mountain", ["Space Mountain", "Splash Mountain", "Incredicoaster"]], ["Shanghai's Disney park is in this country", "China", ["Japan", "Korea", "Singapore"]], ["Singing birds entertain in this Adventureland room", "Enchanted Tiki Room", ["Hall of Presidents", "Carousel of Progress", "Country Bear Jamboree"]], ["This 1959 Disneyland ride was the first tubular steel coaster", "Matterhorn Bobsleds", ["Gadget's Go Coaster", "Revolution", "Corkscrew"]]]}];
+
+
+// ---- 20 Questions: facts come from Wikipedia and Wikidata, and every answer is worked out from them
+const PEOPLE="Taylor Swift|Barack Obama|Oprah Winfrey|LeBron James|Beyoncé|Albert Einstein|Leonardo DiCaprio|Serena Williams|Elon Musk|Walt Disney|Cleopatra|Michael Jackson|Dwayne Johnson|Marilyn Monroe|Abraham Lincoln|Steve Jobs|Ariana Grande|Tom Brady|Frida Kahlo|Mahatma Gandhi|Rihanna|Neil Armstrong|Queen Elizabeth II|Drake=Drake (musician)|Zendaya|William Shakespeare|Martin Luther King Jr.|Lionel Messi|Billie Eilish|Elvis Presley|Amelia Earhart|Tom Hanks|Kim Kardashian|Usain Bolt|Vincent van Gogh|Adele|Gordon Ramsay|Simone Biles|Napoleon|Will Smith|Nelson Mandela|Lady Gaga|Stephen Curry|J. K. Rowling|Muhammad Ali|Bruno Mars|Harriet Tubman|Jeff Bezos|Selena Gomez|George Washington|Kobe Bryant|Dolly Parton|Leonardo da Vinci|Jennifer Lawrence|Tiger Woods|Malala Yousafzai|Kanye West|Charlie Chaplin|Ryan Reynolds|Rosa Parks|Cristiano Ronaldo|Mozart=Wolfgang Amadeus Mozart|Keanu Reeves|Princess Diana=Diana, Princess of Wales|Snoop Dogg|Marie Curie|Patrick Mahomes|Bad Bunny|Julius Caesar|Shaquille O'Neal|Audrey Hepburn|Warren Buffett|Bob Marley|Emma Watson|Pablo Picasso|MrBeast|Roger Federer|Ellen DeGeneres|Tutankhamun|Priyanka Chopra|Shah Rukh Khan|Virat Kohli|Freddie Mercury|Isaac Newton|Margot Robbie|Michael Phelps|Mark Zuckerberg|Anne Frank|Eminem|Joan of Arc|Morgan Freeman|Christopher Columbus|Katy Perry|Bill Gates|Jackie Chan|Olivia Rodrigo|Mother Teresa|Babe Ruth|Timothée Chalamet|Scarlett Johansson|Stephen Hawking|Michelle Obama|Michael Jordan|Justin Bieber|Ed Sheeran|Brad Pitt|Angelina Jolie|Johnny Depp|Jennifer Aniston|Robert Downey Jr.|Chris Hemsworth|Meryl Streep|Denzel Washington|Samuel L. Jackson|Sandra Bullock|Kevin Hart|Adam Sandler|Jim Carrey|Robin Williams|Steven Spielberg|Quentin Tarantino|Jay-Z|Nicki Minaj|Kendrick Lamar|Travis Scott|Post Malone|Harry Styles|The Weeknd|Justin Timberlake|Britney Spears|Miley Cyrus|Shakira|Jennifer Lopez|Whitney Houston|Madonna|Elton John|John Lennon|Paul McCartney|Jimi Hendrix|Kurt Cobain|Johnny Cash|Frank Sinatra|Ludwig van Beethoven|Stevie Wonder|Sabrina Carpenter|Dua Lipa|Travis Kelce|Peyton Manning|Kevin Durant|Magic Johnson|Caitlin Clark|Wayne Gretzky|David Beckham|Neymar|Kylian Mbappé|Pelé|Rafael Nadal|Novak Djokovic|Mike Tyson|Floyd Mayweather Jr.|Conor McGregor|Lewis Hamilton|Shohei Ohtani|Derek Jeter|Jackie Robinson|Jimmy Carter|John F. Kennedy|Theodore Roosevelt|Benjamin Franklin|Thomas Edison|Nikola Tesla|Henry Ford|Alexander Hamilton|Winston Churchill|Queen Victoria|Alexander the Great|Genghis Khan|Socrates|Galileo Galilei|Charles Darwin|Sigmund Freud|Florence Nightingale|Helen Keller|Jane Austen|Mark Twain|Ernest Hemingway|Stephen King|Dr. Seuss|Edgar Allan Poe|Charles Dickens|Andy Warhol|Claude Monet|Michelangelo|Coco Chanel|Martha Stewart|Jimmy Fallon|Conan O'Brien|Steve Harvey|Simon Cowell|Kylie Jenner|Gigi Hadid|Bruce Lee|Arnold Schwarzenegger|Sylvester Stallone|Pope Francis|Greta Thunberg|Deepika Padukone|Sachin Tendulkar".split('|').map(x=>{const [n,t]=x.split('=');return {n,t:t||n}});
+const NICK={'Dwayne Johnson':['The Rock'],'Martin Luther King Jr.':['MLK','Martin Luther King'],'Shaquille O\'Neal':['Shaq'],'Kanye West':['Ye'],'Tutankhamun':['King Tut'],'Queen Elizabeth II':['Queen Elizabeth','Elizabeth II'],'Princess Diana':['Lady Di','Diana'],'John F. Kennedy':['JFK','Kennedy','John Kennedy'],'Theodore Roosevelt':['Teddy Roosevelt'],'Jennifer Lopez':['JLo'],'Napoleon':['Napoleon Bonaparte'],'Mahatma Gandhi':['Gandhi'],'MrBeast':['Jimmy Donaldson'],'Cristiano Ronaldo':['CR7'],'Ludwig van Beethoven':['Beethoven'],'Stephen Curry':['Steph Curry'],'J. K. Rowling':['JK Rowling'],'The Weeknd':['Weeknd'],'Queen Victoria':['Victoria'],'Bill Gates':['William Gates']};
+const tqNorm=s=>s.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'').replace(/\s+/g,' ').trim();
+function tqLev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+// does this text name the secret person?
+function tqIsName(text,n){
+  const g=tqNorm(text).replace(/^(is it|is this|is that|are you|is he|is she|is the person|it is|its|i think its|it|my guess is)\s+/,''),full=tqNorm(n),w=full.split(' ').filter(x=>!/^(jr|the|of)$/.test(x)),ok=[full,full.replace(/ jr$/,''),...(NICK[n]||[]).map(tqNorm)];
+  if(w.length>1){const l=w.at(-1),f=w[0];if(l.length>3&&!PEOPLE.some(p=>p.n!==n&&tqNorm(p.n).split(' ').includes(l)))ok.push(l);if(f.length>4&&!PEOPLE.some(p=>p.n!==n&&tqNorm(p.n).split(' ').includes(f)))ok.push(f)}
+  const gw=g.split(' ');if(w.length>1&&gw.length===2&&gw[1]===w.at(-1)&&gw[0][0]===w[0][0]&&gw[1].length>3)return true;
+  return ok.includes(g)||[full,...(full.length>7?ok.filter(x=>x.length>7):[])].some(x=>x.length>5&&tqLev(g,x)<=(x.length>9?2:1));
+}
+const CLAIM=(e,p)=>(e?.claims?.[p]||[]).filter(c=>c.rank!=='deprecated'&&c.mainsnak?.datavalue).map(c=>c.mainsnak.datavalue.value);
+const TQLABELS=['P27','P106','P641','P19','P69','P54'];
+const tqIds=e=>[...new Set(TQLABELS.flatMap(p=>CLAIM(e,p).slice(0,p==='P54'?25:20).map(v=>v.id)))].filter(Boolean).slice(0,100);
+function tqFacts(name,pg,e,L){
+  const lab=p=>CLAIM(e,p).map(v=>L[v.id]||'').filter(Boolean).map(x=>x.toLowerCase()),cats=(pg.categories||[]).map(c=>c.title.replace('Category:','').toLowerCase()),text=pg.extract||'',yr=p=>{const t=CLAIM(e,p)[0]?.time;return t?parseInt(t.slice(0,5).replace('+','')):null},date=p=>{const t=CLAIM(e,p)[0]?.time;return t?{y:parseInt(t.slice(0,5).replace('+','')),m:+t.slice(6,8),d:+t.slice(9,11)}:null};
+  const sex=CLAIM(e,'P21').map(v=>v.id),lead=text.split('\n')[0].slice(0,900).toLowerCase(),h=CLAIM(e,'P2048')[0];
+  let cm=h?parseFloat(h.amount):null;if(cm){if(/Q11573$/.test(h.unit))cm*=100;else if(/Q3710$/.test(h.unit))cm*=30.48;else if(/Q218593$/.test(h.unit))cm*=2.54}
+  const pro=w=>(text.match(new RegExp('\\b'+w+'\\b','gi'))||[]).length;if(!sex.some(x=>['Q6581097','Q2449503','Q6581072','Q1052281'].includes(x)))sex.push(pro('she')>pro('he')?'Q6581072':'Q6581097');
+  return {name,male:sex.includes('Q6581097')||sex.includes('Q2449503'),female:sex.includes('Q6581072')||sex.includes('Q1052281'),born:date('P569'),died:date('P570'),by:yr('P569'),dy:yr('P570'),alive:cats.includes('living people'),countries:lab('P27'),occ:lab('P106'),sport:lab('P641'),place:lab('P19'),schools:lab('P69'),teams:lab('P54'),spouses:CLAIM(e,'P26').length,kids:Math.max(CLAIM(e,'P40').length,+(CLAIM(e,'P1971')[0]?.amount||0)),cm,desc:(pg.description||'').toLowerCase(),lead,first:(()=>{const t=lead.replace(/\([^)]*\)/g,'').replace(/\b([a-z]|jr|sr|dr|mr|st|u\.s)\. /g,'$1 '),i=t.indexOf('. ',30);return i>0?t.slice(0,i):t})(),cats,catText:cats.join(' ; '),text:' '+text.toLowerCase().replace(/[’]/g,"'")+' '};
+}
+const NAT={american:['united states'],british:['united kingdom','great britain','england','scotland','wales'],english:['england','united kingdom','great britain'],scottish:['scotland'],irish:['ireland'],canadian:['canada'],french:['france'],german:['germany','german','prussia','nazi germany'],italian:['italy','florence','venice','tuscany','genoa','papal'],spanish:['spain'],portuguese:['portugal'],mexican:['mexico'],brazilian:['brazil'],argentinian:['argentina'],argentine:['argentina'],colombian:['colombia'],'puerto rican':['puerto rico'],jamaican:['jamaica'],barbadian:['barbados'],indian:['india','british raj'],pakistani:['pakistan'],chinese:['china','qing','hong kong'],japanese:['japan'],korean:['korea'],australian:['australia'],'south african':['south africa'],egyptian:['egypt','ptolemaic'],greek:['greece','athens','macedon','ancient greece'],roman:['rome','roman'],russian:['russia','soviet'],polish:['poland'],austrian:['austria'],swiss:['switzerland'],dutch:['netherlands'],swedish:['sweden'],serbian:['serbia','yugoslavia'],mongolian:['mongol'],albanian:['albania']};
+const CTRY={america:'american',usa:'american',us:'american','u s':'american','united states':'american',states:'american',uk:'british',britain:'british',england:'english','united kingdom':'british',scotland:'scottish',ireland:'irish',canada:'canadian',france:'french',germany:'german',italy:'italian',spain:'spanish',portugal:'portuguese',mexico:'mexican',brazil:'brazilian',argentina:'argentinian',colombia:'colombian','puerto rico':'puerto rican',jamaica:'jamaican',barbados:'barbadian',india:'indian',pakistan:'pakistani',china:'chinese',japan:'japanese',korea:'korean',australia:'australian','south africa':'south african',egypt:'egyptian',greece:'greek',rome:'roman',russia:'russian',poland:'polish',austria:'austrian',switzerland:'swiss',netherlands:'dutch',sweden:'swedish',serbia:'serbian',mongolia:'mongolian',albania:'albanian'};
+const CONT={europe:['british','english','scottish','irish','french','german','italian','spanish','portuguese','greek','roman','russian','polish','austrian','swiss','dutch','swedish','serbian','albanian'],asia:['indian','pakistani','chinese','japanese','korean','mongolian'],africa:['south african','egyptian'],'south america':['brazilian','argentinian','colombian'],'north america':['american','canadian','mexican','puerto rican','jamaican','barbadian'],'latin america':['mexican','brazilian','argentinian','colombian','puerto rican'],oceania:['australian']};
+const natDesc=(F,a)=>new RegExp('\\b'+a+'\\b').test(F.desc)||(a==='argentinian'&&/argentine/.test(F.desc)),hasNat=F=>Object.keys(NAT).some(a=>natDesc(F,a));
+// main nationality is a yes; a second passport is a sort of
+const natAns=(F,l)=>{const any=l.some(a=>isNat(F,a));if(!any)return {a:'No'};return !hasNat(F)||l.some(a=>natDesc(F,a)||(a==='british'&&natDesc(F,'english')||a==='british'&&natDesc(F,'scottish')||a==='english'&&natDesc(F,'british')&&F.countries.some(c=>/england|united kingdom/.test(c))))?{a:'Yes'}:{a:'Sort of'}};
+const isNat=(F,a)=>(NAT[a]||[]).some(c=>F.countries.some(x=>x.includes(c)))||new RegExp('\\b'+a+'\\b').test(F.desc)||(a==='american'&&/\b(united states|u\.s\.) (president|senator)/.test(F.desc+F.lead));
+// [words in a question, what must be in the main description, what counts as a side job]
+const JOBS=[
+ [/\b(rappers?|raps?|rapping|hip ?hop)\b/,/\brap|hip[- ]hop/,/\brapper\b/],
+ [/\b(country (music|singer|star))\b/,/country/,/country musician|country music/],
+ [/\b(rock ?stars?|rock (music|singer|band)|in a (rock )?band|bands?)\b/,/\brock\b|\bband\b|beatles|nirvana|queen/,/rock musician|bandleader/],
+ [/\b(sings?|singers?|singing|musicians?|music|songs?|songwriter|albums?|pop ?stars?|perform(er|s)?|vocalist|recording artist)\b/,/\bsinger|\bmusician|rapper|composer|songwriter|guitarist|pianist/,/singer|musician|rapper|composer|songwriter|recording artist/],
+ [/\b(composers?|classical)\b/,/composer/,/composer/],
+ [/\b(guitar(ist)?|piano|pianist|plays? an instrument)\b/,/guitarist|pianist/,/guitarist|pianist|multi-instrumentalist|keyboardist/],
+ [/\b(tv|television|talk show|shows?) (hosts?|presenters?)\b|\bhosts? (a )?(tv|talk|show)/,/\bhost\b|presenter/,/television presenter|talk show host|host/],
+ [/\b(on|in) (tv|television)\b|\btv (star|personality|shows?)\b/,/television|host|actor|actress|celebrity chef|media personality|comedian/,/television|\bactor\b|host/],
+ [/\b(reality (tv|star|show|television))\b/,/reality|media personality|socialite/,/reality|media personality|socialite/],
+ [/\b(comedians?|comedy|funny|comics?|stand ?up)\b/,/comedian|comic|comedy/,/comedian|humorist/],
+ [/\b(actors?|actress(es)?|acts?|acting|movies?|films?|hollywood|movie stars?|acted|cinema)\b/,/\bactor|actress|film/,/\bactor\b|actress|film actor|television actor/],
+ [/\b(directors?|directs?|filmmakers?|directed)\b/,/filmmaker|director/,/film director|television director/],
+ [/\b(basketball|nba|wnba)\b/,/basketball/,/basketball/],
+ [/\b(american football|nfl|quarterbacks?)\b/,/american football|quarterback|tight end|nfl/,/american football/],
+ [/\b(soccer|futbol|footballers?)\b/,/association football|soccer|footballer|brazilian football|portuguese football|argentine football|french football/,/association football|soccer/],
+ [/\bfootball\b/,/football/,/football/],
+ [/\btennis\b/,/tennis/,/tennis/],[/\b(golf|golfers?)\b/,/golf/,/golf/],[/\b(baseball|mlb)\b/,/baseball/,/baseball/],[/\b(box(er|ing|es)?|fighters?|mma|ufc|martial arts?)\b/,/box|martial/,/boxer|martial|mixed martial/],[/\b(swim(mer|ming|s)?)\b/,/swimmer/,/swimmer/],[/\b(gymnast(ics|s)?)\b/,/gymnast/,/gymnast/],[/\b(hockey|nhl)\b/,/hockey/,/hockey/],[/\b(cricket|cricketers?)\b/,/cricket/,/cricket/],[/\b(sprinter|runners?|track|runs fast|running)\b/,/sprint|runner/,/sprinter|athletics competitor/],[/\b(race ?car|racing|formula (one|1)|f1|drivers?)\b/,/racing/,/racing/],[/\b(wrestl(er|ing|es))\b/,/wrestl/,/wrestler/],
+ [/\b(athletes?|sports?|athletic|olympians?|plays? (a )?sports?)\b/,/basketball player|football player|tennis player|baseball player|\bathlete|sprinter|swimmer|gymnast|boxer|golfer|footballer|cricketer|racing driver|martial artist|quarterback|basketball|football|baseball|tennis/,/basketball player|football player|tennis player|swimmer|athlete|boxer|golfer|baseball player|footballer|cricketer|sprinter|gymnast|racing driver|wrestler/],
+ [/\bpresidents?\b/,/president of the united states|president of south africa|u\.s\. president|\bpresident from\b/,/^$/],
+ [/\b(politic(s|ian|ians|al)|government|senators?|world leaders?|leaders?|statesman)\b/,/\bpresident|politician|prime minister|statesman|founding father|first lady|emperor|monarch|\bqueen of|\bking of|dictator|civil rights leader|independence|pharaoh/,/politician|statesperson|monarch|sovereign|ruler/],
+ [/\b(royal(ty|s)?|king|queen|monarchs?|emperors?|empress|pharaohs?|ruler|rulers|ruled|prince|princess)\b/,/queen of|king of|monarch|emperor|pharaoh|princess|queen|khan|\bruler\b/,/monarch|sovereign|ruler|aristocrat/],
+ [/\b(scientists?|science|physicists?|chemists?|biolog(y|ist))\b/,/physicist|scientist|chemist|naturalist|polymath|astronomer|biologist|neurologist/,/scientist|physicist|chemist|astronomer|biologist|naturalist|mathematician/],
+ [/\b(invent(or|ors|ed|s)?)\b/,/inventor/,/inventor/],
+ [/\b(philosoph(er|y))\b/,/philosoph/,/philosopher/],
+ [/\b(writers?|authors?|writes?|wrote|books?|novelists?|poets?|novels?)\b/,/\bwriter|\bauthor|novelist|\bpoet|playwright|diarist/,/\bwriter\b|novelist|author|poet|playwright|autobiographer/],
+ [/\b(painters?|paints?|artists?|art|painted|sculptors?)\b/,/painter|sculptor|visual artist|polymath|pop art/,/painter|sculptor|visual artist/],
+ [/\b(business(man|woman|person|es)?|ceos?|entrepreneurs?|founders?|founded|companies|company|tech|technology|investors?)\b/,/business|entrepreneur|investor|industrialist|magnate|founder/,/entrepreneur|businessperson|business executive|chief executive|investor|industrialist|venture/],
+ [/\b(youtubers?|youtube|influencers?|social media|streamers?|tiktok)\b/,/youtuber|influencer|media personality|internet/,/youtuber|influencer|internet celebrity/],
+ [/\b(chefs?|cooks?|cooking)\b/,/chef|cook/,/chef|cook/],[/\b(models?|modeling|fashion|designers?)\b/,/\bmodel\b|fashion|designer/,/\bmodel\b|fashion designer/],[/\b(dancers?|dances?|dancing)\b/,/dancer/,/dancer/],
+ [/\b(activists?|civil rights|humanitarian)\b/,/activist|civil rights|abolitionist|humanitarian/,/activist|human rights|abolitionist/],
+ [/\b(astronauts?|space|explorers?|pilots?|aviators?|navigator)\b/,/astronaut|explorer|aviator|navigator|pilot/,/astronaut|explorer|aviator|aircraft pilot|navigator/],
+ [/\b(military|soldiers?|generals?|army|war|warriors?|conquerors?)\b/,/military|\bgeneral\b|commander|conqueror|emperor|soldier|khan/,/military|soldier|officer|commander/],
+ [/\b(religio(n|us)|popes?|saints?|nuns?|priests?|church)\b/,/pope|saint|nun|catholic|minister/,/priest|nun|religious|pope|pastor|missionary/],
+ [/\b(magicians?|teachers?|doctors?|lawyers?|nurses?)\b/,/magician|teacher|doctor|lawyer|nurse/,/magician|teacher|physician|lawyer|nurse/],
+];
+const AWARDS=[[/\b(oscars?|academy awards?)\b/,/academy award winners|academy award.*winners|best (actor|actress|director).*academy award|academy award.*recipients/],[/\bgrammys?\b/,/grammy (lifetime achievement )?award winners|grammy award/],[/\bemmys?\b/,/emmy award winners|emmy/],[/\bnobel\b/,/nobel (laureates|peace prize|prize)/],[/\b(gold medals?|olympic gold)\b/,/olympic gold medal/],[/\b(olympics?|olympians?|olympic medals?|medals?)\b/,/olympic/],[/\bgolden globes?\b/,/golden globe/],[/\btonys?\b/,/tony award/]];
+const STOP=new Set('a an the is are was were be been being am do does did has have had can could will would should may might must he she they it you his her hers their your him them this that person who what when where why how of in on at to for from with by about as and or but if ever famous known well really very most mainly mostly someone somebody celebrity still currently today now alive one any some part made make makes did got get like more than over under live lives lived come came up out off go goes went their best known main popular actually also there be'.split(' '));
+const yes=(b,soft)=>({a:b?(soft?'Probably yes':'Yes'):(soft?'Probably no':'No')});
+const FREE=m=>({free:m});
+function tqAnswer(F,raw){
+  const q=' '+tqNorm(raw.replace(/[-\/]/g,' ').replace(/u\.s\.(a\.)?/gi,'usa'))+' ',has=r=>r.test(q),now=new Date(),main=F.desc+' . '+F.first,occ=F.occ.join(' ; ')+' ; '+F.sport.join(' ; ');
+  if(q.trim().length<2)return FREE('Type a question first.');
+  if(has(/^ (who|what|when|where|why|how|which) /))return FREE('Ask something with a yes or no answer. That one was free.');
+  if(has(/ (not|isnt|arent|wasnt|never|didnt|hasnt) /))return FREE('Ask it without "not" so the answer is clear. That one was free.');
+  if(tqIsName(raw,F.name))return {guess:true,right:true};
+  if(/^ (is it|is this|are you|is he|is she|is the person|it is|its|my guess is) /.test(q)){const g=q.trim().replace(/^(is it|is this|are you|is he|is she|is the person|it is|its|my guess is) /,'');if(PEOPLE.some(p=>tqIsName(g,p.n)))return {guess:true,right:false}}
+  if(has(/ (fictional|made up|a character|cartoon|animated) /)&&!has(/ (movie|film|show|voice|create|made|write) /))return yes(false);
+  if(has(/ (real|human|a real person) /)&&!has(/ real (madrid|estate) /))return yes(true);
+  const inL=(m=>m&&m)(q.match(/ (first|last|full)?\s*name .*?(?:start|begin|starts|begins)s? (?:with )?(?:the )?(?:letter )?(?:an? )?([a-z]) /));
+  if(inL){const w=tqNorm(F.name).split(' ').filter(x=>!/^(jr|the)$/.test(x));return yes((inL[1]==='last'?w.at(-1):w[0])[0]===inL[2])}
+  if(has(/ (go by|known by|have|use) (just )?(one|a single|only one) name | one word name | stage name /))return has(/ stage name /)?FREE('I can\'t tell that one. It was free.'):yes(tqNorm(F.name).split(' ').length===1);
+  if(has(/ (male|man|men|guy|boy|dude|gentleman) /)&&!has(/ (woman|female|girl) /))return yes(F.male);
+  if(has(/ (female|woman|women|girl|lady|gal) /)&&!has(/ (man|male|guy) or /))return yes(F.female);
+  const wd=' '+q.trim()+' ';
+  if(has(/ (dead|died|passed away|deceased|no longer alive) /)&&!has(/ (before|after|in) (the )?\d/)&&!has(/ (shot|murder|assassin|kill|young|crash|accident|suicide) /))return yes(!F.alive);
+  if(has(/ (alive|living|still here|still around) /)||has(/^ (is|are) (he|she|they) still with us /))return yes(F.alive);
+  if(has(/ (assassinated|murdered|killed|shot|executed) /))return yes(/assassinat|murdered|executed|killed in|deaths by firearm|deaths by stabbing|aviation accidents|road incident/.test(F.catText)&&!F.alive);
+  // dates and ages
+  const age=F.by==null?null:((F.died?F.died.y:now.getFullYear())-F.by-((!F.died&&F.born.m&&(now.getMonth()+1<F.born.m||(now.getMonth()+1===F.born.m&&now.getDate()<F.born.d)))?1:0));
+  let m;
+  if(has(/ (born|birth|birthday) /)&&F.by!=null){
+    const mon='january february march april may june july august september october november december'.split(' ').findIndex(x=>q.includes(' '+x+' '));
+    if(mon>=0)return yes(F.born.m===mon+1);
+    if(m=q.match(/ between (\d{4}) and (\d{4}) /))return yes(F.by>=+m[1]&&F.by<=+m[2]);
+    if(m=q.match(/ (before|after|since) (?:the )?(\d{3,4})s? /))return yes(m[1]==='before'?F.by<+m[2]:F.by>=+m[2]+(m[1]==='after'&&!/s $/.test(m[0])?1:0));
+    if(m=q.match(/ (\d{4})s /))return yes(F.by>=+m[1]&&F.by<+m[1]+(+m[1]%100?10:100));
+    if(m=q.match(/ (?:the )?(\d)0s /))return yes(F.by>=1900+m[1]*10&&F.by<1910+m[1]*10);
+    if(m=q.match(/ in (\d{4}) /))return yes(F.by===+m[1]);
+  }
+  if((m=q.match(/ (\d{1,2})(?:st|nd|rd|th) century /))&&F.by!=null){const c=+m[1],s=(c-1)*100,e=c*100;return yes((F.dy??now.getFullYear())>=s&&F.by<e)}
+  if((m=q.match(/ (?:die|died|alive|live|lived|around|famous|exist)\b.* (before|after) (?:the )?(\d{3,4})s? /))&&F.by!=null){const died=/ died? /.test(q);return yes(m[1]==='before'?(died?F.dy!=null&&F.dy<+m[2]:F.by<+m[2]):(died?F.dy!=null&&F.dy>+m[2]:(F.dy??9999)>+m[2]))}
+  if((m=q.match(/ (over|older than|above|more than|at least|under|younger than|below|less than) (?:the age of )?(\d{1,3}) (?:years? old )?/))&&!has(/ (feet|foot|ft|inches|tall|kids|children|awards?|grammys?|oscars?|rings?|times|movies|million|billion|albums|letters) /)&&age!=null)return yes(/under|younger|below|less/.test(m[1])?age<+m[2]:/least/.test(m[1])?age>=+m[2]:age>+m[2]);
+  if((m=q.match(/ in (?:his|her|their|your)(?: early| mid| late)? (\d)0s /))&&age!=null)return F.alive?yes(Math.floor(age/10)===+m[1]):yes(false);
+  if((m=q.match(/ (\d{1,3}) years old /))&&age!=null)return yes(F.alive&&age===+m[1]);
+  if(has(/^ (is|are|was) (he|she|they|it|this person|the person)? ?(really |very )?(old|young|elderly) /))return FREE('Give me a number, like "over 50". That one was free.');
+  if(has(/ (historical|history|long time ago|ancient) /)&&!has(/ (art|natural) history /))return yes(F.by!=null&&(has(/ ancient /)?(F.dy??9999)<500:(F.dy??9999)<1970));
+  // height
+  if(has(/ (tall|taller|short|shorter|height|feet|foot|ft) /)){const n=q.match(/ (\d)(?: ?(?:feet|foot|ft))?(?: ?(\d{1,2}))? /);if(!n)return FREE('Give me a height, like "taller than 6 feet". That one was free.');if(!F.cm)return FREE('I couldn\'t find their height. That one was free.');const c=(+n[1])*30.48+(+(n[2]||0))*2.54;return yes(has(/ (short|shorter|under|less) /)?F.cm<c-.5:F.cm>c+.5)}
+  // family
+  if(has(/ (married|wife|husband|spouse|divorced) /)&&!has(/ (who|to) [a-z]+ /)){if(has(/ divorced /))return yes(/divorce/.test(F.text));return F.spouses?(has(/^ (was|were|has|have|did) |ever/)||!F.alive?yes(true):yes(/\bmarried\b/.test(F.text),true)):yes(false)}
+  if(has(/ (kids?|children|child|parent|father|mother|dad|mom) /)&&has(/ (has|have|had|a|any) /)&&!has(/ (star|teresa|show|song|book) /))return yes(F.kids>0);
+  // awards
+  for(const [r,c] of AWARDS)if(has(r)){const hit=F.cats.some(x=>c.test(x));const t=r.source.includes('oscar')?/(won|winning|received|win|earned)[^.]{0,80}academy award/.test(F.text):false;return yes(hit||t)}
+  if(has(/ (championships?|champion|rings?|titles?) /)&&!has(/ wedding /))return yes(/champion/.test(F.catText)||/(nba|super bowl|world series|world cup|wnba) champion|super bowl mvp|grand slam|won the [^.]{0,40}(championship|world cup|super bowl)/.test(F.text),true);
+  if(has(/ super ?bowl /))return yes(/super bowl/.test(F.catText)||/(won|winning|super bowl (champion|mvp))[^.]{0,30}super bowl|super bowl (champion|mvp)/.test(F.text),true);
+  if(has(/ (billionaire|billionaires) /))return yes(/billionaire/.test(F.catText));
+  if(has(/ (rich|wealthy|millionaire) /))return yes(/billionaire|millionaire/.test(F.catText)||/net worth|wealthiest|richest/.test(F.text),true);
+  // places
+  const says=w=>q.includes(' '+w+' ');
+  for(const c of Object.keys(CONT))if(says(c)||says({europe:'european',asia:'asian',africa:'african'}[c]||'~'))if(!says('african american'))return natAns(F,CONT[c]);
+  if(says('african american')||has(/^ (is|are|was) (he|she|they|this person)? ?(black) /)){return /african[- ]american|black british|black /.test(F.catText)?yes(true):CONT.africa.some(a=>isNat(F,a))?FREE('I can\'t tell that one. It was free.'):yes(false,true)}
+  if(has(/^ (is|are|was) (he|she|they|this person)? ?(white|blonde?|bald|ugly|hot|attractive|pretty|handsome|gay|straight|brunette|religious|muslim|christian|jewish) /))return FREE('I can\'t tell that one. It was free.');
+  if(!has(/ (football|revolution|idol|got talent) /)||has(/^ (is|are|was|were) (he|she|they) (american|from) /)){
+    const born=has(/ (born|from|citizen|live|lives|nationality|raised|grew up) /);
+    for(const a of Object.keys(NAT))if(says(a)&&!JOBS.some(j=>j[0].test(q)&&!/^ (is|are|was|were) /.test(q)))if(!(a==='american'&&says('african american'))){const job=JOBS.find(j=>j[0].test(q)&&!/business|politic/.test(j[0].source));return job?yes(isNat(F,a)&&(job[1].test(F.desc+' . '+F.first)||job[2].test(occ))):natAns(F,[a])}
+    for(const c of Object.keys(CTRY).sort((x,y)=>y.length-x.length))if(says(c)&&(born||c.length>2))if(!has(/ president /)&&!(c==='us'&&!born))return natAns(F,[CTRY[c]]);
+    if(m=q.match(/ (?:born in|from|raised in|grew up in|grow up in) (?:the )?([a-z ]+?) (?:originally )?$/)){const p=m[1].replace(/ (city|state)$/,'');return yes(F.place.some(x=>x.includes(p))||new RegExp('(people|musicians|singers|actors|actresses|male .*|female .*|players|rappers|sportspeople|politicians) from (the )?([a-z ]+, )?'+p).test(F.catText)||new RegExp('born [^.]{0,60}in [^.]{0,40}\\b'+p+'\\b').test(F.text))}
+  }
+  if(has(/ (first lady) /))return yes(/first lady/.test(main));
+  if(has(/ (famous|celebrity|well known) /)&&q.trim().split(' ').length<5)return yes(true);
+  // what they're known for
+  if(has(/ (entertain(er|ers|ment)?|showbiz|show business) /))return yes(/sing|rapper|actor|actress|comedian|musician|host|entertainer|filmmaker|media personality|youtuber/.test(main));
+  if(has(/ retired /))return yes(F.alive&&/former|retired/.test(F.desc+F.lead));
+  const extra=q.split(' ').filter(w=>w&&!STOP.has(w));
+  const job=JOBS.find(j=>j[0].test(q));
+  if(job&&extra.length<=3+(q.match(job[0])[0].split(' ').length-1)){
+    const left=extra.filter(w=>!job[0].test(' '+w+' ')&&!/^(professional|pro|play|plays|played|player|players|star|stars|work|works|job|career|involved|industry|former|type|kind|usa|us|had|been|an|on|talk|show|tv|team|professionally|won|famous|living|field|related|world|states|united)$/.test(w));
+    if(!left.length)return job[1].test(F.desc)||job[1].test(F.first)?yes(true):job[2].test(occ)?{a:'Sort of'}:yes(false);
+  }
+  // anything else: look for it in the person's Wikipedia article
+  const k=extra.filter(w=>w.length>2||/^\d+$/.test(w));
+  if(!k.length)return FREE('I didn\'t understand that. Try it another way. It was free.');
+  const stem=w=>w.length>5?w.replace(/(ing|ed|ers?|es|s)$/,''):w.replace(/s$/,''),cnt=w=>(F.text.match(new RegExp('\\b'+stem(w)+'[a-z]{0,4}\\b','g'))||[]).length+(F.catText.match(new RegExp('\\b'+stem(w)+'[a-z]{0,4}\\b','g'))||[]).length*2;
+  const generic=/^(play|plays|played|star|starred|work|worked|create|created|won|win|movie|film|show|song|sing|sang|team|voice|known|write|wrote|invent|found|founded|role|attend|attended|went|school|date|dated|big|famous|own|owns|owned|run|runs|ran|start|started|build|built|lead|leads|led|cut)$/,key=k.filter(w=>!generic.test(w)),use=key.length?key:k,phrase=use.join(' ');
+  const rx=use.map(w=>new RegExp('\\b'+stem(w)+(w.length>5?'[a-z]{0,4}':'(s|es|ed|ing)?')+'\\b')),hit=use.length>1?F.text.split(/[.\n]/).concat(F.cats).some(t=>rx.every(x=>x.test(t))):cnt(use[0])>1;
+  return yes(hit,true);
+}
+async function tqFetch(title){
+  const J=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(r.status);return r.json()},W='https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=extracts|categories|pageprops|description&explaintext=1&cllimit=max&clshow=!hidden&titles=',D='https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&formatversion=2&origin=*&';
+  const pg=(await J(W+encodeURIComponent(title))).query.pages[0],id=pg.pageprops?.wikibase_item;if(!id||!pg.extract)throw Error('none');
+  const e=(await J(D+'props=claims&ids='+id)).entities[id],ids=tqIds(e),L={};
+  for(let i=0;i<ids.length;i+=50){const x=(await J(D+'props=labels&languages=en&ids='+ids.slice(i,i+50).join('|'))).entities;for(const q in x)L[q]=x[q].labels?.en?.value||''}
+  return {pg,e,L};
+}
 
 // ---- network: every message goes through several free public relays at once; duplicates are dropped
 const test=new URLSearchParams(location.search).get('relay');
@@ -2515,7 +2634,79 @@ function paint(html){
 const jh=location.hash.match(/^#judge-([a-z0-9]{5})-([a-z0-9]{12})$/);
 const hash=location.hash.match(/^#j-?([a-z0-9]{5})?$/i);
 addEventListener('hashchange',()=>location.reload());
-if(jh)judge(jh[1],jh[2]);else if(hash)phone((hash[1]||'').toLowerCase());else host();
+if(location.hash==='#20-questions')twenty();else if(!jh&&!hash&&location.hash!=='#jeopardy')launcher();else if(jh)judge(jh[1],jh[2]);else if(hash)phone((hash[1]||'').toLowerCase());else host();
+
+// ================= LAUNCHER =================
+function launcher(){
+  document.title='Game Night';
+  let b='',h='',k=0;for(let r=0;r<4;r++)for(let c=0;c<5;c++){const t=r*5+c,out=[3,7,16].includes(t);b+=`<rect x="${c*68+2}" y="${r*55+2}" width="62" height="48" rx="8" fill="${out?'none':t===11?'#eaaa00':'#b3a369'}" stroke="${out?'#2d78b8':'none'}" stroke-width="2"/>`}
+  const col=['#eaaa00','#ff8672','#eaaa00','#64ccc9','#ff8672','#eaaa00','#eaaa00','#fff'];
+  for(let r=0;r<4;r++)for(let c=0;c<5;c++){const x=30+c*62+(r%2)*31,y=34+r*51,p=[];for(let i=0;i<6;i++){const a=Math.PI/3*i+Math.PI/6;p.push((x+32*Math.cos(a)).toFixed(1)+','+(y+32*Math.sin(a)).toFixed(1))}h+=`<polygon points="${p}" fill="${col[k++]||'#001d38'}"/>`}
+  paint(`<div class="launch"><h1>What are we playing?</h1><div class="games"><a href="#jeopardy"><svg viewBox="0 0 340 220" aria-hidden="true">${b}</svg><h2>Jeopardy</h2><p>Three teams buzz in from their phones, with or without a judge.</p></a><a href="#20-questions"><svg viewBox="0 0 340 220" aria-hidden="true">${h}</svg><h2>20 Questions</h2><p>There's a mystery person. Ask yes or no, then guess who it is.</p></a></div><p><a href="#j" style="color:var(--soft)">Joining Jeopardy with a code?</a></p></div>`);
+}
+
+// ================= 20 QUESTIONS =================
+function twenty(){
+  document.title='20 Questions';
+  let S=load('tq-round',null),F=null,busy='',note='',peek=false,rec=load('tq-rec',{w:0,p:0});
+  const rand=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n,IDEAS=['Are they alive?','Is it a woman?','Are they American?','Are they a musician?','Are they an actor?','Are they an athlete?','Are they over 50?','Were they born before 1900?'];
+  const J=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(r.status);return r.json()};
+  // when every built-in name has been played, use last month's most-read people on Wikipedia
+  async function more(used){
+    const d=new Date();d.setDate(0);const l=(await J(`https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access/${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/all-days`)).items[0].articles.map(x=>x.article.replace(/_/g,' ')).filter(t=>!/:|^Main Page|list of|deaths/i.test(t)&&!used.includes(t)).slice(0,600),out=[];
+    for(let i=0;i<4&&out.length<8;i++){const pick=[];while(pick.length<40&&l.length)pick.push(l.splice(rand(l.length),1)[0]);const q=(await J('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=description&titles='+encodeURIComponent(pick.join('|')))).query.pages;for(const p of q)if(/\(born \d{4}|\(\d{4}[–-]\d{4}\)/.test(p.description||''))out.push({n:p.title.replace(/ \(.*/,''),t:p.title})}
+    return out;
+  }
+  async function start(mode){
+    if(busy)return;busy='Finding a mystery person…';note='';draw();
+    const used=load('tq-used',[]);let pool=PEOPLE.filter(p=>!used.includes(p.t));
+    try{if(!pool.length)pool=await more(used)}catch{}
+    let got=null;
+    for(let i=0;i<4&&pool.length&&!got;i++){const p=pool.splice(rand(pool.length),1)[0];if(mode==='us'){got=p;break}try{const d=await tqFetch(p.t);F=tqFacts(p.n,d.pg,d.e,d.L);got=p}catch{}}
+    busy='';if(!got){note='Couldn\'t reach Wikipedia. Check the internet and try again.';return draw()}
+    save('tq-used',[...used,got.t]);S={mode,n:got.n,t:got.t,log:[],over:null,set:mode!=='us'};peek=false;keep();
+  }
+  async function facts(){if(!S||S.over||S.mode==='us'||F)return;busy='Loading…';draw();try{const d=await tqFetch(S.t);F=tqFacts(S.n,d.pg,d.e,d.L);note=''}catch{note='Couldn\'t reach Wikipedia. Trying again…';setTimeout(facts,8000)}busy='';draw()}
+  function keep(){save('tq-round',S);draw();$('q')?.focus()}
+  function finish(win){S.over=win?'win':'lose';rec.p++;if(win)rec.w++;save('tq-rec',rec);note='';keep()}
+  function push(q,a,g,win){S.log.push({q,a,g});note='';if($('q'))$('q').value='';if(win)finish(true);else if(S.log.length>19)finish(false);else keep()}
+  function ask(guess){
+    const t=$('q').value.trim(),last=S.log.length===19;if(busy||!F)return;if(!t){note=guess||last?'Type your guess first.':'Type a question first.';return draw()}
+    if(guess||last){const w=tqIsName(t,S.n);return push(t,w?'Correct':'No',true,w)}
+    const r=tqAnswer(F,t);if(r.free){note=r.free;return draw()}
+    if(r.guess)return push(t,r.right?'Correct':'No',true,r.right);
+    push(t,r.a);
+  }
+  const cls=a=>/yes|Correct/i.test(a)?'yes':/no$/i.test(a)?'no':'half';
+  function draw(){
+    const L=S?.log||[],n=L.length;let h='';for(let r=0;r<4;r++){h+='<div class="line">';for(let c=0;c<5;c++){const i=r*5+c,x=L[i];h+=`<div class="hex ${x?cls(x.a):S&&!S.over&&i===n?'now':''}">${x?(x.a==='Sort of'?'~':x.a==='Correct'?'★':x.a.replace('Probably yes','Yes?').replace('Probably no','No?')):i===19?'Guess':i+1}</div>`}h+='</div>'}
+    const modes=`<div class="row"><button class="main" data-m="web" ${busy?'disabled':''}>The game answers</button><button data-m="us" ${busy?'disabled':''}>One of us answers</button></div><p class="note">The game looks up its answers on Wikipedia and Wikidata. Or one person can see the name and answer for the group.</p>`;
+    let p='';const last=n===19,prev=L[n-1];
+    if(!S)p=`<h2>Who's the mystery person?</h2><p>Ask 19 yes-or-no questions. Turn 20 has to be your guess. You can guess early, but a wrong guess uses a turn.</p>${modes}<p>${esc(busy||note)}</p>`;
+    else if(S.over)p=`<p>${S.over==='win'?'You got it in '+n+(n===1?' turn':' turns')+'!':'You didn\'t get it. It was'}</p><div class="say">${esc(S.n)}</div><h2>Play again</h2>${modes}<p>${esc(busy||note)}</p>`;
+    else if(!S.set)p=`<h2>Pick someone to answer</h2><p>Everyone else looks away.</p>${peek?`<div class="say">${esc(S.n)}</div><div class="row"><button class="main" data-go>Hide it and start</button></div>`:'<div class="row"><button class="main" data-peek>Show me the person</button></div>'}`;
+    else{
+      p=`<p class="note">${last?'Turn 20. Make your final guess.':`Turn ${n+1} of 20`}</p><div class="say">${busy?esc(busy):peek?esc(S.n):prev?esc(prev.a)+(/^(Yes|No)$/.test(prev.a)?'!':''):'Ask away'}</div>`;
+      if(S.mode==='us')p+=last?'<p>Say your guess out loud.</p><div class="row"><button class="main" data-h="Correct">They got it</button><button data-h="No" data-hg>They didn\'t</button></div>':`<div class="row">${['Yes','No','Sort of'].map(a=>`<button class="main" data-h="${a}">${a}</button>`).join('')}</div><div class="row"><button data-h="Correct">They guessed it</button><button data-h="No" data-hg>Wrong guess</button></div>`;
+      else p+=`<form id="tf"><input id="q" maxlength="200" autocomplete="off" aria-label="${last?'Your final guess':'Your question'}" placeholder="${last?'Who is it?':'Are they alive?'}"><button class="main" ${busy||!F?'disabled':''}>${last?'Final guess':'Ask'}</button></form>${last?'':`<div class="row ideas">${IDEAS.filter(x=>!L.some(y=>y.q===x)).slice(0,n<2?8:4).map(x=>`<button data-i="${x}">${x}</button>`).join('')}</div>`}`;
+      p+=`<div class="row">${S.mode==='us'?`<button class="quiet" data-peek>${peek?'Hide the name':'Show the name'}</button>`:last?'':'<button class="quiet" data-g>This is my guess</button>'}${S.mode==='us'&&n?'<button class="quiet" data-un>Undo</button>':''}<button class="quiet" data-up>Give up</button></div><p>${esc(note)}</p>`;
+    }
+    if(L.length)p+=`<ol>${L.map((x,i)=>`<li><span class="note">${i+1}</span><span>${x.g?'Guess: ':''}${esc(x.q)}</span><b class="${cls(x.a)}">${esc(x.a)}</b></li>`).reverse().join('')}</ol>`;
+    paint(`<div class="tq"><div class="row top"><h1>20 Questions</h1><div class="row"><span class="note">${rec.p?`Solved ${rec.w} of ${rec.p}`:''}</span><a href="#" style="color:var(--soft)">All games</a></div></div><div class="tqg"><div class="comb" aria-hidden="true">${h}</div><div class="tqp" aria-live="polite">${p}</div></div></div>`);
+  }
+  app.addEventListener('submit',e=>{e.preventDefault();ask(false)});
+  app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+    if(d.m)start(d.m);
+    else if(d.i){$('q').value=d.i;ask(false)}
+    else if('g' in d)ask(true);
+    else if('up' in d){if(b.textContent==='Give up'){b.textContent='Sure? Tap again';setTimeout(()=>{if(b.isConnected)b.textContent='Give up'},3000)}else finish(false)}
+    else if('peek' in d){peek=!peek;draw()}
+    else if('go' in d){peek=false;S.set=true;keep()}
+    else if('un' in d){S.log.pop();keep()}
+    else if(d.h){peek=false;push(d.h==='Correct'||'hg' in d||S.log.length===19?'(said out loud)':'Question '+(S.log.length+1),d.h,d.h==='Correct'||'hg' in d,d.h==='Correct')}
+  });
+  draw();facts();
+}
 
 // ================= HOST =================
 function host(){
@@ -2526,73 +2717,74 @@ function host(){
   // ---- live questions from The Trivia API and Open Trivia DB
   const norm=a=>a.normalize('NFD').toLowerCase().replace(/^(the|an?) /,'').replace(/[^\p{L}\p{N}]/gu,'')||a;
   const key=q=>{let h=5381,k=7;for(const ch of q){h=(h*33^ch.charCodeAt(0))>>>0;k=(k*131+ch.charCodeAt(0))>>>0}return h.toString(36)+k.toString(36)};
-  const banked=new Set([...BANK,...FINALS].flatMap(c=>c.q.map(x=>norm(x[1]))));
+  const banked=new Set(BANK.flatMap(c=>c.q.map(x=>norm(x[1]))));
   const usable=(q,a)=>q.length>14&&q.length<151&&a.length<37&&!banked.has(norm(a))&&!/\b(these|following|below|above|shown|pictured|currently|current|today|latest|as of|not|isn't|wasn't|never)\b|n't\b|_{2,}/i.test(q)&&!/\b(all|none|both|neither) of|^(true|false)$/i.test(a)&&!norm(q).includes(norm(a));
   let net2='idle';
-  const poolOf=()=>{const s=new Set(load('jgn-oseen',[]));return load('jgn-pool',[]).filter(x=>!s.has(key(x.q)))};
+  const poolOf=()=>{const s=new Set(load('jgn-oseen',[]));return load('jgn-pool',[]).filter(x=>Array.isArray(x.w)&&!s.has(key(x.q)))};
   function addPool(list){
     const p=poolOf(),have=new Set(p.map(x=>key(x.q))),s=new Set(load('jgn-oseen',[]));
-    for(const x of list){if(typeof x.q!=='string'||typeof x.a!=='string'||![1,2,3].includes(x.d))continue;const k=key(x.q);if(!have.has(k)&&!s.has(k)&&usable(x.q,x.a)){have.add(k);p.push(x)}}
-    save('jgn-pool',shuffle(p).slice(0,500));
+    for(const x of list){if(typeof x.q!=='string'||typeof x.a!=='string'||!Array.isArray(x.w)||x.w.length<3||x.w.some(y=>typeof y!=='string')||![1,2,3].includes(x.d))continue;const k=key(x.q);if(!have.has(k)&&!s.has(k)&&usable(x.q,x.a)){have.add(k);p.push(x)}}
+    save('jgn-pool',shuffle(p).slice(0,900));
   }
   const DIFF={easy:1,medium:2,hard:3};
   const TTA={arts_and_literature:'Arts & Literature',film_and_tv:'Film & TV',food_and_drink:'Food & Drink',general_knowledge:'General Knowledge',geography:'Geography',history:'History',music:'Music',science:'Science',society_and_culture:'Society & Culture',sport_and_leisure:'Sport & Leisure'};
   const OTDB={13:'Musicals & Theater',14:'Television',16:'Board Games',20:'Mythology',27:'Animals',28:'Vehicles'};
   const getJ=async u=>{const t=await fetch(u,{signal:AbortSignal.timeout(9000)});if(!t.ok)throw Error(t.status);return t.json()};
+  let retry=0;
   async function refill(){
-    if(net2==='loading')return;net2='loading';let got=0;
-    for(const c of shuffle(Object.keys(TTA))){
-      if(onlineCats().length>=8)break;
-      try{const l=await getJ('https://the-trivia-api.com/v2/questions?limit=30&types=text_choice&difficulties=easy,medium,hard&categories='+c);addPool(l.filter(x=>!x.isNiche).map(x=>({n:TTA[c],q:x.question.text.trim(),a:x.correctAnswer.trim(),d:DIFF[x.difficulty]})));got++}catch{}
-    }
+    if(net2==='loading'||dead||(poolOf().length>300&&G.board))return;net2='loading';
+    const ids=shuffle(Object.keys(TTA));let got=0;
+    for(const part of [ids.slice(0,5),ids.slice(5)])await Promise.all(part.map(async c=>{
+      try{const l=await getJ('https://the-trivia-api.com/v2/questions?limit=50&types=text_choice&difficulties=easy,medium,hard&categories='+c);addPool(l.filter(x=>!x.isNiche).map(x=>({n:c,q:x.question.text.trim(),a:x.correctAnswer.trim(),w:x.incorrectAnswers,d:DIFF[x.difficulty]})));got++}catch{}}));
     redeal();
     for(const c of shuffle(Object.keys(OTDB)).slice(0,3)){
       if(dead)return;
-      try{const l=await getJ('https://opentdb.com/api.php?amount=30&type=multiple&encode=url3986&category='+c),D=decodeURIComponent;addPool((l.results||[]).map(x=>({n:OTDB[c],q:D(x.question).trim(),a:D(x.correct_answer).trim(),d:DIFF[x.difficulty]})));if(l.results?.length)got++}catch{}
-      await new Promise(z=>setTimeout(z,5600));
+      try{const l=await getJ('https://opentdb.com/api.php?amount=30&type=multiple&encode=url3986&category='+c),D=decodeURIComponent;addPool((l.results||[]).map(x=>({n:c,q:D(x.question).trim(),a:D(x.correct_answer).trim(),w:x.incorrect_answers.map(D),d:DIFF[x.difficulty]})));if(l.results?.length)got++}catch{}
+      if(!got)break;await new Promise(z=>setTimeout(z,5600));
     }
-    net2=got||onlineCats().length?'ready':'off';redeal();if(G.phase==='lobby')render();
+    net2=got?'ready':'off';redeal();if(G.phase==='lobby')render();
+    if(!got){clearTimeout(retry);retry=setTimeout(refill,20000)}
   }
-  // a first load deals before the live questions arrive; swap them in if the game hasn't started
-  function redeal(){if(!dead&&!G.begun&&!G.edited&&!dlg.open&&G.board.r.flat().filter(c=>c.o).length<2&&onlineCats().length){G.board=deal(true);upd()}}
-  function onlineCats(){
-    const g={},ans=new Set(),out=[];for(const x of shuffle(poolOf()))(g[x.n]??=[]).push(x);
-    for(const n of shuffle(Object.keys(g))){
-      const mine=new Set(),pick=[],fit=x=>{const a=norm(x.a);if(ans.has(a)||mine.has(a)||pick.length>4)return;mine.add(a);pick.push(x)};
-      for(const [d,m] of [[1,2],[2,2],[3,1]])g[n].filter(x=>x.d===d).slice(0,m).forEach(fit);
-      g[n].forEach(fit);if(pick.length<5)continue;
-      mine.forEach(a=>ans.add(a));out.push({n,o:true,q:pick.sort((a,b)=>a.d-b.d).map(x=>[x.q,x.a])});
+  function redeal(){if(!dead&&!G.begun&&!G.board){G.board=deal();if(G.board)upd()}}
+  const NAMES={arts_and_literature:['Arts & Letters','By the Book','Creative Types'],film_and_tv:['On Screen','Lights, Camera','Binge Watch'],food_and_drink:['Food & Drink','Potent Potables & More','What\'s Cooking?'],general_knowledge:['Potpourri','Grab Bag','A Little of Everything'],geography:['Around the World','Map Quest','Going Places'],history:['Blast From the Past','History Class','Back in the Day'],music:['Face the Music','Name That Tune','Turn It Up'],science:['Lab Report','Science Fair','It\'s Elementary'],society_and_culture:['People & Culture','The Human Race','How We Live'],sport_and_leisure:['Game Day','Play Ball','Good Sports'],13:['On Stage'],14:['TV Time'],16:['Board Games'],20:['Myths & Legends'],27:['Wild Animals'],28:['Planes, Trains & Cars']};
+  // wordplay categories are found by the shape of the answer
+  const word=a=>/^[a-z]+$/i.test(a)?a.toLowerCase():'';
+  const SHAPES=[...[4,5,6,7,8].map(n=>[n+'-Letter Words',a=>word(a).length===n]),...'abcdefghilmnoprstw'.split('').flatMap(l=>[['Starts With "'+l.toUpperCase()+'"',a=>word(a)[0]===l],['Ends in "'+l.toUpperCase()+'"',a=>word(a).at(-1)===l]]),['Double Letters',a=>/([a-z])\1/.test(word(a))],['Same First & Last Letter',a=>word(a).length>2&&word(a)[0]===word(a).at(-1)],['Double "O"',a=>/oo/.test(word(a))],['Name the Year',a=>/^1\d{3}$|^20\d\d$/.test(a)],['By the Numbers',a=>/^\d{1,3}$/.test(a)],['Two-Word Answers',a=>/^[a-z]+ [a-z]+$/i.test(a)],['"AR" Is Inside',a=>/.ar./.test(word(a))],['"AN" Is Inside',a=>/.an./.test(word(a))],['"IN" Is Inside',a=>/.in./.test(word(a))],['"ER" Is Inside',a=>/.er./.test(word(a))]];
+  // Deal 10 categories and a final from questions never played here. Returns null when there aren't enough.
+  function deal(){
+    const used=new Set(load('jgn-oseen',[])),ans=new Set(),taken=new Set();let pool=shuffle(poolOf());const byTopic={};for(const x of pool)(byTopic[x.n]??=[]).push(x.a,...x.w);
+    const sp=f=>{const c=shuffle(BANK.filter(c=>c[f]&&!c.q.some(x=>used.has(key(x[0])))))[0];if(c)c.q.forEach(x=>ans.add(norm(x[1])));return c&&{n:c.n,q:c.q.map(x=>[x[0],x[1],x[2]])}};
+    function five(n,fit,shape){
+      if(taken.has(n))return null;const l=pool.filter(fit),mine=new Set(),pick=[];
+      const add=x=>{const a=norm(x.a);if(pick.length>4||ans.has(a)||mine.has(a))return;mine.add(a);pick.push(x)};
+      for(const [d,m] of [[1,2],[2,2],[3,1]])l.filter(x=>x.d===d).slice(0,m).forEach(add);
+      l.forEach(add);if(pick.length<5)return null;
+      taken.add(n);mine.forEach(a=>ans.add(a));pool=pool.filter(x=>!pick.includes(x));
+      // wrong choices for wordplay fit the same pattern and come from the same topic, topped up with the question's own
+      const choices=x=>{if(!shape)return x.w.slice(0,3);const own=x.w.filter(shape),near=shuffle(byTopic[x.n].filter(a=>shape(a)&&!mine.has(norm(a)))),out=[];for(const a of [...own,...near.slice(0,own.length?1:2),...x.w])if(out.length<3&&norm(a)!==norm(x.a)&&!out.some(b=>norm(b)===norm(a)))out.push(a);return out};
+      return {n,q:pick.sort((a,b)=>a.d-b.d).map(x=>[x.q,x.a,choices(x)])};
     }
-    return out;
+    const g=sp('g'),t=sp('t');[g,t].forEach(c=>c&&taken.add(c.n));
+    const topics=[],shapes=[],need=8+(g?0:1)+(t?0:1);
+    const letter=new Set();
+    for(const id of shuffle(Object.keys(NAMES))){if(topics.length>=need-4)break;const c=five(shuffle(NAMES[id])[0],x=>String(x.n)===id);if(c)topics.push(c)}
+    for(const [n,f] of shuffle(SHAPES)){const kind=n.slice(0,6);if(shapes.length>3)break;if(kind==='Starts'&&letter.has('S')||kind==='Ends i'&&letter.has('E'))continue;const c=five(n,x=>f(x.a),f);if(c){shapes.push(c);if(kind==='Starts')letter.add('S');if(kind==='Ends i')letter.add('E')}}
+    for(const id of shuffle(Object.keys(NAMES))){if(topics.length+shapes.length>=need)break;for(const nm of NAMES[id]){const c=five(nm,x=>String(x.n)===id);if(c){topics.push(c);break}}}
+    if(topics.length+shapes.length<need)return null;
+    const r1=g?[g]:[],r2=t?[t]:[],rest=[...shapes,...topics];
+    rest.forEach((c,i)=>((i%2&&r2.length<5)||r1.length>4?r2:r1).push(c));
+    const f=pool.filter(x=>x.d===3&&!ans.has(norm(x.a)))[0]||pool.find(x=>!ans.has(norm(x.a)));if(!f)return null;
+    return {r:[shuffle(r1),shuffle(r2)],final:{n:shuffle(NAMES[f.n])[0],q:[f.q,f.a,f.w.slice(0,3)]}};
   }
-  // Deal 10 categories and a final. Two categories are always live; written ones are never reused while unplayed or live ones remain.
-  function deal(again){
-    const had=new Set(load('jgn-seen',[])),now=new Set(G&&!again?[...G.board.r.flat().map(c=>c.id),'f:'+G.board.final.id]:[]),on=onlineCats();
-    const unplayed=(pile,n)=>shuffle(pile.filter(c=>!had.has(c.n)&&!now.has(c.n))).slice(0,n);
-    const take=(pile,n)=>{
-      let a=unplayed(pile,n);if(a.length<n)a=[...a,...on.splice(0,n-a.length)];
-      if(a.length<n){pile.forEach(c=>had.delete(c.n));a=[...a,...unplayed(pile.filter(c=>!a.includes(c)),n-a.length)]}
-      return a};
-    // Georgia Tech and theme parks have no live source: once all are played, shuffle their clues into new mixes
-    const special=(pile,n)=>unplayed(pile,1)[0]||{n,q:shuffle(pile).slice(0,5).map((c,r)=>c.q[r])};
-    const cp=c=>({id:c.n,n:c.n,o:!!c.o,q:c.q.map(x=>[...x])});
-    const o=on.splice(0,2),w=take(BANK.filter(c=>c.w),4),k=take(BANK.filter(c=>!c.w&&!c.g&&!c.t),4-o.length),x=[...k,...o];
-    const g=special(BANK.filter(c=>c.g),'Georgia Tech Mix'),t=special(BANK.filter(c=>c.t),'Theme Park Mix');
-    const all=new Set([...w,...x].flatMap(c=>c.q.map(y=>norm(y[1]))));
-    let f=shuffle(FINALS.filter(c=>!had.has('f:'+c.n)&&!now.has('f:'+c.n)))[0];
-    if(!f){const h=shuffle(poolOf().filter(y=>y.d===3&&!all.has(norm(y.a))))[0];if(h)f={n:h.n,o:true,q:[[h.q,h.a]]}}
-    if(!f){FINALS.forEach(c=>had.delete('f:'+c.n));f=shuffle(FINALS.filter(c=>!now.has('f:'+c.n)))[0]}
-    save('jgn-seen',[...had]);
-    return {r:[[g,w[0],w[1],x[0],x[3]],[t,w[2],w[3],x[1],x[2]]].map(l=>shuffle(l.map(cp))),final:{id:f.n,n:f.n,o:!!f.o,q:[...f.q[0]]}};
-  }
+  const players=()=>{const p=[0,1,2].filter(i=>G.teams[i].cid);return p.length?p:[0,1,2]};
   const hide=n=>{const c=shuffle([0,1,2,3,4]);return Array.from({length:n},(_,i)=>c[i]+'-'+(1+rnd(4)))};
-  const fresh=()=>({v:2,ts:Date.now(),room:rid(5),phase:'lobby',mode:'buzz',begun:false,round:1,board:deal(),used:{},dd:hide(1),turn:0,q:null,teams:[0,1,2].map(i=>({name:'Team '+(i+1),cid:null,score:0}))});
-  function again(o){G=o.board?o:null;const n=fresh();for(const k of ['room','judge','jkey','jcid'])n[k]=o[k];n.mode=o.mode;n.teams.forEach((t,i)=>{t.name=o.teams[i].name;t.cid=o.teams[i].cid});G=n;undo=[]}
-  const B={get cats(){return G.board.r[G.round-1]},get final(){return G.board.final}}, vals=()=>VALS.map(v=>v*G.round);
+  const fresh=()=>({v:3,ts:Date.now(),room:rid(5),phase:'lobby',mode:'buzz',begun:false,round:1,board:deal(),used:{},dd:hide(1),turn:0,q:null,teams:[0,1,2].map(i=>({name:'Team '+(i+1),cid:null,score:0}))});
+  function again(o){const n=fresh();for(const k of ['room','judge','jkey','jcid','auto'])n[k]=o[k];n.mode=o.mode;n.teams.forEach((t,i)=>{t.name=o.teams[i].name;t.cid=o.teams[i].cid});G=n;undo=[]}
+  const B={get cats(){return G.board?G.board.r[G.round-1]:[]},get final(){return G.board.final}}, vals=()=>VALS.map(v=>v*G.round);
   const old=load('jgn-game',null);
   let jlast=0;
   if(!old||Date.now()-(old.ts||0)>3*36e5)G=fresh();
-  else if(old.v!==2)again(old);
+  else if(old.v!==3)again(old);
   else G=old;
   G.judge??=true;G.jkey??=rid(12);G.jcid??=null;
   const jOn=()=>Date.now()-jlast<13000, hidden=()=>G.judge&&!!G.jcid&&!!G.q&&!G.q.vis&&!G.q.ans;
@@ -2602,14 +2794,15 @@ function host(){
   function pub(){
     if(dead)return;
     const q=G.q,c=q&&clueOf();
-    send(G.room,'s',{seq:seq=Math.max(seq+1,Date.now()),phase:G.phase,mode:G.mode,round:G.round,vals:vals(),cats:B.cats.map(x=>x.n),used:G.used,top:1000*G.round,turn:G.turn,teams:G.teams.map((t,i)=>({...t,on:on(i)})),
-     q:q&&{id:q.id,kind:q.kind,stage:q.stage,shown:q.shown,val:q.kind==='double'?q.wagers[q.ctl]??q.val:q.val,cat:c.n,clue:q.stage==='clue'&&!hidden()?c.q[0]:'',hid:hidden(),ans:q.ans?c.q[1]:'',open:q.open,buzz:q.buzz,locked:q.locked,typed:q.typed,ctl:q.ctl,done:q.done,gotA:[0,1,2].map(i=>q.answers[i]!=null),gotW:[0,1,2].map(i=>q.wagers[i]!=null),judged:q.judged}});
+    send(G.room,'s',{seq:seq=Math.max(seq+1,Date.now()),phase:G.phase,mode:G.mode,auto:!!G.auto,paused:!!G.paused,tm:fire?{ms:dur,left:Math.max(0,due-Date.now())}:null,round:G.round,vals:vals(),cats:B.cats.map(x=>x.n),used:G.used,top:1000*G.round,turn:G.turn,teams:G.teams.map((t,i)=>({...t,on:on(i)})),
+     q:q&&{id:q.id,kind:q.kind,stage:q.stage,shown:q.shown,opts:q.opts&&q.stage==='clue'&&!q.done&&(q.typed||q.buzz!=null)?q.opts:null,val:q.kind==='double'?q.wagers[q.ctl]??q.val:q.val,cat:c.n,clue:q.stage==='clue'&&!hidden()?c.q[0]:'',hid:hidden(),ans:q.ans?c.q[1]:'',open:q.open,buzz:q.buzz,locked:q.locked,typed:q.typed,ctl:q.ctl,done:q.done,gotA:[0,1,2].map(i=>q.answers[i]!=null),gotW:[0,1,2].map(i=>q.wagers[i]!=null),judged:q.judged}});
     if(G.jcid)send(G.room,'j-'+G.jkey,{seq,jcid:G.jcid,phase:G.phase,teams:G.teams.map(t=>({name:t.name,score:t.score})),turn:G.turn,vals:vals(),round:G.round,cats:B.cats.map(x=>x.n),used:G.used,acts:jacts(),
      q:q&&{id:q.id,kind:q.kind,stage:q.stage,val:q.kind==='normal'?q.val:q.wagers[q.ctl]||0,cat:c.n,clue:q.stage==='clue'?c.q[0]:'',ans:q.stage==='clue'?c.q[1]:'',buzz:q.buzz,done:q.done,typed:q.typed,shown:q.shown,answers:q.answers,judged:q.judged,gotW:[0,1,2].map(i=>q.wagers[i]!=null),ctl:q.ctl,hid:hidden()}});
   }
   // what the judge may press right now; the same list is checked when a press arrives
   function jacts(){
     const q=G.q,o=[],add=(a,l,i)=>o.push({a,l,i});
+    if(G.auto)return o;
     if(G.phase==='lobby')add('start','Start game');
     if(G.phase==='board')G.round<2?add('round2','Double Jeopardy'):add('final','Final round');
     if(G.phase==='over')add('reset','New game');
@@ -2626,7 +2819,7 @@ function host(){
     if(undo.length)add('undo','Undo');
     return o;
   }
-  function upd(){if(dead)return;G.ts=Date.now();save('jgn-game',G);render();pub()}
+  function upd(){if(dead)return;G.ts=Date.now();sched();save('jgn-game',G);render();pub()}
   const snap=()=>{undo.push(JSON.stringify(G));if(undo.length>30)undo.shift()};
   const maxW=i=>G.q.kind==='final'?Math.max(0,G.teams[i].score):Math.max(1000*G.round,G.teams[i].score);
   const setW=(i,v)=>{const n=Math.round(Number(v));if(!Number.isFinite(n))return;G.q.wagers[i]=Math.max(0,Math.min(maxW(i),n))};
@@ -2641,7 +2834,7 @@ function host(){
       const was=jOn();jlast=Date.now();
       if(m.a==='hi'){if(!was)upd();return}
       if((m.q||'')!==(G.q?.id||''))return;
-      if(m.a==='cell'){if(G.phase==='board'&&[0,1,2,3,4].includes(m.c)&&[0,1,2,3,4].includes(m.r))ask(m.c,m.r);return}
+      if(m.a==='cell'){if(!G.auto&&G.phase==='board'&&[0,1,2,3,4].includes(m.c)&&[0,1,2,3,4].includes(m.r))ask(m.c,m.r);return}
       if(jacts().some(x=>x.a===m.a&&x.i===m.i))acts[m.a]({i:m.i});
       return;
     }
@@ -2655,30 +2848,62 @@ function host(){
     if(!t||!t.cid||t.cid!==m.cid)return;
     const was=on(m.slot);last[m.slot]=Date.now();
     if(m.t==='hi'){if(!was)upd();else if(document.hidden)pub();return}
-    const q=G.q;if(!q||m.q!==q.id)return;
+    if(m.t==='cell'){if(G.auto&&!G.paused&&G.phase==='board'&&G.turn===m.slot&&[0,1,2,3,4].includes(m.c)&&[0,1,2,3,4].includes(m.r))ask(m.c,m.r);return}
+    const q=G.q;if(!q||m.q!==q.id||(G.auto&&G.paused))return;
+    if(m.t==='pick'){
+      const v=q.opts?.[m.v];if(!G.auto||v==null||q.stage!=='clue'||q.done)return;
+      if(q.typed){if(q.answers[m.slot]==null){q.answers[m.slot]=v;(q.order??=[]).push(m.slot);upd()}}
+      else if(q.buzz===m.slot)score(m.slot,v===clueOf().q[1]);
+      return}
     if(m.t==='buzz')buzz(m.slot);
-    if(m.t==='ans'&&q.typed&&q.stage==='clue'&&!q.shown){q.answers[m.slot]=String(m.v).slice(0,80);upd()}
+    if(m.t==='ans'&&!G.auto&&q.typed&&q.stage==='clue'&&!q.shown){q.answers[m.slot]=String(m.v).slice(0,80);upd()}
     if(m.t==='wager'&&q.stage==='wager'&&(q.kind==='final'||q.ctl===m.slot)){setW(m.slot,m.v);upd()}
   }
   function buzz(i){const q=G.q;if(!q||q.typed||q.stage!=='clue'||!q.open||q.buzz!=null||q.locked.includes(i))return;q.buzz=i;q.at=Date.now();beep();upd()}
+  // ---- no-judge mode: phones pick from four choices and timers move the game along
+  function mkOpts(){const c=clueOf().q,o=[...new Set([...(c[2]||[]),...shuffle([...(G.q.kind==='final'?[]:B.cats[G.q.c].q.map(x=>x[1])),...shuffle(G.board.r.flat().flatMap(y=>y.q.map(x=>x[1])))])])].filter(x=>norm(x)!==norm(c[1])).slice(0,3);G.q.opts=shuffle([c[1],...o])}
+  let tk='',due=0,dur=0,fire=null;
+  function plan(){
+    if(!G.auto||G.paused||!G.begun||dead)return null;const q=G.q,P=players();
+    if(G.phase==='board')return Object.keys(G.used).length>24?{k:'end'+G.round,ms:5000,fn:()=>G.round<2?acts.round2():acts.final()}:null;
+    if(G.phase!=='clue')return null;
+    if(q.stage==='wager'){const who=q.kind==='final'?P:[q.ctl];return {k:q.id+'w',ms:40000,now:who.every(i=>q.wagers[i]!=null),fn:()=>{who.forEach(i=>q.wagers[i]??=0);acts.go()}}}
+    if(q.done)return {k:q.id+'d',ms:6000,fn:acts.back};
+    if(q.typed)return {k:q.id+'t',ms:q.kind==='final'?40000:25000,now:P.every(i=>q.answers[i]!=null),fn:grade};
+    if(q.buzz!=null)return {k:q.id+'b'+q.buzz,ms:q.kind==='double'?25000:15000,fn:()=>score(q.buzz,false)};
+    return {k:q.id+'o'+q.locked.length,ms:20000,fn:acts.ans};
+  }
+  function sched(){fire=plan();if(!fire){tk='';return}if(fire.k!==tk){tk=fire.k;dur=fire.ms;due=Date.now()+fire.ms}}
+  function grade(){
+    const q=G.q,a=clueOf().q[1];snap();q.shown=q.ans=q.done=true;
+    for(const i of players()){if(q.kind==='normal'&&q.answers[i]==null)continue;const ok=q.answers[i]===a,v=q.kind==='normal'?q.val:q.wagers[i]||0;G.teams[i].score+=ok?v:-v;q.judged[i]=ok}
+    const w=(q.order||[]).find(i=>q.judged[i]);if(w!=null&&q.kind==='normal')G.turn=w;upd();
+  }
+  setInterval(()=>{if(dead||!G.auto)return;if(!online()||dlg.open){due+=250;return}sched();if(fire&&(fire.now||Date.now()>=due)){const f=fire.fn;fire=null;f()}},250);
   let ac=null;
   function beep(){try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=520;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.35);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.36)}catch{}}
   function ask(c,r){
     if(G.used[c+'-'+r])return;snap();const kind=G.dd.includes(c+'-'+r)?'double':'normal';
     G.used[c+'-'+r]=1;G.phase='clue';
-    G.q={at:Date.now(),id:rid(6),c,r,kind,val:vals()[r],stage:kind==='double'?'wager':'clue',typed:kind==='normal'&&G.mode==='all',open:kind==='normal',buzz:null,locked:[],answers:{},wagers:{},judged:{},shown:false,ans:false,done:false,ctl:G.turn};upd();
+    G.q={at:Date.now(),id:rid(6),c,r,kind,val:vals()[r],stage:kind==='double'?'wager':'clue',typed:kind==='normal'&&G.mode==='all',open:kind==='normal',buzz:null,locked:[],answers:{},wagers:{},judged:{},shown:false,ans:false,done:false,ctl:G.turn};if(G.auto)mkOpts();upd();
   }
   function score(i,ok){
     const q=G.q;if(q.judged[i]!=null)return;snap();const v=q.kind==='normal'?q.val:(q.wagers[i]||0);
     G.teams[i].score+=ok?v:-v;q.judged[i]=ok;
     if(q.typed){if(ok&&q.kind==='normal'&&!Object.entries(q.judged).some(([k,x])=>x&&+k!==i))G.turn=i;}
     else if(ok){G.turn=i;q.ans=q.done=true;q.open=false}
-    else{q.locked.push(i);q.buzz=null;if(q.kind==='double'||q.locked.length>2){q.ans=q.done=true;q.open=false}}
+    else{q.locked.push(i);q.buzz=null;if(q.kind==='double'||(G.auto?players().every(x=>q.locked.includes(x)):q.locked.length>2)){q.ans=q.done=true;q.open=false}}
     upd();
   }
   const acts={
-    start(){if(!G.begun){G.begun=true;const cs=G.board.r.flat();save('jgn-seen',[...new Set([...load('jgn-seen',[]),...cs.filter(c=>!c.o).map(c=>c.id),...(G.board.final.o?[]:['f:'+G.board.final.id])])]);save('jgn-oseen',[...new Set([...load('jgn-oseen',[]),...cs.filter(c=>c.o).flatMap(c=>c.q.map(x=>key(x[0]))),...(G.board.final.o?[key(G.board.final.q[0])]:[])])].slice(-8000));save('jgn-pool',poolOf());refill()}G.phase='board';upd()},
-    round2(){snap();const s=G.teams.map(t=>t.score);G.round=2;G.used={};G.dd=hide(2);G.turn=s.indexOf(Math.min(...s));G.phase='board';upd()},
+    start(){
+      if(!G.board||(G.auto&&!G.teams.some(t=>t.cid)))return;
+      if(!G.begun){G.begun=true;const P=players();G.turn=P[rnd(P.length)];if(!G.auto)G.turn=0;save('jgn-oseen',[...new Set([...load('jgn-oseen',[]),...G.board.r.flat().flatMap(c=>c.q.map(x=>key(x[0]))),key(G.board.final.q[0])])]);save('jgn-pool',poolOf());refill()}
+      G.phase='board';upd()},
+    play(d){G.judge=d.m==='judge';G.auto=d.m==='auto';if(G.auto){G.jcid=null;G.jkey=rid(12)}upd()},
+    skip(){sched();if(fire){const f=fire.fn;fire=null;f()}},
+    pause(){G.paused=!G.paused;upd()},
+    round2(){snap();const P=players(),s=G.teams.map((t,i)=>P.includes(i)?t.score:Infinity);G.round=2;G.used={};G.dd=hide(2);G.turn=s.indexOf(Math.min(...s));G.phase='board';upd()},
     lobby(){G.phase='lobby';upd()},
     cell(d){ask(+d.c,+d.r)},
     open(){G.q.open=true;upd()},
@@ -2690,7 +2915,7 @@ function host(){
     ctl(d){G.q.ctl=+d.i;G.q.wagers={};upd()},
     setw(d){const e=$('w'+d.i);if(e&&e.value!==''){setW(+d.i,e.value);upd()}},
     go(){const q=G.q;q.stage='clue';q.at=Date.now();if(q.kind==='double')q.buzz=q.ctl;else q.typed=true;upd()},
-    final(){snap();G.phase='clue';G.q={id:rid(6),kind:'final',val:0,stage:'wager',typed:true,open:false,buzz:null,locked:[],answers:{},wagers:{},judged:{},shown:false,ans:false,done:false,ctl:null};upd()},
+    final(){snap();G.phase='clue';G.q={id:rid(6),kind:'final',val:0,stage:'wager',typed:true,open:false,buzz:null,locked:[],answers:{},wagers:{},judged:{},shown:false,ans:false,done:false,ctl:null};if(G.auto)mkOpts();upd()},
     reveal(){G.q.vis=true;upd()},
     jmode(){G.judge=!G.judge;upd()},
     jlink(){
@@ -2702,10 +2927,10 @@ function host(){
     mode(){G.mode=G.mode==='buzz'?'all':'buzz';upd()},
     adj(d){snap();G.teams[+d.i].score+=+d.v;upd()},
     free(d){G.teams[+d.i].cid=null;last[+d.i]=0;upd()},
-    undo(){const s=undo.pop();if(!s)return;const tm=G.teams,G0=G;G=JSON.parse(s);const jc=G0.jcid,jk=G0.jkey,jm=G0.judge;Object.assign(G,{jcid:jc,jkey:jk,judge:jm,mode:G0.mode});G.teams.forEach((t,i)=>{t.cid=tm[i].cid;t.name=tm[i].name});upd()},
+    undo(){const s=undo.pop();if(!s)return;const tm=G.teams,G0=G;G=JSON.parse(s);const jc=G0.jcid,jk=G0.jkey,jm=G0.judge;Object.assign(G,{jcid:jc,jkey:jk,judge:jm,auto:G0.auto,paused:G0.paused,mode:G0.mode});G.teams.forEach((t,i)=>{t.cid=tm[i].cid;t.name=tm[i].name});upd()},
     full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})},
     again(){if(!dlg.open){dlg.innerHTML='<h2>Start a new game?</h2><p style="margin:12px 0">Scores go back to $0 and you get all new questions. Teams stay connected.</p><div class="row"><button class="main" data-a="reset">New game</button><button data-a="close">Cancel</button></div>';dlg.showModal()}},
-    reset(){dlg.close();again(G);upd();redeal()},
+    reset(){dlg.close();again(G);upd();refill()},
     close(){dlg.close()},
     url(){const v=$('u').value.trim();if(/^https?:\/\//.test(v)){save('jgn-url',v);render()}},
     edit(){editor()},
@@ -2727,7 +2952,7 @@ function host(){
     <fieldset><input id="cf" aria-label="Final category" value="${esc(D.final.n)}" style="font-weight:700">${qa('cff',D.final.q,'Final')}</fieldset><p class="note">Edits last for this game. A new game brings new questions.</p>`;
     if(!dlg.open){dlg.showModal();dlg.onclose=null}
   }
-  function readBoard(){const g=k=>$(k).value.trim();D={cats:D.cats.map((c,i)=>({n:g('c'+i),q:c.q.map((_,r)=>[g('c'+i+r+'q'),g('c'+i+r+'a')])})),final:{n:g('cf'),q:[g('cffq'),g('cffa')]}}}
+  function readBoard(){const ow=(i,r,a)=>{const x=(i<0?D.final.q:D.cats[i].q[r]);return x[1]===a&&x[2]?[x[2]]:[]};const g=k=>$(k).value.trim();D={cats:D.cats.map((c,i)=>({n:g('c'+i),q:c.q.map((_,r)=>[g('c'+i+r+'q'),g('c'+i+r+'a'),...ow(i,r,g('c'+i+r+'a'))])})),final:{n:g('cf'),q:[g('cffq'),g('cffa'),...ow(-1,0,g('cffa'))]}}}
   document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!dead)acts[b.dataset.a](b.dataset)});
   document.addEventListener('keydown',e=>{
     if(/INPUT|TEXTAREA/.test(e.target.tagName)||dlg.open||dead||G.phase!=='clue')return;
@@ -2736,6 +2961,7 @@ function host(){
   });
   const btn=(a,l,c='',x='')=>`<button class="${c}" data-a="${a}" ${x}>${l}</button>`;
   function scores(){const q=G.q;return (!online()&&G.teams.some(t=>t.cid)?'<p class="warn" style="margin-top:12px">Phones are disconnected. Reconnecting…</p>':'')+`<div class="scores">${G.teams.map((t,i)=>`<div class="score c${i} ${q&&q.buzz===i||G.phase==='board'&&G.turn===i?'lit':''} ${q&&q.locked.includes(i)?'out':''}"><b>${esc(t.name)} <small>${G.phase==='board'&&G.turn===i?'picks next':t.cid&&!on(i)?'phone offline':''}</small></b><span class="num">${money(t.score)}</span><span class="adj">${btn('adj','+','',`data-i="${i}" data-v="100" aria-label="Add 100"`)}${btn('adj','−','',`data-i="${i}" data-v="-100" aria-label="Subtract 100"`)}</span></div>`).join('')}</div>`}
+  const tbar=()=>`<div class="timer"><i style="animation-duration:${dur}ms;animation-delay:-${Math.max(0,dur-(due-Date.now()))}ms"></i></div>`;
   function render(){
     if(dead)return;
     let h='';const q=G.q,u=base();
@@ -2743,11 +2969,11 @@ function host(){
       let svg='';if(u){const k=qrcode(0,'M');k.addData(u+'#j-'+G.room);k.make();svg=k.createSvgTag({cellSize:8,margin:0,scalable:true})}
       const n=G.teams.filter(t=>t.cid).length;
       h=`<div class="lobby"><div>${svg?`<div class="qr" role="img" aria-label="QR code to join">${svg}</div><p class="note" style="margin-top:10px;overflow-wrap:anywhere">Or open ${esc(u.replace(/^https?:\/\//,''))}#j and enter <b>${G.room.toUpperCase()}</b></p>`:`<div class="warn"><p><b>This copy isn't online yet.</b> Phones can't scan into a file on your computer. Put it online, then open it from its web address.</p><p>Already online? Paste the address:</p><div class="row"><input id="u" style="color:var(--ink)" placeholder="https://">${btn('url','Show QR code')}</div></div>`}</div>
-      <div><h1>Jeopardy Game Night</h1><p style="font-size:20px">Scan the code, pick a team, play from your phone. One phone per team. <a href="#j" style="color:inherit">On a phone? Join here</a></p>
+      <div><p><a href="#" style="color:var(--soft)">All games</a></p><h1>Jeopardy Game Night</h1><p style="font-size:20px">Scan the code, pick a team, play from your phone. One phone per team. <a href="#j" style="color:inherit">On a phone? Join here</a></p>
       ${G.teams.map((t,i)=>`<div class="slot c${i} ${t.cid?'in':''}"><span>${t.cid?esc(t.name):'Team '+(i+1)+' is open'}</span>${t.cid?(on(i)?'Ready':'Offline')+' '+btn('free','Remove','',`data-i="${i}"`):''}</div>`).join('')}
-      <div class="row" style="margin-top:20px">${btn('start',G.begun?'Back to the board':n?'Start game':'Start without phones','main')}${G.begun?btn('again','New game'):''}${btn('edit','Edit questions')}${btn('mode',G.mode==='buzz'?'Style: first to buzz':'Style: every team answers','quiet')}</div>
-      <div class="row" style="margin-top:14px">${btn('jmode',G.judge?'Questions: judge only':'Questions: everyone sees','quiet')}${G.jcid?`<span>Judge ${jOn()?'connected':'offline'}</span>${btn('jfree','Remove judge')}`:G.judge&&u?btn('jlink','Set up judge screen'):''}</div>${G.judge&&!G.jcid?'<p class="note" style="margin-top:8px">Until a judge joins, questions show on this screen.</p>':''}
-      <p class="note" style="margin-top:10px">${online()?'Connected':'Connecting to phones…'}. ${net2==='loading'?'Getting live questions…':net2==='off'?'Live questions unavailable, using the built-in ones.':'Live questions ready.'} Some questions come from The Trivia API (CC BY-NC 4.0) and Open Trivia DB (CC BY-SA 4.0).</p></div></div>`;
+      <div class="row" style="margin-top:20px">${G.auto&&!n||!G.board?`<button class="main" data-a="start" disabled>${G.board?'Waiting for a team':'Getting questions…'}</button>`:btn('start',G.begun?'Back to the board':n?'Start game':'Start without phones','main')}${G.begun?btn('again','New game'):''}${G.board?btn('edit','Edit questions'):''}${btn('mode',G.mode==='buzz'?'Style: first to buzz':'Style: every team answers','quiet')}</div>
+      <div class="row" style="margin-top:14px">${[['judge','Judge on a phone'],['host','Judge on this screen'],['auto','No judge']].map(([m,l])=>btn('play',l,(G.auto?'auto':G.judge?'judge':'host')===m?'main':'quiet',`data-m="${m}"`)).join('')}${G.jcid?`<span>Judge ${jOn()?'connected':'offline'}</span>${btn('jfree','Remove judge')}`:G.judge&&u?btn('jlink','Set up judge screen'):''}</div>${G.auto?'<p class="note" style="margin-top:8px">The game runs itself. Teams pick clues and answer on their phones, and you can play too.</p>':''}${G.judge&&!G.jcid?'<p class="note" style="margin-top:8px">Until a judge joins, questions show on this screen.</p>':''}
+      <p class="note" style="margin-top:10px">${online()?'Connected':'Connecting to phones…'}. ${net2==='loading'&&!G.board?'Getting new questions…':net2==='off'?'Can\'t reach the question sources, trying again…':G.board?'New questions ready.':'Still looking for new questions…'} Some questions come from The Trivia API (CC BY-NC 4.0) and Open Trivia DB (CC BY-SA 4.0).</p></div></div>`;
     }else if(G.phase==='board'){
       const left=25-Object.keys(G.used).length;
       h=`<div class="row top"><div class="row">${G.round>1?'<h2>Double Jeopardy</h2>':''}${btn('lobby','Show QR code')}${btn('mode',G.mode==='buzz'?'Style: first to buzz':'Style: every team answers','quiet')}</div><div class="row">${btn('undo','Undo','quiet',undo.length?'':'disabled')}${btn('full','Full screen','quiet')}${btn('again','New game','quiet')}${G.round<2?btn('round2','Double Jeopardy',left?'':'main'):btn('final','Final round',left?'':'main')}</div></div>
@@ -2761,13 +2987,14 @@ function host(){
         bar=(q.kind==='double'?[0,1,2].filter(i=>i!==q.ctl).map(i=>btn('ctl','Give to '+T(i),'quiet',`data-i="${i}"`)).join(''):'')+btn('go','Show clue','main',q.kind==='double'&&q.wagers[q.ctl]==null?'disabled':'')+btn('undo','Undo','quiet');
       }else{
         body=`<p style="font-size:20px">${esc(c.n)}${q.kind==='final'?' · Final':' · '+money(q.kind==='double'?q.wagers[q.ctl]:q.val)}</p><div class="big">${hidden()?'Listen to the judge':esc(c.q[0])}</div>`;
-        const secs=q.typed?30:10;if(q.at&&(q.typed?!q.shown:q.buzz!=null&&!q.done))body+=`<div class="timer"><i style="animation-duration:${secs}s;animation-delay:-${Math.max(0,(Date.now()-q.at)/1000)}s"></i></div>`;
+        const secs=q.typed?30:10;if(G.auto){if(fire&&!q.done)body+=tbar()}else if(q.at&&(q.typed?!q.shown:q.buzz!=null&&!q.done))body+=`<div class="timer"><i style="animation-duration:${secs}s;animation-delay:-${Math.max(0,(Date.now()-q.at)/1000)}s"></i></div>`;
         if(q.typed){
-          if(q.shown)body+=`<div class="subs">${[0,1,2].map(i=>`<div class="sub c${i}"><b>${T(i)}</b><span>${esc(q.answers[i]??'(no answer)')}</span>${q.kind==='final'?`<span>Wager ${money(q.wagers[i]||0)}</span>`:''}${q.judged[i]!=null?`<b>${q.judged[i]?'Right':'Wrong'}</b>`:q.kind==='normal'&&q.answers[i]==null?'':`<div class="row">${btn('ok','Right','',`data-i="${i}"`)}${btn('no','Wrong','',`data-i="${i}"`)}</div>`}</div>`).join('')}</div>`;
+          if(q.shown)body+=`<div class="subs">${[0,1,2].map(i=>`<div class="sub c${i}"><b>${T(i)}</b><span>${esc(q.answers[i]??'(no answer)')}</span>${q.kind==='final'?`<span>Wager ${money(q.wagers[i]||0)}</span>`:''}${q.judged[i]!=null?`<b>${q.judged[i]?'Right':'Wrong'}</b>`:G.auto||q.kind==='normal'&&q.answers[i]==null?'':`<div class="row">${btn('ok','Right','',`data-i="${i}"`)}${btn('no','Wrong','',`data-i="${i}"`)}</div>`}</div>`).join('')}</div>`;
           else body+=`<div class="subs">${[0,1,2].map(i=>`<div class="sub c${i}"><b>${T(i)}</b><span>${q.answers[i]!=null?'Answer in':'Thinking…'}</span></div>`).join('')}</div>`;
           if(q.ans)body+=`<div class="ans">${esc(c.q[1])}</div>`;
           bar=(q.shown?(q.ans?'':btn('ans','Show correct answer','main')):btn('shown','Reveal team answers','main'))+btn('back',q.kind==='final'?'Final scores':'Back to board',q.shown&&q.ans?'main':'');
         }else{
+          if(G.auto&&q.buzz==null&&!q.done)body+='<p style="font-size:22px">Buzz in on your phone</p>';
           if(q.buzz!=null&&!q.done)body+=`<div class="who c${q.buzz}">${T(q.buzz)}</div>`;
           if(q.ans)body+=`<div class="ans">${esc(c.q[1])}</div>`;
           if(q.done)bar=btn('back','Back to board','main');
@@ -2776,6 +3003,7 @@ function host(){
         }
         bar+=(hidden()?btn('reveal','Show question to everyone','quiet'):'')+btn('undo','Undo','quiet',undo.length?'':'disabled');
       }
+      if(G.auto){bar=btn('skip','Skip ahead','',G.paused?'disabled':'')+btn('pause',G.paused?'Resume':'Pause',G.paused?'main':'quiet')+btn('undo','Undo','quiet',undo.length?'':'disabled');if(q.stage==='wager'&&fire)body+=tbar()}
       h=`<div class="clue">${body}</div><div class="row bar">${bar}</div>${scores()}`;
     }else{
       const o=[0,1,2].sort((a,b)=>G.teams[b].score-G.teams[a].score),top=G.teams[o[0]].score,w=o.filter(i=>G.teams[i].score===top);
@@ -2839,7 +3067,7 @@ function phone(room){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();if(mine()>=0)tx('hi')}});
   app.addEventListener('pointerdown',e=>{const b=e.target.closest('.buzz');if(b&&!b.disabled){tx('buzz');navigator.vibrate?.(40)}});
   app.addEventListener('keydown',e=>{if(e.target.matches('.buzz')&&(e.key===' '||e.key==='Enter'))tx('buzz')});
-  app.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){pick=+b.dataset.p;sig='';render()}if(e.target.closest('[data-change]')){editing=S.q.id+S.q.stage;sig='';render()}});
+  app.addEventListener('click',e=>{const o=e.target.closest('[data-o]');if(o&&!o.disabled){app.querySelectorAll('[data-o]').forEach(x=>x.disabled=true);setTimeout(()=>app.querySelectorAll('[data-o]').forEach(x=>x.disabled=false),2500);tx('pick',{v:+o.dataset.o})}const pc=e.target.closest('[data-pc]');if(pc)tx('cell',{c:+pc.dataset.pc,r:+pc.dataset.pr});const b=e.target.closest('[data-p]');if(b){pick=+b.dataset.p;sig='';render()}if(e.target.closest('[data-change]')){editing=S.q.id+S.q.stage;sig='';render()}});
   app.addEventListener('submit',e=>{e.preventDefault();wake();const f=e.target.id;
     if(f==='fj'&&pick!=null){busy='Joining…';send(room,'t',{t:'join',cid,slot:pick,name:$('nm').value});setTimeout(()=>{if(mine()<0){busy='That didn\'t go through. Try again or pick another team.';sig='';render()}},4000)}
     if(f==='fa'&&$('fv-'+S.q.id).value.trim()){tx('ans',{v:$('fv-'+S.q.id).value.trim()});editing=''}
@@ -2847,15 +3075,16 @@ function phone(room){
     sig='';render()});
   function render(){
     const lost=!S||Date.now()-at>11000;
-    const k=JSON.stringify([lost,S&&!at,S&&[S.phase,S.mode,S.cats,S.used,S.round,S.turn,S.teams,S.q],pick,busy,editing]);if(k===sig)return;sig=k;
+    const k=JSON.stringify([lost,S&&!at,S&&[S.phase,S.mode,S.auto,S.paused,S.cats,S.used,S.round,S.turn,S.teams,S.q],pick,busy,editing]);if(k===sig)return;sig=k;
     if(!S)return paint(`<div class="phone"><h1>Finding the game…</h1><p>Keep the main screen open to game <b>${esc(room.toUpperCase())}</b>.</p></div>`);
     const i=mine(),q=S.q;
     if(i<0)return paint(`<form id="fj" class="phone"><h1>Pick your team</h1>${S.teams.map((t,n)=>`<button type="button" class="pick c${n}" data-p="${n}" aria-pressed="${pick===n}" ${t.cid&&t.on?'disabled':''}>${t.cid&&t.on?esc(t.name)+' (taken)':'Team '+(n+1)}</button>`).join('')}<input id="nm" aria-label="Team name" maxlength="18" autocomplete="off" placeholder="Team name"><button class="main" ${pick==null?'disabled':''}>Join game</button><p>${esc(busy)}</p></form>`);
     const me=S.teams[i];let b='';const msg=(t,s='')=>`<div style="flex:1;display:grid;place-content:center;text-align:center;gap:10px"><h1>${t}</h1><p>${s}</p></div>`;
     if(S.phase==='lobby')b=msg('You\'re in','Waiting for the host to start.');
-    else if(S.phase==='board')b=`<div><h1 style="font-size:26px">${S.turn===i?'Your pick':esc(S.teams[S.turn].name)+' is picking'}</h1><p>${S.turn===i?'Call out a category and dollar amount.':S.round>1?'Double Jeopardy':''}</p></div>`+(S.cats||[]).map((n,c)=>{const left=S.vals.filter((v,r)=>!S.used[c+'-'+r]).length;return `<div class="mini"><b ${left?'':'class="gone"'}>${esc(n)}</b><div>${S.vals.map((v,r)=>S.used[c+'-'+r]?`<span class="gone" aria-label="$${v} taken">$${v}</span>`:`<span>$${v}</span>`).join('')}</div></div>`}).join('');
+    else if(S.phase==='board')b=`<div><h1 style="font-size:26px">${S.turn===i?'Your pick':esc(S.teams[S.turn].name)+' is picking'}</h1><p>${S.turn===i?(S.auto?'Tap a dollar amount.':'Call out a category and dollar amount.'):S.round>1?'Double Jeopardy':''}</p></div>`+(S.cats||[]).map((n,c)=>{const left=S.vals.filter((v,r)=>!S.used[c+'-'+r]).length;return `<div class="mini"><b ${left?'':'class="gone"'}>${esc(n)}</b><div>${S.vals.map((v,r)=>S.used[c+'-'+r]?`<span class="gone" aria-label="$${v} taken">$${v}</span>`:S.auto&&S.turn===i?`<button data-pc="${c}" data-pr="${r}" aria-label="${esc(n)} for $${v}">$${v}</button>`:`<span>$${v}</span>`).join('')}</div></div>`}).join('');
     else if(S.phase==='over'){const t=Math.max(...S.teams.map(x=>x.score)),n=S.teams.filter(x=>x.score===t).length;b=me.score===t?msg(n>1?'You tied for first!':'You won!'):msg('Good game')}
     else if(q){
+      const tb=S.tm?`<div class="timer" style="width:100%"><i style="animation-duration:${S.tm.ms}ms;animation-delay:-${S.tm.ms-S.tm.left}ms"></i></div>`:'',choose=()=>tb+`<p style="font-size:20px">${esc(q.clue)}</p>`+q.opts.map((o,n)=>`<button class="opt" data-o="${n}">${esc(o)}</button>`).join('');
       const redo=editing===q.id+q.stage;
       if(q.stage==='wager'){
         const mx=q.kind==='final'?Math.max(0,me.score):Math.max(S.top,me.score);
@@ -2865,14 +3094,16 @@ function phone(room){
       }else if(q.typed){
         if(q.judged[i]!=null)b=msg(q.judged[i]?'Right!':'Not this time',q.ans?'Answer: '+esc(q.ans):'');
         else if(q.shown)b=msg(q.gotA[i]?'Answer in':'Time\'s up');
+        else if(S.auto)b=q.gotA[i]||!q.opts?msg('Answer in','Waiting for the others.'):choose();
         else if(q.gotA[i]&&!redo)b=msg('Answer in')+'<button data-change>Change it</button>';
         else b=`<form id="fa" style="display:grid;gap:14px"><p style="font-size:21px">${q.hid?'Listen to the judge, then type your answer.':esc(q.clue)}</p><input id="fv-${q.id}" maxlength="80" autocomplete="off" placeholder="Your answer" aria-label="Your answer"><button class="main">Send answer</button></form>`;
-      }else{
+      }else if(S.auto&&q.buzz===i&&q.opts)b=choose();
+      else{
         const st=q.done?(q.judged[i]?'Right!':'Look up'):q.buzz===i?'Your answer!':q.buzz!=null?esc(S.teams[q.buzz].name)+(q.kind==='double'?' is answering':' buzzed'):q.locked.includes(i)?'Locked out':!q.open?'Wait for it…':'';
         b=`<p style="font-size:19px">${q.hid?esc(q.cat)+' for '+money(q.val):esc(q.clue)}</p><button class="buzz" ${st?'disabled':''} ${q.buzz===i&&!q.done?'style="background:var(--c);color:var(--deep)"':''}>${st||'BUZZ'}</button>`;
       }
     }
-    paint(`<div class="phone c${i}" style="justify-content:flex-start;padding-bottom:10px"><div class="me"><span>${esc(me.name)}</span><span class="num">${money(me.score)}</span></div>${lost?'<p class="warn">Lost the main screen. Reconnecting…</p>':''}${b}</div>`);
+    paint(`<div class="phone c${i}" style="justify-content:flex-start;padding-bottom:10px"><div class="me"><span>${esc(me.name)}</span><span class="num">${money(me.score)}</span></div>${lost?'<p class="warn">Lost the main screen. Reconnecting…</p>':S.paused?'<p class="warn">Game paused</p>':''}${S.auto&&q&&q.done&&q.ans?`<div class="ans" style="text-align:center">${esc(q.ans)}</div>`:''}${b}</div>`);
   }
   wake();render();
 }
