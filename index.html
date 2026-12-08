@@ -153,6 +153,9 @@ body.kb{--bg:#4a1526;--deep:#2e0a16;--tile:#6e2238;--hi:#96384f;--soft:#f3d3c4;-
 .opt:hover{background:var(--buzz)}
 .mini .gone{color:var(--soft);text-decoration:line-through;opacity:.5}
 .mini span.gone{background:none;box-shadow:inset 0 0 0 2px var(--tile)}
+.tmr{display:grid;grid-template-columns:minmax(0,1fr) 52px 5.2em 52px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--tile);font-size:18px}
+.tmr b{text-align:center}
+.tmr button{padding:0;font-size:24px}
 .late{background:var(--t0);color:var(--deep);border-radius:14px;padding:10px 26px;font:clamp(26px,4vw,56px)/1.2 "Lilita One",sans-serif}
 .timer{width:min(420px,80%);height:14px;border-radius:7px;background:var(--deep);overflow:hidden}
 .timer i{display:block;height:100%;background:var(--buzz);transform-origin:left;animation:drain linear both}
@@ -3032,6 +3035,9 @@ function ephone(room){
 
 // ================= HOST =================
 function host(){
+  // how long each clock runs, in seconds; the host can change these and they stay set on this computer
+  const TMS={buzz:['Answer after buzzing',5],double:['Daily Double',15],all:['When every team answers',30],final:['Final round',40],open:['Time to buzz in (no judge)',20]},TM={};
+  {const t=load('jgn-timers',{});for(const k in TMS)TM[k]=Number.isInteger(t?.[k])&&t[k]>=3&&t[k]<=120?t[k]:TMS[k][1]}
   let dead=false;const tab=rid(8);
   let last=[0,0,0], undo=[], seq=Date.now(), D=null, G=null;
   const rnd=n=>{const x=new Uint32Array(1),m=Math.floor(2**32/n)*n;do crypto.getRandomValues(x);while(x[0]>=m);return x[0]%n};
@@ -3191,9 +3197,9 @@ function host(){
     if(G.phase!=='clue')return null;
     if(q.stage==='wager'){const who=q.kind==='final'?P:[q.ctl];return {k:q.id+'w',ms:40000,now:who.every(i=>q.wagers[i]!=null),fn:()=>{who.forEach(i=>q.wagers[i]??=0);acts.go()}}}
     if(q.done)return {k:q.id+'d',ms:6000,fn:acts.back};
-    if(q.typed)return {k:q.id+'t',ms:q.kind==='final'?40000:25000,now:P.every(i=>q.answers[i]!=null),fn:grade};
-    if(q.buzz!=null)return {k:q.id+'b'+q.buzz,ms:q.kind==='double'?15000:5000,fn:()=>score(q.buzz,false)};
-    return {k:q.id+'o'+q.locked.length,ms:20000,fn:acts.ans};
+    if(q.typed)return {k:q.id+'t',ms:limit()*1000,now:P.every(i=>q.answers[i]!=null),fn:grade};
+    if(q.buzz!=null)return {k:q.id+'b'+q.buzz,ms:limit()*1000,fn:()=>score(q.buzz,false)};
+    return {k:q.id+'o'+q.locked.length,ms:TM.open*1000,fn:acts.ans};
   }
   function sched(){fire=plan();if(!fire){tk='';return}if(fire.k!==tk){tk=fire.k;dur=fire.ms;due=Date.now()+fire.ms}}
   function grade(){
@@ -3206,7 +3212,7 @@ function host(){
     if(late)q.late=b!=null?'Time\'s up, '+G.teams[b].name+'!':'Time\'s up!';
     f.fn();if(late)timesUp()}},100);
   // ---- answer clock when a person is judging: 5 seconds after a buzz
-  const limit=()=>G.q.typed?30:G.q.kind==='double'?15:5,upKey=()=>[G.q.id,G.q.buzz,G.q.locked.length].join(),timing=()=>{const q=G.q;return !G.auto&&G.phase==='clue'&&q.stage==='clue'&&q.at&&(q.typed?!q.shown:q.buzz!=null&&!q.done)};
+  const limit=()=>G.q.kind==='final'?TM.final:G.q.typed?TM.all:G.q.kind==='double'?TM.double:TM.buzz,upKey=()=>[G.q.id,G.q.buzz,G.q.locked.length].join(),timing=()=>{const q=G.q;return !G.auto&&G.phase==='clue'&&q.stage==='clue'&&q.at&&(q.typed?!q.shown:q.buzz!=null&&!q.done)};
   function timesUp(){
     try{ac??=new AudioContext();ac.resume();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=330;g.gain.setValueAtTime(.2,t);g.gain.setValueAtTime(.2,t+.55);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g).connect(ac.destination);o.start();o.stop(t+.7)}catch{}
     setTimeout(()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Time\'s up!');u.lang='en-US';speechSynthesis.speak(u)}catch{}},650);
@@ -3233,6 +3239,13 @@ function host(){
       if(!G.begun){G.begun=true;const P=players();G.turn=P[rnd(P.length)];if(!G.auto)G.turn=0;save('jgn-oseen',[...new Set([...load('jgn-oseen',[]),...G.board.r.flat().flatMap(c=>c.q.map(x=>key(x[0]))),key(G.board.final.q[0])])]);save('jgn-pool',poolOf());refill()}
       G.phase='board';upd()},
     play(d){G.judge=d.m==='judge';G.auto=d.m==='auto';if(G.auto){G.jcid=null;G.jkey=rid(12)}upd()},
+    timers(){
+      dlg.onclose=()=>{dlg.onclose=null;render()};
+      dlg.innerHTML=`<div class="row top"><h2>Timers</h2><button class="main" data-a="close">Done</button></div>${Object.keys(TMS).map(k=>`<div class="tmr"><span>${TMS[k][0]}</span><button data-a="tm" data-k="${k}" data-v="-1" aria-label="Less time: ${TMS[k][0]}" ${TM[k]<=3?'disabled':''}>−</button><b>${TM[k]} sec</b><button data-a="tm" data-k="${k}" data-v="1" aria-label="More time: ${TMS[k][0]}" ${TM[k]>=120?'disabled':''}>+</button></div>`).join('')}<div class="row" style="margin-top:16px"><button class="quiet" data-a="tmreset">Reset to normal</button></div>`;
+      if(!dlg.open)dlg.showModal();
+    },
+    tm(d){const v=TM[d.k],up=d.v==='1',n=up?(v<10?v+1:v+5-v%5):(v<=10?v-1:v%5?v-v%5:v-5);TM[d.k]=Math.max(3,Math.min(120,n));save('jgn-timers',TM);render();acts.timers();dlg.querySelector(`[data-k="${d.k}"][data-v="${d.v}"]`)?.focus()},
+    tmreset(){for(const k in TMS)TM[k]=TMS[k][1];save('jgn-timers',TM);render();acts.timers()},
     skip(){sched();if(fire){const f=fire.fn;fire=null;f()}},
     pause(){G.paused=!G.paused;upd()},
     round2(){snap();const P=players(),s=G.teams.map((t,i)=>P.includes(i)?t.score:Infinity);G.round=2;G.used={};G.dd=hide(2);G.turn=s.indexOf(Math.min(...s));G.phase='board';upd()},
@@ -3303,12 +3316,12 @@ function host(){
       h=`<div class="lobby"><div>${svg?`<div class="qr" role="img" aria-label="QR code to join">${svg}</div><p class="note" style="margin-top:10px;overflow-wrap:anywhere">Or open ${esc(u.replace(/^https?:\/\//,''))}#j and enter <b>${G.room.toUpperCase()}</b></p>`:`<div class="warn"><p><b>This copy isn't online yet.</b> Phones can't scan into a file on your computer. Put it online, then open it from its web address.</p><p>Already online? Paste the address:</p><div class="row"><input id="u" style="color:var(--ink)" placeholder="https://">${btn('url','Show QR code')}</div></div>`}</div>
       <div><p><a href="#" style="color:var(--soft)">All games</a></p><h1>Jeopardy Game Night</h1><p style="font-size:20px">Scan the code, pick a team, play from your phone. One phone per team. <a href="#j" style="color:inherit">On a phone? Join here</a></p>
       ${G.teams.map((t,i)=>`<div class="slot c${i} ${t.cid?'in':''}"><span>${t.cid?esc(t.name):'Team '+(i+1)+' is open'}</span>${t.cid?(on(i)?'Ready':'Offline')+' '+btn('free','Remove','',`data-i="${i}"`):''}</div>`).join('')}
-      <div class="row" style="margin-top:20px">${G.auto&&!n||!G.board?`<button class="main" data-a="start" disabled>${G.board?'Waiting for a team':'Getting questions…'}</button>`:btn('start',G.begun?'Back to the board':n?'Start game':'Start without phones','main')}${G.begun?btn('again','New game'):''}${G.board?btn('edit','Edit questions'):''}${btn('mode',G.mode==='buzz'?'Style: first to buzz':'Style: every team answers','quiet')}</div>
+      <div class="row" style="margin-top:20px">${G.auto&&!n||!G.board?`<button class="main" data-a="start" disabled>${G.board?'Waiting for a team':'Getting questions…'}</button>`:btn('start',G.begun?'Back to the board':n?'Start game':'Start without phones','main')}${G.begun?btn('again','New game'):''}${G.board?btn('edit','Edit questions'):''}${btn('timers','Timer: '+TM.buzz+' sec')}${btn('mode',G.mode==='buzz'?'Style: first to buzz':'Style: every team answers','quiet')}</div>
       <div class="row" style="margin-top:14px">${[['judge','Judge on a phone'],['host','Judge on this screen'],['auto','No judge']].map(([m,l])=>btn('play',l,(G.auto?'auto':G.judge?'judge':'host')===m?'main':'quiet',`data-m="${m}"`)).join('')}${G.jcid?`<span>Judge ${jOn()?'connected':'offline'}</span>${btn('jfree','Remove judge')}`:G.judge&&u?btn('jlink','Set up judge screen'):''}</div>${G.auto?'<p class="note" style="margin-top:8px">The game runs itself. Teams pick clues and answer on their phones, and you can play too.</p>':''}${G.judge&&!G.jcid?'<p class="note" style="margin-top:8px">Until a judge joins, questions show on this screen.</p>':''}
       <p class="note" style="margin-top:10px">${online()?'Connected':'Connecting to phones…'}. ${net2==='loading'&&!G.board?'Getting new questions…':net2==='off'?'Can\'t reach the question sources, trying again…':G.board?'New questions ready.':'Still looking for new questions…'} Some questions come from The Trivia API (CC BY-NC 4.0) and Open Trivia DB (CC BY-SA 4.0).</p></div></div>`;
     }else if(G.phase==='board'){
       const left=25-Object.keys(G.used).length;
-      h=`<div class="row top"><div class="row">${G.round>1?'<h2>Double Jeopardy</h2>':''}${btn('lobby','Show QR code')}${btn('mode',G.mode==='buzz'?'Style: first to buzz':'Style: every team answers','quiet')}</div><div class="row">${btn('undo','Undo','quiet',undo.length?'':'disabled')}${btn('full','Full screen','quiet')}${btn('again','New game','quiet')}${G.round<2?btn('round2','Double Jeopardy',left?'':'main'):btn('final','Final round',left?'':'main')}</div></div>
+      h=`<div class="row top"><div class="row">${G.round>1?'<h2>Double Jeopardy</h2>':''}${btn('lobby','Show QR code')}${btn('mode',G.mode==='buzz'?'Style: first to buzz':'Style: every team answers','quiet')}</div><div class="row">${btn('timers','Timer: '+TM.buzz+' sec','quiet')}${btn('undo','Undo','quiet',undo.length?'':'disabled')}${btn('full','Full screen','quiet')}${btn('again','New game','quiet')}${G.round<2?btn('round2','Double Jeopardy',left?'':'main'):btn('final','Final round',left?'':'main')}</div></div>
       <div class="grid">${B.cats.map(c=>`<div class="cat">${esc(c.n)}</div>`).join('')}${vals().map((v,r)=>B.cats.map((c,i)=>G.used[i+'-'+r]?'<div class="cell used" style="border-radius:12px"></div>':`<button class="cell" data-a="cell" data-c="${i}" data-r="${r}" aria-label="${esc(c.n)} for $${v}">$${v}</button>`).join('')).join('')}</div>${scores()}`;
     }else if(G.phase==='clue'){
       const c=clueOf(),T=i=>esc(G.teams[i].name);let body,bar='';
