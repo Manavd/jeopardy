@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>About, privacy and credits — Game Night</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#003057;--deep:#001d38;--tile:#0d4778;--hi:#1c639e;--ink:#fff;--soft:#d6dbd4;--buzz:#eaaa00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Rubik,system-ui,sans-serif;padding:24px max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:760px;margin:0 auto;display:grid;gap:20px}
+h1,h2{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(22px,3vw,28px);margin-bottom:8px;color:var(--buzz)}
+section{background:var(--tile);border-radius:16px;padding:18px 20px}
+p,ul{margin:0}
+p+p,p+ul{margin-top:10px}
+ul{padding-left:20px;display:grid;gap:6px}
+a{color:var(--buzz)}
+.back{color:var(--soft);font-weight:700;text-decoration:none}
+.back:hover,.back:focus-visible{color:var(--ink);text-decoration:underline}
+.note{color:var(--soft);font-size:15px}
+</style></head><body>
+<main>
+  <p><a class="back" href="index.html">← Back to games</a></p>
+  <h1>About, privacy and credits</h1>
+  <p class="note">Game Night is a small, non-commercial page built for casual game nights with friends.</p>
+
+  <section>
+    <h2>Unofficial fan project</h2>
+    <p>This site is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. (<em>Jeopardy!</em>), Exploding Kittens, Inc. (<em>Exploding Kittens</em>), or any other game publisher or rights holder. All trademarks belong to their respective owners.</p>
+  </section>
+
+  <section>
+    <h2>Privacy &amp; where answers go</h2>
+    <p>There are no user accounts, payments, ads, cookies, or analytics on this site.</p>
+    <ul>
+      <li><strong>Multiplayer messages (Jeopardy &amp; Exploding Kittens):</strong> Nicknames, team names, wagers, answers, card moves, and room state travel through free public MQTT WebSocket relays (<code>mqtt.eclipseprojects.io</code>, <code>broker.emqx.io</code>, and <code>broker.hivemq.com</code>). Because these relays are public, other people could read messages sent through them. Please use a nickname and avoid sharing personal information.</li>
+      <li><strong>20 Questions:</strong> Questions are checked locally in your browser. Only the selected mystery person’s Wikipedia title and Wikidata ID are requested from Wikipedia and Wikidata so the game can load facts.</li>
+      <li><strong>Jeopardy trivia:</strong> Live trivia clues are fetched directly from The Trivia API and Open Trivia DB.</li>
+      <li><strong>Browser storage:</strong> Your device stores game progress, timers, used-question history, your room code, and a random client ID in <code>localStorage</code> so you can refresh or reconnect. You can clear this anytime in your browser settings.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Credits</h2>
+    <ul>
+      <li><a href="https://the-trivia-api.com/" rel="noopener noreferrer">The Trivia API</a> — licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener noreferrer">CC BY-NC 4.0</a> (non-commercial use).</li>
+      <li><a href="https://opentdb.com/" rel="noopener noreferrer">Open Trivia DB</a> — licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener noreferrer">CC BY-SA 4.0</a>.</li>
+      <li><a href="https://www.wikipedia.org/" rel="noopener noreferrer">Wikipedia</a> and <a href="https://www.wikidata.org/" rel="noopener noreferrer">Wikidata</a> — used by 20 Questions for public biographical facts.</li>
+      <li><a href="https://github.com/mqttjs/MQTT.js" rel="noopener noreferrer">MQTT.js</a>, <a href="https://github.com/kazuhikoarase/qrcode-generator" rel="noopener noreferrer">qrcode-generator</a>, and Google Fonts (<em>Lilita One</em> and <em>Rubik</em>).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Contact</h2>
+    <p>Questions, corrections, or removal requests? Open an issue on <a href="https://github.com/Manavd/jeopardy/issues" rel="noopener noreferrer">GitHub Issues</a>.</p>
+  </section>
+</main>
+</body></html>
