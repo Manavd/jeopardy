@@ -67,6 +67,7 @@ input{background:var(--deep);border:2px solid var(--hi);border-radius:12px;paddi
 .lb .pts small{display:block;color:var(--buzz);font-size:13px}
 .pin{width:28px;height:28px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;color:#fff;font:700 11px/1 Rubik,sans-serif}
 .pin.target{width:34px;height:34px;background:var(--buzz);color:var(--deep);border-color:var(--deep);font-size:14px}
+.lb.recap{grid-template-columns:28px minmax(0,1fr) auto;text-align:left}
 .credit{font-size:13px;color:var(--soft)}
 .credit a{color:var(--buzz)}
 .step-bar{position:absolute;left:12px;bottom:12px;z-index:5;display:flex;gap:8px}
@@ -78,7 +79,7 @@ input{background:var(--deep);border:2px solid var(--hi);border-radius:12px;paddi
 .me .dot{width:14px;height:14px;border-radius:50%;border:2px solid #fff;display:inline-block;margin-right:8px;vertical-align:-2px}
 .podium{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:18px 0}
 .podium h1{font-size:clamp(36px,7vw,76px);color:var(--buzz)}
-.podium .lboard{width:min(640px,100%);max-height:50vh}
+.podium .lboard{width:min(640px,100%);max-height:50vh;text-align:left}
 dialog{border:0;border-radius:12px;background:var(--bg);color:var(--ink);width:min(620px,94vw);max-height:92vh;padding:18px 20px}
 dialog::backdrop{background:#000a}
 dialog h3{font-size:21px;color:var(--buzz);margin:0 0 6px}
@@ -232,6 +233,14 @@ function geoInitials(name){
   const w=String(name||'?').trim().split(/\s+/).filter(Boolean);
   return (w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,2)).toUpperCase();
 }
+function geoAway(km,unit){return km==null||!Number.isFinite(km)?'No guess':geoFmtDist(km,unit)+' away'}
+function geoWrapLng(lng){return lng>=-180&&lng<=180?lng:((lng+180)%360+360)%360-180}
+function geoUniqueName(G,clean,n,skip=-1){
+  const base=(clean||'Player').slice(0,11);
+  let nm=clean||'Player '+n,k=2;
+  while(G.players.some((p,i)=>i!==skip&&p.name.toLowerCase()===nm.toLowerCase()))nm=base+' '+(k++);
+  return nm;
+}
 function geoFresh(room,ek,opts={}){
   return {
     v:1,ts:Date.now(),room,ek,phase:'lobby',solo:false,
@@ -239,7 +248,7 @@ function geoFresh(room,ek,opts={}){
     rounds:[3,5,10].includes(opts.rounds)?opts.rounds:5,
     timer:[0,30,60,90,120].includes(opts.timer)?opts.timer:60,
     unit:opts.unit==='km'?'km':'mi',
-    players:[],round:0,target:null,media:null,used:[],deadline:0,seq:Date.now(),history:[],
+    players:[],round:0,go:0,dur:0,target:null,media:null,used:[],deadline:0,seq:Date.now(),history:[],
   };
 }
 function geoJoin(G,cid,rawName,now=Date.now()){
@@ -247,14 +256,13 @@ function geoJoin(G,cid,rawName,now=Date.now()){
   const clean=String(rawName||'').trim().slice(0,14);
   const idx=G.players.findIndex(p=>p.cid===cid);
   if(idx>=0){
-    if(clean&&G.phase==='lobby')G.players[idx].name=clean;
+    if(clean&&G.phase==='lobby')G.players[idx].name=geoUniqueName(G,clean,idx+1,idx);
     G.players[idx].seen=now;
     return {ok:true,idx};
   }
-  if(G.phase!=='lobby'||G.players.length>=GEO_MAX_PLAYERS)return {ok:false};
-  const base=(clean||'Player').slice(0,11);
-  let nm=clean||'Player '+(G.players.length+1),k=2;
-  while(G.players.some(p=>p.name.toLowerCase()===nm.toLowerCase()))nm=base+' '+(k++);
+  // Late arrivals may join a group game at any point; they start on 0.
+  if((G.solo&&G.phase!=='lobby')||G.players.length>=GEO_MAX_PLAYERS)return {ok:false};
+  const nm=geoUniqueName(G,clean,G.players.length+1);
   const usedColors=new Set(G.players.map(p=>p.color));
   const color=GEO_COLORS.find(c=>!usedColors.has(c))||GEO_COLORS[G.players.length%GEO_COLORS.length];
   G.players.push({cid,name:nm,color,score:0,totalKm:0,guess:null,last:null,seen:now});
@@ -273,17 +281,25 @@ function geoPickSpot(G,randFn){
   return pick;
 }
 function geoStartRound(G,target,media,now=Date.now()){
-  G.round++;G.phase='guess';G.target=target;G.media=media;
+  // go changes on every new place, so a swapped place in the same round drops old pins. dur is this round's own clock.
+  G.round++;G.go=(G.go||0)+1;G.dur=G.timer;G.phase='guess';G.target=target;G.media=media;G.start=media;
   G.deadline=G.timer>0?now+G.timer*1000:0;
-  for(const p of G.players){p.guess=null;p.last=null}
+  for(const p of G.players){p.guess=null;p.last=null;p.n=0}
   G.ts=now;
 }
 function geoApplyGuess(G,cid,round,lat,lng,lock=true){
-  if(G.phase!=='guess'||round!==G.round||!geoValidCoord(lat,lng))return {ok:false};
+  if(G.phase!=='guess'||!G.target||round!==G.round||!geoValidCoord(lat,lng))return {ok:false};
   const p=G.players.find(x=>x.cid===cid);if(!p)return {ok:false};
   p.guess={lat:+lat.toFixed(6),lng:+lng.toFixed(6),locked:!!lock};
-  const allIn=G.players.length>0&&G.players.every(x=>x.guess?.locked);
-  return {ok:true,allIn};
+  return {ok:true,allIn:geoAllIn(G)};
+}
+function geoAllIn(G){return G.players.length>0&&G.players.every(x=>x.guess?.locked)}
+// Pin messages can arrive out of order. Only accept ones for this place that are newer than the last accepted one.
+function geoFreshMsg(G,p,m){
+  if(m.go!==undefined&&m.go!==G.go)return false;
+  if(typeof m.n!=='number')return true;
+  if(!Number.isFinite(m.n)||m.n<=(p.n||0))return false;
+  p.n=m.n;return true;
 }
 function geoUnlockGuess(G,cid,round){
   if(G.phase!=='guess'||round!==G.round)return false;
@@ -313,6 +329,14 @@ function geoNext(G){
 function geoRank(G){
   return [...G.players].sort((a,b)=>b.score-a.score||a.totalKm-b.totalKm||a.name.localeCompare(b.name));
 }
+// Equal scores share a place, on the host screen and on phones.
+function geoPlace(players,p){return 1+players.filter(x=>x.score>p.score).length}
+function geoRecap(G){
+  return G.history.map(h=>{
+    const best=h.results.filter(x=>x.km!=null).sort((a,b)=>a.km-b.km)[0]||null;
+    return {round:h.round,name:h.name,best};
+  });
+}
 function geoTimeout(G,now=Date.now()){
   if(G.phase!=='guess'||!G.deadline||now<G.deadline)return false;
   return geoReveal(G);
@@ -322,19 +346,38 @@ function geoPublicView(G,now=Date.now()){
   return {
     seq:G.seq=Math.max((G.seq||0)+1,now),
     phase:G.phase,
-    loading:!!G.loading,
+    loading:!!G.loading||(G.phase==='guess'&&!G.target),
+    solo:!!G.solo,go:G.go||0,
     pack:G.pack,
     round:G.round,
     rounds:G.rounds,
     unit:G.unit,
     leftMs:G.phase==='guess'&&G.deadline?Math.max(0,G.deadline-now):0,
-    durMs:G.timer*1000,
+    durMs:(G.dur??G.timer)*1000,
     target:revealed&&G.target?{lat:G.target.lat,lng:G.target.lng,name:G.target.n}:null,
     credit:revealed&&G.media?{by:G.media.by,src:G.media.src,href:G.media.href,lic:G.media.lic,licUrl:G.media.licUrl}:null,
     players:G.players.map(p=>({
       cid:p.cid,name:p.name,color:p.color,score:p.score,totalKm:Math.round(p.totalKm*10)/10,
       locked:!!p.guess?.locked,hasPin:!!p.guess,
       last:revealed?p.last:null,
+    })),
+  };
+}
+// Phones only draw what passes through here, so a bad message cannot break or inject into the page.
+function geoCleanState(m){
+  if(!m||!['lobby','guess','reveal','over'].includes(m.phase)||!Array.isArray(m.players))return null;
+  const num=(x,d=0)=>typeof x==='number'&&Number.isFinite(x)?x:d,str=x=>String(x??'').slice(0,120);
+  const spot=t=>t&&geoValidCoord(t.lat,t.lng)?{lat:t.lat,lng:t.lng}:null;
+  return {
+    seq:num(m.seq),phase:m.phase,loading:!!m.loading,solo:!!m.solo,go:num(m.go),
+    pack:GEO_SCALES[m.pack]?m.pack:'world',round:num(m.round),rounds:num(m.rounds),unit:m.unit==='km'?'km':'mi',
+    leftMs:num(m.leftMs),durMs:num(m.durMs),
+    target:spot(m.target)?{...spot(m.target),name:str(m.target.name)}:null,
+    credit:m.credit&&typeof m.credit==='object'?m.credit:null,
+    players:m.players.slice(0,GEO_MAX_PLAYERS).filter(p=>p&&typeof p==='object').map(p=>({
+      cid:str(p.cid),name:str(p.name).slice(0,14),color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:GEO_COLORS[0],
+      score:num(p.score),totalKm:num(p.totalKm),locked:!!p.locked,hasPin:!!p.hasPin,
+      last:p.last&&typeof p.last==='object'?{km:num(p.last.km,null),pts:num(p.last.pts),...(spot(p.last)||{lat:null,lng:null})}:null,
     })),
   };
 }
@@ -400,14 +443,19 @@ const wakeReq=()=>{if(!document.hidden)navigator.wakeLock?.request('screen').cat
 // ---- Free imagery fetchers (Panoramax 360 + Wikimedia Commons geotagged fallback)
 async function fetchPanoramax(spot){
   const d=spot.d||0.04;
-  const bbox=`${(spot.lng-d).toFixed(4)},${(spot.lat-d).toFixed(4)},${(spot.lng+d).toFixed(4)},${(spot.lat+d).toFixed(4)}`;
-  const u=`https://api.panoramax.xyz/api/search?limit=12&bbox=${bbox}&filter=field_of_view=360`;
-  const r=await fetch(u,{signal:AbortSignal.timeout(9000)});
-  if(!r.ok)throw Error('pmx');
-  const feats=((await r.json()).features||[]).filter(f=>{
-    const fov=f?.properties?.['pers:interior_orientation']?.field_of_view||0;
-    return fov>=350&&safeUrl(f?.assets?.sd?.href,'',true)&&Array.isArray(f?.geometry?.coordinates);
-  });
+  const search=async(lat,lng,h)=>{
+    const bbox=`${(lng-h).toFixed(4)},${(lat-h).toFixed(4)},${(lng+h).toFixed(4)},${(lat+h).toFixed(4)}`;
+    const r=await fetch(`https://api.panoramax.xyz/api/search?limit=12&bbox=${bbox}&filter=field_of_view=360`,{signal:AbortSignal.timeout(9000)});
+    if(!r.ok)throw Error('pmx');
+    return ((await r.json()).features||[]).filter(f=>{
+      const fov=f?.properties?.['pers:interior_orientation']?.field_of_view||0;
+      return fov>=350&&safeUrl(f?.assets?.sd?.href,'',true)&&Array.isArray(f?.geometry?.coordinates);
+    });
+  };
+  // Try one random corner of the city first so the same city does not keep showing the same street.
+  const off=()=>(randInt(1001)/1000-0.5)*1.5*d;
+  let feats=await search(spot.lat+off(),spot.lng+off(),d/4);
+  if(!feats.length)feats=await search(spot.lat,spot.lng,d);
   if(!feats.length)throw Error('none');
   const f=feats[randInt(feats.length)];
   return panoObj(f,spot);
@@ -422,10 +470,10 @@ function panoObj(f,spot){
   const nextRaw=links.find(l=>l.rel==='next'&&l.href)?.href||'';
   const prev=/^https:\/\/api\.panoramax\.xyz\//.test(prevRaw)?prevRaw:'';
   const next=/^https:\/\/api\.panoramax\.xyz\//.test(nextRaw)?nextRaw:'';
-  const yaw=typeof f.properties?.['view:azimuth']==='number'?f.properties['view:azimuth']:0;
+  const az=typeof f.properties?.['view:azimuth']==='number'?f.properties['view:azimuth']:null;
   return {
     target:{n:spot.n,lat,lng},
-    media:{kind:'pano',url:safeUrl(f.assets.sd.href,'',true),yaw,prev,next,by,src:'Panoramax',href:via,lic:f.properties?.license||'open license',licUrl:safeUrl(lic?.href,'https://panoramax.xyz/')},
+    media:{kind:'pano',url:safeUrl(f.assets.sd.href,'',true),az,prev,next,by,src:'Panoramax',href:via,lic:f.properties?.license||'open license',licUrl:safeUrl(lic?.href,'https://panoramax.xyz/')},
   };
 }
 async function fetchCommons(spot){
@@ -456,6 +504,15 @@ async function loadSpot(spot){
   try{return await fetchCommons(spot)}catch{}
   if(!spot.p){try{return await fetchPanoramax(spot)}catch{}}
   throw Error('No image found for '+spot.n);
+}
+// Wait for the picture itself, so the clock starts when people can see it and a broken picture is skipped.
+function preload(media,ms=12000){
+  return new Promise((ok,no)=>{
+    const im=new Image();if(media.kind==='pano')im.crossOrigin='anonymous';
+    const t=setTimeout(ok,ms);
+    im.onload=()=>{clearTimeout(t);ok()};im.onerror=()=>{clearTimeout(t);no(Error('image'))};
+    im.src=media.url;
+  });
 }
 
 // ---- MapLibre & Pannellum helpers
@@ -489,8 +546,7 @@ function fitPoints(map,pts){
   const refLng=pts[0].lng;
   let minLat=90,maxLat=-90,minLng=Infinity,maxLng=-Infinity;
   for(const p of pts){const ul=unwrapLng(p.lng,refLng);minLat=Math.min(minLat,p.lat);maxLat=Math.max(maxLat,p.lat);minLng=Math.min(minLng,ul);maxLng=Math.max(maxLng,ul)}
-  if(maxLng-minLng>170){map.jumpTo({center:[refLng,pts[0].lat],zoom:1.1});return}
-  map.fitBounds([[minLng,minLat],[maxLng,maxLat]],{padding:64,maxZoom:13,duration:0});
+  map.fitBounds([[minLng,minLat],[maxLng,maxLat]],{padding:Math.min(64,Math.round(map.getContainer().clientWidth/8)),maxZoom:13,duration:0});
 }
 function addGuessLines(map,target,items){
   if(!map)return;
@@ -533,8 +589,10 @@ function host(){
   const old=load('geo-game',null);
   let G=old&&old.v===1&&isKey(old.ek)&&typeof old.room==='string'&&Array.isArray(old.players)&&Date.now()-(old.ts||0)<=GEO_TTL?old:geoFresh(rid(5),mkKey(),saved);
   G.loading=false;
-  let dead=false,last={},net=null,wasOn='',loading=false,loadErr=G.phase==='guess'&&!G.media?'Could not load a place right now. Try again.':'',viewer=null,map=null,soloPin=null,soloMarker=null;
+  let dead=false,last={},net=null,wasOn='',loading=false,loadErr=G.phase==='guess'&&!G.media?'Could not load a place right now. Try again.':'',viewer=null,map=null,soloPin=null,soloMarker=null,soloView=null,job=0,stepping=false;
   const SOLO_CID='solohost0001';
+  if(G.solo&&G.phase==='guess')soloPin=G.players[0]?.guess||null;
+  const roundNo=()=>G.round+(G.phase==='guess'&&!G.target?1:0);
   const isOn=p=>Date.now()-(last[p.cid]||0)<13000;
   const packLabel=p=>({world:'World',landmarks:'Famous landmarks',eu:'Europe',us:'United States'}[p]||'World');
   const destroyViews=()=>{
@@ -546,27 +604,40 @@ function host(){
   function saveOpts(){save('geo-opts',{pack:G.pack,rounds:G.rounds,timer:G.timer,unit:G.unit});saveGame()}
   function pub(){if(!dead)send(G.ek,'s',geoPublicView(G))}
   function openSettings(){
-    dlg.onclose=()=>{dlg.onclose=null;render()};
+    dlg.onclose=()=>{dlg.onclose=null;if(G.phase==='guess')refreshGuess();else render()};
     const inGame=G.phase!=='lobby';
     dlg.innerHTML=`<div class="row top"><h2>Settings</h2><button class="main" data-a="close">Done</button></div>
     <div class="set-sec"><h3>Place pack</h3><div class="row">${[['world','World'],['landmarks','Famous landmarks'],['eu','Europe'],['us','United States']].map(([k,l])=>`<button class="seg" data-a="pack" data-v="${k}" aria-pressed="${G.pack===k}" ${inGame?'disabled':''}>${l}</button>`).join('')}</div>${inGame?'<p class="note">Return to the lobby to change packs.</p>':''}</div>
-    <div class="set-sec"><h3>Rounds</h3><div class="row">${[3,5,10].map(n=>`<button class="seg" data-a="rounds" data-v="${n}" aria-pressed="${G.rounds===n}" ${inGame&&n<G.round?'disabled':''}>${n} rounds</button>`).join('')}</div></div>
+    <div class="set-sec"><h3>Rounds</h3><div class="row">${[3,5,10].map(n=>`<button class="seg" data-a="rounds" data-v="${n}" aria-pressed="${G.rounds===n}" ${inGame&&n<roundNo()?'disabled':''}>${n} rounds</button>`).join('')}</div></div>
     <div class="set-sec"><h3>Round timer</h3><div class="row">${[[30,'30 sec'],[60,'60 sec'],[90,'90 sec'],[120,'120 sec'],[0,'No limit']].map(([s,l])=>`<button class="seg" data-a="timer" data-v="${s}" aria-pressed="${G.timer===s}">${l}</button>`).join('')}</div>${G.phase==='guess'?'<p class="note">Applies to the next round.</p>':''}</div>
     <div class="set-sec"><h3>Distance</h3><div class="row">${[['mi','Miles'],['km','Kilometers']].map(([u,l])=>`<button class="seg" data-a="unit" data-v="${u}" aria-pressed="${G.unit===u}">${l}</button>`).join('')}</div></div>
+    ${inGame&&!G.solo?`<div class="set-sec"><h3>Players</h3><div class="seats" style="margin-top:0">${G.players.map(seat).join('')}</div><p class="note">Remove someone who left so the round does not wait for them.</p></div>`:''}
     ${inGame?'<div class="set-sec"><h3>Game</h3><div class="row"><button class="quiet" data-a="lobby">Back to lobby</button></div></div>':''}`;
     if(!dlg.open)dlg.showModal();
   }
-  async function startRound(){
-    destroyViews();loading=true;G.loading=true;loadErr='';soloPin=null;
+  const seat=p=>`<div class="seat ${isOn(p)?'':'off'}"><i class="dot" style="background:${p.color}"></i><span>${esc(p.name)}</span><button data-a="kick" data-cid="${esc(p.cid)}" aria-label="Remove ${esc(p.name)}">X</button></div>`;
+  function toLobby(){
+    job++;loading=false;G.loading=false;loadErr='';
+    if(dlg.open)dlg.close();
+    G.phase='lobby';G.solo=false;G.round=0;G.target=null;G.media=null;G.deadline=0;G.players=G.players.filter(p=>p.cid!==SOLO_CID);
+    saveGame();render();pub();
+  }
+  async function startRound(swap=false){
+    const my=++job;
+    if(swap&&G.target)G.round--;
+    destroyViews();loading=true;G.loading=true;loadErr='';soloPin=null;soloView=null;G.deadline=0;
+    for(const p of G.players)p.guess=null;
     if(G.solo&&!G.players.length)geoJoin(G,SOLO_CID,'You');
     G.phase='guess';G.media=null;G.target=null;saveGame();render();pub();
+    if(!geoPool(G.pack).some(s=>!G.used.includes(s.i)))G.used=[];
     const prevUsed=[...G.used],tried=new Set();
     let got=null,wonIdx=null;
     for(let i=0;i<5&&!got;i++){
       const spot=geoPickSpot(G,randInt);
       if(tried.has(spot.i))continue;
       tried.add(spot.i);
-      try{got=await loadSpot(spot);wonIdx=spot.i}catch{}
+      try{const g=await loadSpot(spot);await preload(g.media);got=g;wonIdx=spot.i}catch{}
+      if(my!==job||dead)return;
     }
     G.used=wonIdx!=null?(prevUsed.includes(wonIdx)?prevUsed:[...prevUsed,wonIdx]):prevUsed;
     loading=false;G.loading=false;
@@ -575,15 +646,22 @@ function host(){
     saveGame();render();pub();
   }
   async function stepPano(url){
-    if(!url||!/^https:\/\/api\.panoramax\.xyz\//.test(url)||G.phase!=='guess'||G.media?.kind!=='pano')return;
+    if(stepping||!url||!/^https:\/\/api\.panoramax\.xyz\//.test(url)||G.phase!=='guess'||G.media?.kind!=='pano')return;
+    const go=G.go;stepping=true;
     try{
       const r=await fetch(url,{signal:AbortSignal.timeout(8000)});if(!r.ok)return;
       const f=await r.json();if(!safeUrl(f?.assets?.sd?.href,'',true)||!Array.isArray(f?.geometry?.coordinates))return;
-      const next=panoObj(f,{n:G.target.n,lat:G.target.lat,lng:G.target.lng});
-      G.media=next.media;saveGame();mountViewer();
-    }catch{}
+      if(dead||G.phase!=='guess'||G.go!==go||!G.target)return;
+      showPano(panoObj(f,G.target).media);
+    }catch{}finally{stepping=false}
   }
-  function mountViewer(){
+  // Swap the picture but keep facing the same compass direction.
+  function showPano(media){
+    let look=null;
+    try{if(viewer)look={yaw:viewer.getYaw()+(G.media.az??0)-(media.az??0),pitch:viewer.getPitch(),hfov:viewer.getHfov()}}catch{}
+    G.media={...media};saveGame();mountViewer(look);
+  }
+  function mountViewer(look){
     const el=$('pano');if(!el||!G.media)return;
     try{viewer?.destroy?.()}catch{}viewer=null;
     if(G.media.kind==='pano'){
@@ -600,8 +678,10 @@ function host(){
           showZoomCtrl:true,
           showFullscreenCtrl:false,
           mouseZoom:true,
-          yaw:G.media.yaw||0,
-          hfov:105,
+          yaw:geoWrapLng(look?.yaw||0),
+          pitch:look?.pitch||0,
+          hfov:look?.hfov||105,
+          ...(G.media.az!=null?{northOffset:G.media.az,compass:true}:{}),
         });
         viewer.on('error',()=>{
           if(G.media){G.media.kind='photo';render()}
@@ -613,18 +693,23 @@ function host(){
     }
     const bar=$('step-bar');
     if(bar){
-      bar.innerHTML=(G.media.prev?'<button data-a="prev">Step back</button>':'')+(G.media.next?'<button data-a="next">Step forward</button>':'');
+      bar.innerHTML=(G.media.prev?'<button data-a="prev">Step back</button>':'')+(G.media.next?'<button data-a="next">Step forward</button>':'')+(G.start&&G.start.url!==G.media.url?'<button data-a="origin">Back to start</button>':'');
     }
   }
   function mountSoloMap(){
     const el=$('solo-map');if(!el)return;
-    const v=GEO_VIEWS[G.pack]||GEO_VIEWS.world;
+    const v=soloView||GEO_VIEWS[G.pack]||GEO_VIEWS.world;
     map=mkMap(el,v.center,v.zoom);
     if(!map)return;
-    map.on('click',e=>{
-      soloPin={lat:e.lngLat.lat,lng:e.lngLat.lng};
-      if(!soloMarker)soloMarker=new maplibregl.Marker({element:pinEl(geoInitials('You'),GEO_COLORS[0])}).setLngLat([soloPin.lng,soloPin.lat]).addTo(map);
+    const m=map;m.on('moveend',()=>{soloView={center:m.getCenter(),zoom:m.getZoom()}});
+    const mark=()=>{
+      if(!soloMarker)soloMarker=new maplibregl.Marker({element:pinEl(geoInitials('You'),GEO_COLORS[0])}).setLngLat([soloPin.lng,soloPin.lat]).addTo(m);
       else soloMarker.setLngLat([soloPin.lng,soloPin.lat]);
+    };
+    if(soloPin)mark();
+    m.on('click',e=>{
+      soloPin={lat:e.lngLat.lat,lng:geoWrapLng(e.lngLat.lng)};mark();
+      geoApplyGuess(G,SOLO_CID,G.round,soloPin.lat,soloPin.lng,false);saveGame();
       const b=$('lock-solo');if(b)b.disabled=false;
     });
   }
@@ -649,20 +734,39 @@ function host(){
     if(dead||typeof m.cid!=='string'||!/^[a-z0-9]{12}$/.test(m.cid))return;
     if(m.t==='join'){
       const res=geoJoin(G,m.cid,m.name);
-      if(res.ok){last[m.cid]=Date.now();saveGame();render()}
+      if(res.ok){last[m.cid]=Date.now();saveGame();if(G.phase==='guess')refreshGuess();else render()}
       pub();return;
     }
     const p=G.players.find(x=>x.cid===m.cid);if(!p)return;
     const was=isOn(p);last[m.cid]=Date.now();
-    if(m.t==='hi'){if(!was)render();return}
-    if(m.t==='guess'){
-      const res=geoApplyGuess(G,m.cid,m.round,m.lat,m.lng,true);
-      if(res.ok){if(res.allIn)geoReveal(G);saveGame();render();pub()}
+    if(m.t==='hi'){if(!was&&G.phase==='lobby')render();return}
+    if(m.t==='guess'||m.t==='pin'){
+      if(G.phase!=='guess'||!G.target||!geoValidCoord(m.lat,m.lng)||!geoFreshMsg(G,p,m))return;
+      const res=geoApplyGuess(G,m.cid,m.round,m.lat,m.lng,m.t==='guess');
+      if(res.ok)afterGuess();
       return;
     }
-    if(m.t==='unlock'){
-      if(geoUnlockGuess(G,m.cid,m.round)){saveGame();render();pub()}
-    }
+    if(m.t==='unlock'&&geoFreshMsg(G,p,m)&&geoUnlockGuess(G,m.cid,m.round))afterGuess();
+  }
+  function afterGuess(){
+    if(geoAllIn(G)&&geoReveal(G)){saveGame();render()}else{saveGame();refreshGuess()}
+    pub();
+  }
+  // Update the counters without rebuilding the street view, so nobody's lock-in moves the picture.
+  const waitText=()=>{
+    const out=G.players.filter(p=>!p.guess?.locked);
+    return `${G.players.length-out.length} of ${G.players.length} locked in`+(out.length&&out.length<=3&&G.players.length>1?`. Waiting for ${out.map(p=>p.name).join(', ')}`:'');
+  };
+  function refreshGuess(){
+    const a=$('lockn'),b=$('rno');
+    if(a)a.textContent=waitText();
+    if(b)b.textContent=`Round ${roundNo()} of ${G.rounds}`;
+  }
+  function noteBest(){
+    if(!G.solo||!G.players[0])return;
+    const all=load('geo-best',{}),k=G.pack+'-'+G.rounds,was=Number(all[k])||0,now=G.players[0].score;
+    G.best={score:Math.max(was,now),isNew:now>was};
+    if(now>was)save('geo-best',{...all,[k]:now});
   }
   function updateClock(){
     if(dead||G.phase!=='guess'||!G.deadline)return;
@@ -687,7 +791,7 @@ function host(){
           <p><a href="index.html">All games</a></p>
           <h1>Pinpoint</h1>
           <p style="font-size:20px">Look around, drop a pin on your phone, and get as close as you can. Up to 12 players.</p>
-          ${n?`<div class="seats">${G.players.map(p=>`<div class="seat ${isOn(p)?'':'off'}"><i class="dot" style="background:${p.color}"></i><span>${esc(p.name)}</span><button data-a="kick" data-cid="${esc(p.cid)}" aria-label="Remove ${esc(p.name)}">X</button></div>`).join('')}</div>`:`<p class="open-note">No phones joined yet. Play solo here, or scan the code to play with friends.</p>`}
+          ${n?`<div class="seats">${G.players.map(seat).join('')}</div>`:`<p class="open-note">No phones joined yet. Play solo here, or scan the code to play with friends.</p>`}
           <div class="row" style="margin-top:18px">
             <button class="main" data-a="start">${n?'Start game':'Play solo'}</button>
             <button class="quiet" data-a="settings">Settings</button>
@@ -698,11 +802,11 @@ function host(){
       return;
     }
     if(G.phase==='guess'){
-      const locked=G.players.filter(p=>p.guess?.locked).length;
-      const bar=G.deadline?`<div class="timer"><i style="animation-duration:${G.timer}s;animation-delay:-${Math.max(0,(Date.now()-(G.deadline-G.timer*1000))/1000)}s"></i></div><span id="clk" class="note">${Math.max(0,Math.ceil((G.deadline-Date.now())/1000))} sec</span>`:'';
+      const dur=G.dur??G.timer;
+      const bar=G.deadline?`<div class="timer"><i style="animation-duration:${dur}s;animation-delay:-${Math.max(0,(Date.now()-(G.deadline-dur*1000))/1000)}s"></i></div><span id="clk" class="note">${Math.max(0,Math.ceil((G.deadline-Date.now())/1000))} sec</span>`:'';
       const photoUrl=safeUrl(G.media?.url,'',true);
       const mediaHtml=loading?`<div class="load-msg"><p>Finding a place in ${esc(packLabel(G.pack))}...</p></div>`:loadErr?`<div class="load-msg"><div><p>${esc(loadErr)}</p><div class="row" style="justify-content:center;margin-top:12px"><button class="main" data-a="retry">Try another place</button></div></div></div>`:G.media?.kind==='photo'&&photoUrl?`<img id="photo" src="${esc(photoUrl)}" alt="Mystery location">`:`<div id="pano"></div><div class="step-bar" id="step-bar"></div>`;
-      const top=`<div class="row top"><div class="row"><h2>Round ${G.round} of ${G.rounds}</h2>${bar}</div><div class="row">${G.solo?'':`<span class="note">${locked} of ${G.players.length} locked in</span>`}${G.solo?'':`<button data-a="reveal" ${loading||loadErr?'disabled':''}>Reveal now</button>`}<button class="quiet" data-a="settings">Settings</button><a href="index.html">All games</a></div></div>`;
+      const top=`<div class="row top"><div class="row"><h2 id="rno">Round ${roundNo()} of ${G.rounds}</h2>${bar}</div><div class="row">${G.solo?'':`<span class="note" id="lockn">${esc(waitText())}</span>`}<button class="quiet" data-a="swap" ${loading||loadErr?'disabled':''}>Different place</button>${G.solo?'':`<button data-a="reveal" ${loading||loadErr?'disabled':''}>Reveal now</button>`}<button class="quiet" data-a="settings">Settings</button><a href="index.html">All games</a></div></div>`;
       if(G.solo&&!loading&&!loadErr&&G.media){
         app.innerHTML=`<div class="stage">${top}<div class="solo-grid"><div class="viewer-wrap">${mediaHtml}</div><div class="map-col"><div class="mapbox"><div id="solo-map"></div></div><button id="lock-solo" class="main" data-a="lockSolo" ${soloPin?'':'disabled'}>Lock in guess</button></div></div></div>`;
         mountViewer();mountSoloMap();
@@ -724,7 +828,7 @@ function host(){
           <div class="mapbox"><div id="rev-map"></div></div>
           <div class="board">
             <h3>Standings</h3>
-            <div class="lboard">${ranked.map((p,i)=>`<div class="lb"><span>${i+1}</span><i class="dot" style="background:${p.color}"></i><div><span class="nm">${esc(p.name)}</span><span class="dist">${geoFmtDist(p.last?.km,G.unit)} away</span></div><div class="pts">${p.score.toLocaleString('en-US')}<small>+${(p.last?.pts||0).toLocaleString('en-US')}</small></div></div>`).join('')}</div>
+            <div class="lboard">${ranked.map(p=>`<div class="lb"><span>${geoPlace(ranked,p)}</span><i class="dot" style="background:${p.color}"></i><div><span class="nm">${esc(p.name)}</span><span class="dist">${geoAway(p.last?.km,G.unit)}</span></div><div class="pts">${p.score.toLocaleString('en-US')}<small>+${(p.last?.pts||0).toLocaleString('en-US')}</small></div></div>`).join('')}</div>
           </div>
         </div>
       </div>`;
@@ -736,9 +840,11 @@ function host(){
     const topPts=ranked[0]?.score||0;
     const winners=ranked.filter(p=>p.score===topPts);
     app.innerHTML=`<div class="podium">
-      <h1>${winners.length>1?'It is a tie!':esc(ranked[0]?.name||'Winner')+' wins!'}</h1>
-      <p class="note">${G.rounds} rounds in ${esc(packLabel(G.pack))}. Max possible: ${(G.rounds*5000).toLocaleString('en-US')}.</p>
-      <div class="lboard">${ranked.map((p,i)=>`<div class="lb"><span>${i+1}</span><i class="dot" style="background:${p.color}"></i><div><span class="nm">${esc(p.name)}</span><span class="dist">Total distance ${geoFmtDist(p.totalKm,G.unit)}</span></div><div class="pts">${p.score.toLocaleString('en-US')}</div></div>`).join('')}</div>
+      <h1>${G.solo?topPts.toLocaleString('en-US')+' points':winners.length>1?'It is a tie!':esc(ranked[0]?.name||'Winner')+' wins!'}</h1>
+      <p class="note">${G.rounds} rounds in ${esc(packLabel(G.pack))}. Max possible: ${(G.rounds*5000).toLocaleString('en-US')}.${G.solo&&G.best?(G.best.isNew?' New personal best!':` Your best is ${Number(G.best.score).toLocaleString('en-US')}.`):''}</p>
+      <div class="lboard" ${G.solo?'hidden':''}>${ranked.map(p=>`<div class="lb"><span>${geoPlace(ranked,p)}</span><i class="dot" style="background:${p.color}"></i><div><span class="nm">${esc(p.name)}</span><span class="dist">Total distance ${geoFmtDist(p.totalKm,G.unit)}</span></div><div class="pts">${p.score.toLocaleString('en-US')}</div></div>`).join('')}</div>
+      <h3>Where you were</h3>
+      <div class="lboard">${geoRecap(G).map(h=>`<div class="lb recap"><span>${h.round}</span><span class="nm">${esc(h.name)}</span><span class="dist">${h.best?(G.solo?'':esc(h.best.name)+', ')+geoAway(h.best.km,G.unit):'No guesses'}</span></div>`).join('')}</div>
       <div class="row"><button class="main" data-a="again">Play again</button><a href="index.html">All games</a></div>
     </div>`;
   }
@@ -748,21 +854,29 @@ function host(){
     const a=b.dataset.a,v=b.dataset.v;
     if(a==='settings')openSettings();
     else if(a==='close')dlg.close();
-    else if(a==='pack'&&G.phase==='lobby'){G.pack=v;G.used=[];saveOpts();openSettings();pub()}
-    else if(a==='rounds'&&(G.phase==='lobby'||+v>=G.round)){G.rounds=+v;saveOpts();openSettings();pub()}
+    else if(a==='pack'&&G.phase==='lobby'){G.pack=v;saveOpts();openSettings();pub()}
+    else if(a==='rounds'&&(G.phase==='lobby'||+v>=roundNo())){G.rounds=+v;saveOpts();openSettings();pub()}
     else if(a==='timer'){G.timer=+v;saveOpts();openSettings();pub()}
     else if(a==='unit'){G.unit=v;saveOpts();openSettings();pub()}
     else if(a==='url'){const x=$('u')?.value.trim();if(/^https?:\/\//.test(x)){save('jgn-url',x);render()}}
-    else if(a==='kick'){if(G.phase==='lobby'){const i=G.players.findIndex(p=>p.cid===b.dataset.cid);if(i>=0){G.players.splice(i,1);saveGame();render();pub()}}}
-    else if(a==='start'){G.solo=G.players.length===0;G.round=0;G.history=[];G.used=[];startRound()}
+    else if(a==='kick'&&!G.solo){
+      const i=G.players.findIndex(p=>p.cid===b.dataset.cid);if(i<0)return;
+      G.players.splice(i,1);
+      if(G.phase!=='lobby'&&!G.players.length)return toLobby();
+      if(G.phase==='guess')afterGuess();else{saveGame();render();pub()}
+      if(dlg.open)openSettings();
+    }
+    else if(a==='start'){G.solo=G.players.length===0;G.round=0;G.history=[];G.best=null;startRound()}
     else if(a==='retry')startRound();
+    else if(a==='swap'){if(G.phase==='guess'&&!loading)startRound(true)}
+    else if(a==='origin'){if(G.phase==='guess'&&G.start)showPano(G.start)}
     else if(a==='prev')stepPano(G.media?.prev);
     else if(a==='next')stepPano(G.media?.next);
     else if(a==='lockSolo'&&soloPin){geoApplyGuess(G,SOLO_CID,G.round,soloPin.lat,soloPin.lng,true);geoReveal(G);saveGame();render();pub()}
     else if(a==='reveal'){geoReveal(G);saveGame();render();pub()}
-    else if(a==='nextRound'){const r=geoNext(G);if(r==='next')startRound();else{saveGame();render();pub()}}
-    else if(a==='again'){const old=G;G=geoFresh(old.room,old.ek,{pack:old.pack,rounds:old.rounds,timer:old.timer,unit:old.unit});G.players=old.players.filter(p=>p.cid!==SOLO_CID).map((p,i)=>({...p,color:GEO_COLORS[i%GEO_COLORS.length],score:0,totalKm:0,guess:null,last:null}));saveGame();render();pub()}
-    else if(a==='lobby'){if(dlg.open)dlg.close();G.phase='lobby';G.round=0;G.target=null;G.media=null;G.deadline=0;G.players=G.players.filter(p=>p.cid!==SOLO_CID);saveGame();render();pub()}
+    else if(a==='nextRound'){const r=geoNext(G);if(r==='next')startRound();else{if(r)noteBest();saveGame();render();pub()}}
+    else if(a==='again'){const old=G;G=geoFresh(old.room,old.ek,{pack:old.pack,rounds:old.rounds,timer:old.timer,unit:old.unit});G.used=old.used||[];G.go=old.go||0;G.seq=Math.max(G.seq,old.seq||0);G.players=old.players.filter(p=>p.cid!==SOLO_CID).map((p,i)=>({...p,color:GEO_COLORS[i%GEO_COLORS.length],score:0,totalKm:0,guess:null,last:null}));saveGame();render();pub()}
+    else if(a==='lobby')toLobby();
   });
   save('geo-tab',tab);
   addEventListener('storage',e=>{
@@ -784,20 +898,24 @@ function phone(room,ek){
   if(!room||!isKey(ek))return qrOnly();
   if(!hasCrypto())return app.innerHTML='<div class="phone" style="justify-content:center"><h1>Secure link needed</h1><p>Open this page over <code>https://</code> to join the game.</p></div>';
   const cid=load('geo-cid',null)||rid(12);save('geo-cid',cid);
-  let S=null,at=0,sig='',busy='',pin=null,pinRound=0,map=null,marker=null,lastMode='',joinTimer=0,joinSeq=0;
+  let S=null,at=0,sig='',busy='',pin=null,pinRound=0,map=null,marker=null,lastMode='',joinTimer=0,joinSeq=0,view=null,lastN=0,want=null;
   const tx=(t,x={})=>send(ek,'t',{t,cid,...x});
+  const txPin=(t,x={})=>{lastN=Math.max(Date.now(),lastN+1);return tx(t,{round:S.round,go:S.go,n:lastN,...x})};
+  // Show the tap straight away and ignore older updates that crossed it on the way.
+  const setLocked=v=>{want={go:S.go,v,until:Date.now()+1500};if(me())me().locked=v};
   const me=()=>S?.players?.find(p=>p.cid===cid)||null;
-  const rankOf=()=>[...(S?.players||[])].sort((a,b)=>b.score-a.score||a.totalKm-b.totalKm||a.name.localeCompare(b.name)).findIndex(x=>x.cid===cid)+1;
+  const rankOf=()=>geoPlace(S.players,me());
   const destroyMap=()=>{try{map?.remove?.()}catch{}map=null;marker=null};
   function mountGuessMap(){
     const el=$('pmap');if(!el||!S)return;
-    const v=GEO_VIEWS[S.pack]||GEO_VIEWS.world;
+    const v=view||GEO_VIEWS[S.pack]||GEO_VIEWS.world;
     map=mkMap(el,v.center,v.zoom);
     if(!map)return;
+    const m=map;m.on('moveend',()=>{view={center:m.getCenter(),zoom:m.getZoom()}});
     if(pin){marker=new maplibregl.Marker({element:pinEl(geoInitials(me()?.name||'Y'),me()?.color||GEO_COLORS[0])}).setLngLat([pin.lng,pin.lat]).addTo(map)}
     map.on('click',e=>{
       if(me()?.locked)return;
-      pin={lat:e.lngLat.lat,lng:e.lngLat.lng};pinRound=S.round;
+      pin={lat:e.lngLat.lat,lng:geoWrapLng(e.lngLat.lng)};pinRound=S.go;txPin('pin',pin);
       if(!marker)marker=new maplibregl.Marker({element:pinEl(geoInitials(me()?.name||'Y'),me()?.color||GEO_COLORS[0])}).setLngLat([pin.lng,pin.lat]).addTo(map);
       else marker.setLngLat([pin.lng,pin.lat]);
       const b=$('lock-btn');if(b)b.disabled=false;
@@ -819,15 +937,18 @@ function phone(room,ek){
   function render(){
     const lost=!S||Date.now()-at>11000;
     const p=me();
-    if(S&&S.phase==='guess'&&!S.loading&&pinRound!==S.round){pin=null;pinRound=S.round}
+    if(S&&S.phase==='guess'&&!S.loading&&pinRound!==S.go){pin=null;view=null;pinRound=S.go}
     const mode=lost&&!S?'find':!p?'join':S.phase==='guess'?(S.loading?'loading':p.locked?'locked':'guess'):S.phase;
-    const k=JSON.stringify([mode,lost,S?.round,S?.rounds,S?.loading,p?.score,p?.locked,p?.last,S?.target?.name,busy]);
+    const k=JSON.stringify([mode,lost,S?.solo,S?.players?.length>=GEO_MAX_PLAYERS,S?.go,S?.round,S?.rounds,S?.loading,p?.score,p?.locked,p?.last,S?.target?.name,busy]);
     if(k===sig&&mode===lastMode)return;
     sig=k;lastMode=mode;
     if(mode==='find'){destroyMap();app.innerHTML=`<div class="phone" style="justify-content:center"><h1>Finding the game...</h1><p>Keep the main screen open.</p></div>`;return}
     if(mode==='join'){
       destroyMap();
-      app.innerHTML=`<form id="fj" class="phone" style="justify-content:center"><h1>Pinpoint</h1><p>Enter a nickname to join the room.</p><input id="nm" aria-label="Nickname" maxlength="14" autocomplete="off" placeholder="Nickname"><p class="note">Use a nickname.</p><button class="main">Join game</button><p>${esc(busy)}</p></form>`;
+      const stop=S.solo&&S.phase!=='lobby'?'The host is playing solo right now. You can join when they are back in the lobby.':S.players.length>=GEO_MAX_PLAYERS?'This game is full.':'';
+      const old=$('nm'),typed=old?.value||'',had=old&&document.activeElement===old;
+      app.innerHTML=stop?`<div class="phone" style="justify-content:center"><h1>Pinpoint</h1><p>${stop}</p></div>`:`<form id="fj" class="phone" style="justify-content:center"><h1>Pinpoint</h1><p>${S.phase==='lobby'?'Enter a nickname to join the room.':'The game has started, but you can still jump in.'}</p><input id="nm" aria-label="Nickname" maxlength="14" autocomplete="off" placeholder="Nickname" value="${esc(typed)}"><p class="note">Use a nickname.</p><button class="main">Join game</button><p>${esc(busy)}</p></form>`;
+      if(had)$('nm')?.focus();
       return;
     }
     const head=`<div class="me"><span><i class="dot" style="background:${p.color}"></i>${esc(p.name)}</span><span class="num">${p.score.toLocaleString('en-US')}</span></div>${lost?'<p class="warn">Lost the main screen. Reconnecting...</p>':''}`;
@@ -836,20 +957,21 @@ function phone(room,ek){
     if(mode==='guess'||mode==='locked'){
       destroyMap();
       const bar=S.leftMs>0&&S.durMs>0?`<div class="timer" style="width:100%"><i style="animation-duration:${S.durMs}ms;animation-delay:-${Math.max(0,S.durMs-S.leftMs)}ms"></i></div>`:'';
-      app.innerHTML=`<div class="phone">${head}<div class="row top"><span class="note">Round ${S.round} of ${S.rounds}</span></div>${bar}${mode==='locked'?`<div style="flex:1;display:grid;place-content:center;text-align:center;gap:12px"><h2>Guess locked in</h2><p class="note">Look at the main screen for the reveal.</p><button class="quiet" data-unlock>Move my pin</button></div>`:`<div class="phone-map"><p class="note">Tap the map to drop your pin.</p><div class="mapbox"><div id="pmap"></div></div><button id="lock-btn" class="main" data-lock ${pin?'':'disabled'}>Lock in guess</button>${busy?`<p class="note">${esc(busy)}</p>`:''}</div>`}</div>`;
+      app.innerHTML=`<div class="phone">${head}<div class="row top"><span class="note">Round ${S.round} of ${S.rounds}</span><span class="note" id="pclk"></span></div>${bar}${mode==='locked'?`<div style="flex:1;display:grid;place-content:center;text-align:center;gap:12px"><h2>Guess locked in</h2><p class="note">Look at the main screen for the reveal.</p><button class="quiet" data-unlock>Move my pin</button></div>`:`<div class="phone-map"><p class="note">Tap the map to drop your pin.${S.durMs?' It still counts if time runs out.':''}</p><div class="mapbox"><div id="pmap"></div></div><button id="lock-btn" class="main" data-lock ${pin?'':'disabled'}>Lock in guess</button>${busy?`<p class="note">${esc(busy)}</p>`:''}</div>`}</div>`;
+      tick();
       if(mode==='guess')mountGuessMap();
       return;
     }
     if(mode==='reveal'){
       destroyMap();
       const rank=rankOf();
-      app.innerHTML=`<div class="phone">${head}<div><h2>${esc(S.target?.name||'Location')}</h2><p class="note">${geoFmtDist(p.last?.km,S.unit)} away, +${(p.last?.pts||0).toLocaleString('en-US')} pts, place ${rank} of ${S.players.length}</p></div><div class="mapbox" style="min-height:260px"><div id="prmap"></div></div>${renderCredit(S.credit)}</div>`;
+      app.innerHTML=`<div class="phone">${head}<div><h2>${esc(S.target?.name||'Location')}</h2><p class="note">${geoAway(p.last?.km,S.unit)}, +${(p.last?.pts||0).toLocaleString('en-US')} pts, place ${rank} of ${S.players.length}</p></div><div class="mapbox" style="min-height:260px"><div id="prmap"></div></div>${renderCredit(S.credit)}</div>`;
       mountReveal();
       return;
     }
     destroyMap();
     const rank=rankOf();
-    app.innerHTML=`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:10px"><h1>${rank===1?'You won!':'Place '+rank+' of '+S.players.length}</h1><p class="note">Final score: ${p.score.toLocaleString('en-US')}</p></div></div>`;
+    app.innerHTML=`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:10px"><h1>${rank===1?(S.players.filter(x=>x.score===p.score).length>1?'You tied for first!':'You won!'):'Place '+rank+' of '+S.players.length}</h1><p class="note">Final score: ${p.score.toLocaleString('en-US')}</p></div></div>`;
   }
   app.addEventListener('submit',e=>{
     e.preventDefault();
@@ -860,13 +982,27 @@ function phone(room,ek){
   app.addEventListener('click',e=>{
     if(e.target.closest('[data-lock]')&&pin&&S){
       if(!online()){busy='Reconnecting. Try again in a moment.';sig='';render();return}
-      busy='';tx('guess',{round:S.round,lat:pin.lat,lng:pin.lng});if(me())me().locked=true;sig='';render();
+      busy='';txPin('guess',pin);setLocked(true);sig='';render();
     }
-    if(e.target.closest('[data-unlock]')&&S){tx('unlock',{round:S.round});if(me())me().locked=false;sig='';render()}
+    if(e.target.closest('[data-unlock]')&&S){txPin('unlock');setLocked(false);sig='';render()}
   });
   document.addEventListener('visibilitychange',wakeReq);wakeReq();
-  connect(()=>[{key:ek,ch:'s'}],m=>{if(S&&m.seq<=S.seq)return;S=m;at=Date.now();if(me()){clearTimeout(joinTimer);busy=''}render()},()=>{if(me())tx('hi');render()});
-  setInterval(()=>{if(me())tx('hi');render()},3500);
+  connect(()=>[{key:ek,ch:'s'}],m=>{
+    const c=geoCleanState(m);if(!c||(S&&c.seq<=S.seq))return;S=c;at=Date.now();
+    if(want&&(want.go!==S.go||at>want.until))want=null;
+    if(want&&S.phase==='guess'&&me())me().locked=want.v;
+    if(me()){clearTimeout(joinTimer);busy=''}render()},()=>{if(me())tx('hi');render()});
+  function tick(){
+    const el=$('pclk');if(!el||!S)return;
+    el.textContent=S.durMs&&S.phase==='guess'?Math.max(0,Math.ceil((S.leftMs-(Date.now()-at))/1000))+' sec':'';
+  }
+  setInterval(tick,250);
+  setInterval(()=>{
+    if(me())tx('hi');
+    // A dropped pin that never reached the host gets sent again.
+    if(S?.phase==='guess'&&!S.loading&&pin&&pinRound===S.go&&me()&&!me().hasPin)txPin(me().locked?'guess':'pin',pin);
+    render();
+  },3500);
   render();
 }
 </script>

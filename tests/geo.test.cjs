@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const html = fs.readFileSync('geo.html', 'utf8');
 const src =
   html.slice(html.indexOf('// ---- Pinpoint rules.'), html.indexOf('// ---- Pinpoint network:')) +
-  '\nglobalThis.geo={GEO_MAX_PLAYERS,GEO_COLORS,GEO_SPOTS,geoValidCoord,geoDistKm,geoScore,geoFmtDist,geoInitials,geoFresh,geoJoin,geoPool,geoPickSpot,geoStartRound,geoApplyGuess,geoUnlockGuess,geoReveal,geoNext,geoRank,geoTimeout,geoPublicView};';
+  '\nglobalThis.geo={GEO_MAX_PLAYERS,GEO_COLORS,GEO_SPOTS,geoValidCoord,geoDistKm,geoScore,geoFmtDist,geoInitials,geoFresh,geoJoin,geoPool,geoPickSpot,geoStartRound,geoApplyGuess,geoUnlockGuess,geoReveal,geoNext,geoRank,geoTimeout,geoPublicView,geoAway,geoWrapLng,geoAllIn,geoFreshMsg,geoPlace,geoRecap,geoCleanState};';
 const ctx = { console, Date, Math };
 vm.createContext(ctx);
 vm.runInContext(src, ctx);
@@ -209,3 +209,101 @@ test('loadSpot filters unsafe/spoiler imagery and falls back between Panoramax a
   assert.equal(img.pinInk('#8338ec'), '#fff');
 });
 
+const A = 'a'.repeat(12), B = 'b'.repeat(12), C = 'c'.repeat(12);
+const ROME = { n: 'Rome, Italy', lat: 41.9, lng: 12.5 };
+
+test('an unlocked pin counts when time runs out, and a pin before the place loads does not', () => {
+  const G = g.geoFresh('abcde', 'A'.repeat(43), { timer: 30 });
+  g.geoJoin(G, A, 'Sam');
+  g.geoJoin(G, B, 'Kai');
+  G.phase = 'guess';
+  assert.equal(g.geoApplyGuess(G, A, 0, 41.9, 12.5).ok, false, 'no target yet');
+  g.geoStartRound(G, ROME, { kind: 'photo' }, 1000);
+  assert.deepEqual({ ...g.geoApplyGuess(G, A, 1, 41.9, 12.5, false) }, { ok: true, allIn: false });
+  assert.equal(g.geoTimeout(G, 31000), true);
+  assert.equal(G.players[0].score, 5000);
+  assert.equal(G.players[1].score, 0);
+  assert.equal(g.geoAway(G.players[1].last.km, 'mi'), 'No guess');
+  assert.equal(g.geoAway(5, 'km'), '5.0 km away');
+});
+
+test('late, reordered and swapped-place pin messages are ignored', () => {
+  const G = g.geoFresh('abcde', 'A'.repeat(43));
+  g.geoJoin(G, A, 'Sam');
+  g.geoStartRound(G, ROME, { kind: 'photo' }, 1000);
+  const p = G.players[0], go = G.go;
+  assert.equal(g.geoFreshMsg(G, p, { go, n: 10 }), true);
+  assert.equal(g.geoFreshMsg(G, p, { go, n: 9 }), false, 'older draft after a lock');
+  assert.equal(g.geoFreshMsg(G, p, { go, n: 10 }), false);
+  assert.equal(g.geoFreshMsg(G, p, { go, n: Infinity }), false);
+  G.round--; // host swaps the place inside the same round
+  g.geoStartRound(G, ROME, { kind: 'photo' }, 2000);
+  assert.equal(G.round, 1);
+  assert.equal(g.geoFreshMsg(G, p, { go, n: 11 }), false, 'pin for the old place');
+  assert.equal(g.geoFreshMsg(G, p, { go: G.go, n: 1 }), true, 'counter restarts for each place');
+});
+
+test('late arrivals can join a group game but not a solo one, and renames stay unique', () => {
+  const G = g.geoFresh('abcde', 'A'.repeat(43));
+  g.geoJoin(G, A, 'Sam');
+  g.geoJoin(G, B, 'Kai');
+  g.geoJoin(G, B, 'sam');
+  assert.equal(G.players[1].name, 'sam 2');
+  g.geoJoin(G, A, 'Sam');
+  assert.equal(G.players[0].name, 'Sam', 'keeping your own name is not a clash');
+  g.geoStartRound(G, ROME, { kind: 'photo' }, 1000);
+  assert.equal(g.geoJoin(G, C, 'Late').ok, true);
+  assert.equal(g.geoAllIn(G), false);
+  G.solo = true;
+  assert.equal(g.geoJoin(G, 'd'.repeat(12), 'Nope').ok, false);
+});
+
+test('changing the timer mid-round leaves this round alone, and loading is public until a place is ready', () => {
+  const G = g.geoFresh('abcde', 'A'.repeat(43), { timer: 60 });
+  g.geoJoin(G, A, 'Sam');
+  G.phase = 'guess';
+  assert.equal(g.geoPublicView(G, 1000).loading, true);
+  g.geoStartRound(G, ROME, { kind: 'photo' }, 1000);
+  G.timer = 0;
+  const v = g.geoPublicView(G, 11000);
+  assert.equal(v.loading, false);
+  assert.equal(v.durMs, 60000);
+  assert.equal(v.leftMs, 50000);
+});
+
+test('equal scores share a place and the recap finds the closest guess', () => {
+  const ps = [{ score: 9 }, { score: 9 }, { score: 4 }];
+  assert.deepEqual(ps.map(p => g.geoPlace(ps, p)), [1, 1, 3]);
+  const G = g.geoFresh('abcde', 'A'.repeat(43));
+  g.geoJoin(G, A, 'Sam');
+  g.geoJoin(G, B, 'Kai');
+  g.geoStartRound(G, ROME, { kind: 'photo' }, 1000);
+  g.geoApplyGuess(G, B, 1, 41, 12);
+  g.geoReveal(G);
+  const [h] = g.geoRecap(G);
+  assert.equal(h.name, 'Rome, Italy');
+  assert.equal(h.best.name, 'Kai');
+});
+
+test('geoWrapLng brings repeated-world clicks back into range', () => {
+  assert.equal(g.geoWrapLng(200), -160);
+  assert.equal(g.geoWrapLng(-190), 170);
+  assert.equal(g.geoWrapLng(180), 180);
+  assert.equal(g.geoWrapLng(12.5), 12.5);
+  assert.equal(g.geoValidCoord(0, g.geoWrapLng(545)), true);
+});
+
+test('geoCleanState keeps real host updates intact and strips injected markup', () => {
+  const G = g.geoFresh('abcde', 'A'.repeat(43));
+  g.geoJoin(G, A, 'Sam');
+  g.geoStartRound(G, ROME, { kind: 'photo', by: 'x' }, 1000);
+  g.geoApplyGuess(G, A, 1, 41, 12);
+  g.geoReveal(G);
+  const real = JSON.parse(JSON.stringify(g.geoPublicView(G, 2000)));
+  assert.deepEqual(JSON.parse(JSON.stringify(g.geoCleanState(real))), real);
+  const x = '<img src=x onerror=1>';
+  const bad = g.geoCleanState({ ...real, round: x, rounds: x, players: [{ ...real.players[0], score: x, color: '"' + x, last: { km: x, pts: x } }] });
+  assert(!JSON.stringify(bad).includes('onerror'));
+  assert.equal(g.geoCleanState({ phase: x, players: [] }), null);
+  assert.equal(g.geoCleanState({ phase: 'lobby' }), null);
+});
