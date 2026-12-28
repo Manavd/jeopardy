@@ -130,19 +130,23 @@ body.kb{--bg:#4a1526;--deep:#2e0a16;--tile:#6e2238;--hi:#96384f;--soft:#f3d3c4;-
 .launch h1{font-size:clamp(36px,4.2vw,54px)}
 .byline{color:var(--buzz);font-weight:700;font-size:15px}
 .launch h2{font-size:clamp(24px,2.4vw,32px)}
-.games{flex:1;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(18px,2.6vw,32px);align-items:stretch}
-.games-side{display:grid;grid-template-rows:minmax(0,1.08fr) minmax(0,1fr);gap:16px}
+.games{flex:1;display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:clamp(18px,2.4vw,28px);align-items:stretch}
+.games-left{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px}
+.games-side{display:grid;grid-template-rows:minmax(0,1.06fr) minmax(0,1fr);gap:14px}
 .games a{color:inherit;text-decoration:none}
-.g-jeop{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px}
-.jboard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(42px,auto) repeat(5,minmax(42px,1fr));gap:6px;background:var(--deep);padding:8px;border-radius:0}
-.jcat{background:var(--bg);border-bottom:4px solid var(--gold);display:grid;place-items:center;text-align:center;font:clamp(10px,1.25vw,17px)/1.1 "Lilita One",sans-serif;padding:5px 4px;border-radius:0;overflow-wrap:break-word}
-.jcell{background:var(--gold);color:var(--deep);display:grid;place-items:center;font:clamp(15px,2.3vw,32px)/1 "Lilita One",sans-serif;box-shadow:inset 0 -4px 0 #0003;border-radius:0}
+.g-jeop{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px}
+.jboard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(38px,auto) repeat(5,minmax(36px,1fr));gap:5px;background:var(--deep);padding:7px;border-radius:0}
+.jcat{background:var(--bg);border-bottom:4px solid var(--gold);display:grid;place-items:center;text-align:center;font:clamp(10px,1.2vw,16px)/1.1 "Lilita One",sans-serif;padding:4px 3px;border-radius:0;overflow-wrap:break-word}
+.jcell{background:var(--gold);color:var(--deep);display:grid;place-items:center;font:clamp(14px,2.1vw,29px)/1 "Lilita One",sans-serif;box-shadow:inset 0 -4px 0 #0003;border-radius:0}
 .jcell.hi{background:var(--buzz)}
 .jcell.used{background:none;box-shadow:inset 0 0 0 2px var(--tile)}
 .g-jeop:hover .jboard,.g-jeop:focus-visible .jboard{outline:4px solid var(--buzz);outline-offset:4px}
-.g-jeop:focus-visible,.g-tq:focus-visible,.g-ek:focus-visible{outline:0}
+.g-geo{display:grid;grid-template-columns:minmax(140px,220px) minmax(0,1fr);gap:16px;align-items:center;background:#0a3f5c;border-radius:12px;padding:12px 16px;border:3px solid transparent}
+.g-geo:hover,.g-geo:focus-visible{border-color:var(--buzz)}
+.geo-map{width:100%;height:78px;background:#072d42;border-radius:0;display:block}
+.g-jeop:focus-visible,.g-tq:focus-visible,.g-ek:focus-visible,.g-geo:focus-visible{outline:0}
 .g-tq{display:grid;grid-template-rows:1fr auto;gap:8px;align-content:center}
-.tq-art{--g:4px;--hw:calc((100% - 4.5*var(--g))/5.5);width:100%;max-width:300px;margin:auto;padding:2px 0}
+.tq-art{--g:4px;--hw:calc((100% - 4.5*var(--g))/5.5);width:100%;max-width:290px;margin:auto;padding:2px 0}
 .tq-art .hl{display:flex;gap:var(--g);margin-bottom:calc(var(--hw)*-.22)}
 .tq-art .hl:nth-child(even){padding-left:calc((var(--hw) + var(--g))/2)}
 .tq-art .hl:last-child{margin-bottom:0}
@@ -155,13 +159,13 @@ body.kb{--bg:#4a1526;--deep:#2e0a16;--tile:#6e2238;--hi:#96384f;--soft:#f3d3c4;-
 .g-tq:focus-visible .tq-art{outline:3px solid var(--ink);outline-offset:6px}
 .g-ek{display:grid;grid-template-rows:1fr auto;gap:8px;background:#4a1526;color:#fff;border-radius:12px;padding:14px 16px;border:3px solid transparent;overflow:hidden}
 .g-ek:hover,.g-ek:focus-visible{border-color:#ffc43d}
-.ek-fan{position:relative;min-height:132px;display:flex;align-items:flex-end;justify-content:center}
-.fc{position:absolute;bottom:4px;width:82px;aspect-ratio:.72;border-radius:12px;border:3px solid #2e0a16;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:8px 7px;font:12px/1.1 "Lilita One",sans-serif;color:#2e0a16;text-align:left;transform-origin:bottom center;box-shadow:0 3px 0 #2e0a16}
-.fc0{background:#ff9d8a;transform:translateX(-106px) rotate(-14deg)}
-.fc1{background:#ffd66b;transform:translateX(-53px) rotate(-7deg);z-index:1}
+.ek-fan{position:relative;min-height:126px;display:flex;align-items:flex-end;justify-content:center}
+.fc{position:absolute;bottom:4px;width:80px;aspect-ratio:.72;border-radius:12px;border:3px solid #2e0a16;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:8px 7px;font:12px/1.1 "Lilita One",sans-serif;color:#2e0a16;text-align:left;transform-origin:bottom center;box-shadow:0 3px 0 #2e0a16}
+.fc0{background:#ff9d8a;transform:translateX(-104px) rotate(-14deg)}
+.fc1{background:#ffd66b;transform:translateX(-52px) rotate(-7deg);z-index:1}
 .fc2{background:#ffb35c;transform:translateX(0) translateY(-4px) rotate(0deg);z-index:2}
-.fc3{background:#a5d8ff;transform:translateX(53px) rotate(7deg);z-index:3}
-.fc4{background:#9be08a;transform:translateX(106px) rotate(14deg);z-index:4}
+.fc3{background:#a5d8ff;transform:translateX(52px) rotate(7deg);z-index:3}
+.fc4{background:#9be08a;transform:translateX(104px) rotate(14deg);z-index:4}
 .g-copy{display:grid;gap:3px}
 .g-copy p{font-size:15px;color:var(--soft)}
 .g-ek .g-copy p{color:#f3d3c4}
@@ -189,7 +193,7 @@ body.kb{--bg:#4a1526;--deep:#2e0a16;--tile:#6e2238;--hi:#96384f;--soft:#f3d3c4;-
 .tq b.yes{color:var(--buzz)}
 .tq b.no{color:var(--t0)}
 .tq b.half{color:var(--t1)}
-@media(max-width:860px){.games{grid-template-columns:1fr;flex:none;gap:26px}.games-side{grid-template-rows:auto auto;gap:26px}.g-jeop{grid-template-rows:auto auto}.jboard{min-height:286px;padding:6px;gap:4px}.jcat{font-size:10px;padding:5px 2px}.jcell{font-size:15px}.tq-art{max-width:340px}.ek-fan{min-height:118px}.fc{width:72px;font-size:11px;padding:7px 5px}.fc0{transform:translateX(-92px) rotate(-14deg)}.fc1{transform:translateX(-46px) rotate(-7deg)}.fc3{transform:translateX(46px) rotate(7deg)}.fc4{transform:translateX(92px) rotate(14deg)}}
+@media(max-width:860px){.games{grid-template-columns:1fr;flex:none;gap:24px}.games-left,.games-side{grid-template-rows:auto auto;gap:24px}.g-jeop{grid-template-rows:auto auto}.jboard{min-height:286px;padding:6px;gap:4px}.jcat{font-size:10px;padding:5px 2px}.jcell{font-size:15px}.g-geo{grid-template-columns:1fr;gap:10px}.geo-map{height:84px}.tq-art{max-width:340px}.ek-fan{min-height:118px}.fc{width:72px;font-size:11px;padding:7px 5px}.fc0{transform:translateX(-92px) rotate(-14deg)}.fc1{transform:translateX(-46px) rotate(-7deg)}.fc3{transform:translateX(46px) rotate(7deg)}.fc4{transform:translateX(92px) rotate(14deg)}}
 @media(max-width:760px){.tq{flex:none}.tqg{grid-template-columns:1fr;flex:none;align-items:start}.comb{--g:4px}.hex{aspect-ratio:1.02;font-size:clamp(14px,3.8vw,22px)}.tq ol{max-height:none}}
 .mini button{background:var(--buzz);color:var(--deep);padding:0;font-size:15px}
 .opt{background:var(--ink);color:var(--deep);min-height:64px;font-size:20px;text-align:left;width:100%}
@@ -2908,7 +2912,8 @@ function launcher(){
   const hcls=['y','n','y','h','n','y','y','w'];
   let hex='';for(let r=0;r<4;r++){hex+='<div class="hl">';for(let c=0;c<5;c++){const i=r*5+c;hex+=`<div class="hx ${hcls[i]||''}">${i===19?'?':i+1}</div>`}hex+='</div>'}
   const fan=['Nope','Skip','Attack','Favor','Defuse'].map((t,i)=>`<span class="fc fc${i}">${t}</span>`).join('');
-  paint(`<div class="launch"><header class="site-head"><div class="brand"><h1>Game Night</h1><p class="byline">Created by Manav Desai</p></div></header><main class="games"><a class="g-jeop" href="#jeopardy"><div class="jboard" aria-hidden="true">${board}</div><div class="g-copy"><h2>Jeopardy</h2><p>Three teams buzz in from their phones, with or without a judge.</p></div></a><div class="games-side"><a class="g-tq" href="#20-questions"><div class="tq-art" aria-hidden="true">${hex}</div><div class="g-copy"><h2>20 Questions</h2><p>There's a mystery person. Ask yes or no, then guess who it is.</p></div></a><a class="g-ek" href="#exploding-kittens"><div class="ek-fan" aria-hidden="true">${fan}</div><div class="g-copy"><h2>Exploding Kittens</h2><p>Play cards, dodge exploding kittens, and beware the imploding kitten.</p></div></a></div></main><footer class="row launch-foot"><span class="note">To join a game, scan the QR code on the host screen.</span><a href="about.html" style="color:var(--soft)">About, privacy and credits</a></footer></div>`);
+  const geoSvg=`<svg class="geo-map" viewBox="0 0 220 78" aria-hidden="true"><path d="M0 19h220M0 39h220M0 59h220M44 0v78M88 0v78M132 0v78M176 0v78" stroke="#1c639e" stroke-width="1"/><path d="M22 24 38 16 62 20 56 36 42 42 28 34zM58 46 72 44 80 58 70 72 60 66zM104 18 144 14 166 26 158 38 122 36 106 28zM108 42 132 42 140 58 124 72 110 60zM168 50 196 50 202 66 178 68z" fill="#0d4778"/><path d="M52 28 118 30M72 56 118 30M178 56 118 30" stroke="#d6dbd4" stroke-width="2" stroke-dasharray="4 3"/><circle cx="52" cy="28" r="5" fill="#ff8672" stroke="#fff" stroke-width="2"/><circle cx="72" cy="56" r="5" fill="#64ccc9" stroke="#fff" stroke-width="2"/><circle cx="178" cy="56" r="5" fill="#ffcd00" stroke="#fff" stroke-width="2"/><circle cx="118" cy="30" r="7" fill="#eaaa00" stroke="#001d38" stroke-width="2.5"/></svg>`;
+  paint(`<div class="launch"><header class="site-head"><div class="brand"><h1>Game Night</h1><p class="byline">Created by Manav Desai</p></div></header><main class="games"><div class="games-left"><a class="g-jeop" href="#jeopardy"><div class="jboard" aria-hidden="true">${board}</div><div class="g-copy"><h2>Jeopardy</h2><p>Three teams buzz in from their phones, with or without a judge.</p></div></a><a class="g-geo" href="geo.html">${geoSvg}<div class="g-copy"><h2>Pinpoint</h2><p>Guess where in the world the view is. Solo or up to 12 players.</p></div></a></div><div class="games-side"><a class="g-tq" href="#20-questions"><div class="tq-art" aria-hidden="true">${hex}</div><div class="g-copy"><h2>20 Questions</h2><p>There's a mystery person. Ask yes or no, then guess who it is.</p></div></a><a class="g-ek" href="#exploding-kittens"><div class="ek-fan" aria-hidden="true">${fan}</div><div class="g-copy"><h2>Exploding Kittens</h2><p>Play cards, dodge exploding kittens, and beware the imploding kitten.</p></div></a></div></main><footer class="row launch-foot"><span class="note">To join a game, scan the QR code on the host screen.</span><a href="about.html" style="color:var(--soft)">About, privacy and credits</a></footer></div>`);
 }
 
 // ================= 20 QUESTIONS =================
@@ -3392,7 +3397,7 @@ function host(){
     jlink(){
       if(!hasCrypto())return;const u=base();if(!u)return;const l=u+'#judge-'+G.room+'-'+G.jkey,k=qrcode(0,'M');k.addData(l);k.make();
       delete dlg.dataset.view;
-      dlg.innerHTML=`<h2>Judge screen</h2><p style="margin:10px 0">Scan with the judge's phone. Only the first device gets in, so scan it before the teams look.</p><div class="qr" style="max-width:300px">${k.createSvgTag({cellSize:8,margin:0,scalable:true})}</div><div class="row" style="margin-top:14px"><a href="${esc(l)}" target="_blank" style="color:var(--ink)">Or open it in a new tab here</a><button class="quiet" data-a="settings">Back</button><button data-a="close">Close</button></div>`;
+      dlg.innerHTML=`<h2>Judge screen</h2><p style="margin:10px 0">Scan with the judge's phone. Only the first device gets in, so scan it before the teams look.</p><div class="qr" style="max-width:300px">${k.createSvgTag({cellSize:8,margin:0,scalable:true})}</div><div class="row" style="margin-top:14px"><a href="${esc(l)}" target="_blank" rel="noopener noreferrer" style="color:var(--ink)">Or open it in a new tab here</a><button class="quiet" data-a="settings">Back</button><button data-a="close">Close</button></div>`;
       dlg.onclose=null;if(!dlg.open)dlg.showModal();
     },
     jfree(){G.jcid=null;jlast=0;G.jkey=mkKey();rebind();upd();if(dlg.open&&dlg.dataset.view==='settings')acts.settings()},

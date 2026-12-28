@@ -37,7 +37,8 @@ a{color:var(--buzz)}
     <p>There are no user accounts, payments, ads, cookies, or analytics on this site.</p>
     <ul>
       <li><strong>Multiplayer messages (Jeopardy and Exploding Kittens):</strong> Names and answers are scrambled before they leave your phone, and only people who scan the QR code can read them. The services that pass messages along can still see your IP address.</li>
-      <li><strong>20 Questions:</strong> Questions are checked locally in your browser. Only the selected mystery person’s Wikipedia title and Wikidata ID are requested from Wikipedia and Wikidata so the game can load facts.</li>
+      <li><strong>20 Questions:</strong> Questions are checked locally in your browser. The game loads popular-page lists from Wikimedia when finding fresh people, and requests only the selected mystery person’s Wikipedia title and Wikidata ID so it can look up facts.</li>
+      <li><strong>Pinpoint:</strong> Map tiles come from OpenFreeMap, and street views or photos load directly from Panoramax and Wikimedia Commons. Multiplayer guesses use the same QR-code message setup as Jeopardy and Exploding Kittens.</li>
       <li><strong>Jeopardy trivia:</strong> Live trivia clues are fetched directly from The Trivia API and Open Trivia DB.</li>
       <li><strong>Browser storage:</strong> Your device stores game progress, timers, used-question history, your room code, and a random client ID in <code>localStorage</code> so you can refresh or reconnect. You can clear this anytime in your browser settings.</li>
     </ul>
@@ -49,7 +50,9 @@ a{color:var(--buzz)}
       <li><a href="https://the-trivia-api.com/" rel="noopener noreferrer">The Trivia API</a>: licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener noreferrer">CC BY-NC 4.0</a> (non-commercial use).</li>
       <li><a href="https://opentdb.com/" rel="noopener noreferrer">Open Trivia DB</a>: licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener noreferrer">CC BY-SA 4.0</a>.</li>
       <li><a href="https://www.wikipedia.org/" rel="noopener noreferrer">Wikipedia</a> and <a href="https://www.wikidata.org/" rel="noopener noreferrer">Wikidata</a>: used by 20 Questions for public biographical facts.</li>
-      <li><a href="https://github.com/mqttjs/MQTT.js" rel="noopener noreferrer">MQTT.js</a>, <a href="https://github.com/kazuhikoarase/qrcode-generator" rel="noopener noreferrer">qrcode-generator</a>, and Google Fonts (<em>Lilita One</em> and <em>Rubik</em>).</li>
+      <li><a href="https://panoramax.xyz/" rel="noopener noreferrer">Panoramax</a> contributors and <a href="https://commons.wikimedia.org/" rel="noopener noreferrer">Wikimedia Commons</a>: used by Pinpoint for street views and geotagged photos (per-photo author and license shown on each reveal).</li>
+      <li><a href="https://openfreemap.org/" rel="noopener noreferrer">OpenFreeMap</a> and <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> contributors (ODbL): used by Pinpoint for guessing maps.</li>
+      <li><a href="https://maplibre.org/" rel="noopener noreferrer">MapLibre GL JS</a>, <a href="https://pannellum.org/" rel="noopener noreferrer">Pannellum</a>, <a href="https://github.com/mqttjs/MQTT.js" rel="noopener noreferrer">MQTT.js</a>, <a href="https://github.com/kazuhikoarase/qrcode-generator" rel="noopener noreferrer">qrcode-generator</a>, and Google Fonts (<em>Lilita One</em> and <em>Rubik</em>).</li>
     </ul>
   </section>
 
