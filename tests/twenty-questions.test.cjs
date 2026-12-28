@@ -127,13 +127,13 @@ test('tqAnswer still answers normal trivia questions and does not refuse PEOPLE 
   }
 });
 
-test('nickname labels, relay notices, and about.html link are present', () => {
-  const notice = 'Use a nickname. Names and answers pass through public relays, so other people could read them.';
+test('nickname labels, privacy notices, and about.html link are present', () => {
+  const notice = '<p class="note">Use a nickname.</p>';
   assert(!html.includes('aria-label="Your name"'));
   assert(!html.includes('placeholder="Your name"'));
   assert(html.includes('aria-label="Nickname"'));
   assert(html.includes('placeholder="Nickname"'));
-  assert.equal(html.split(notice).length - 1, 2, 'Expected relay notice under both nickname and team name inputs');
+  assert.equal(html.split(notice).length - 1, 2, 'Expected privacy notice under both nickname and team name inputs');
   assert(html.includes('<a href="about.html" style="color:var(--soft)">About, privacy and credits</a>'));
   assert(fs.existsSync('about.html'));
 });
