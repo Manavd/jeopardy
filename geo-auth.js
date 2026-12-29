@@ -109,6 +109,7 @@ export function nextUserStats(prev, matchDoc, uid, nickname, serverTime = null) 
   };
 }
 
+// Goes to the browser console, so it must never include an email address.
 export function formatFirestoreError(error, operationType, path, user) {
   const errInfo = {
     error: error instanceof Error ? error.message : String(error),
@@ -116,12 +117,8 @@ export function formatFirestoreError(error, operationType, path, user) {
     path: path || null,
     authInfo: {
       userId: user?.uid || null,
-      email: user?.email || null,
-      emailVerified: user?.emailVerified ?? null,
-      isAnonymous: user?.isAnonymous ?? null,
-      tenantId: user?.tenantId || null,
       providerInfo: Array.isArray(user?.providerData)
-        ? user.providerData.map(p => ({ providerId: p.providerId || null, email: p.email || null }))
+        ? user.providerData.map(p => ({ providerId: p.providerId || null }))
         : [],
     },
   };
@@ -401,6 +398,17 @@ export function createPinpointAccounts(onChange = () => {}) {
   async function deleteAllData() {
     if (!user || !db) return { ok: false };
     try {
+      // Google wants a fresh sign-in before an account can go. Ask first, so closing that window deletes nothing.
+      const lastSignIn = Date.parse(user.metadata?.lastSignInTime || '') || 0;
+      if (Date.now() - lastSignIn > 4 * 60 * 1000) {
+        try {
+          await sdk.reauthenticateWithPopup(user, new sdk.GoogleAuthProvider());
+        } catch {
+          authMsg = 'Nothing was deleted. Sign in with the same Google account to confirm.';
+          emit();
+          return { ok: false };
+        }
+      }
       // Collect all match refs in bounded pages (limit <= 50 per security rules)
       const allRefs = [];
       let cursor = null;

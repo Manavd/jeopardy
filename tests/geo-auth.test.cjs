@@ -99,6 +99,7 @@ test('formatFirestoreError returns valid JSON matching FirestoreErrorInfo', asyn
   assert.equal(parsed.path, 'users/u1');
   assert.equal(parsed.authInfo.userId, 'u1');
   assert.equal(parsed.authInfo.providerInfo[0].providerId, 'google.com');
+  assert(!JSON.stringify(parsed).includes('@'), 'email addresses must stay out of the console');
 });
 
 test('geo.html pins all 3 Firebase 11.10.0 modulepreloads with exact SHA-384 SRI and clean UI wording', () => {
