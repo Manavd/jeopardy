@@ -115,3 +115,15 @@ test('geo.html pins all 3 Firebase 11.10.0 modulepreloads with exact SHA-384 SRI
   }
   assert(!html.includes('—') && !html.includes('←') && !html.includes('→') && !html.includes('·'));
 });
+
+test('the home page fetches the same Firebase files that geo.html and geo-auth.js use', () => {
+  const geo = fs.readFileSync('geo.html', 'utf8');
+  const index = fs.readFileSync('index.html', 'utf8');
+  const tags = [...geo.matchAll(/firebasejs\/([\d.]+)\/([\w-]+)\.js" integrity="(sha384-[^"]+)"/g)];
+  assert.equal(tags.length, 3);
+  for (const [, ver, name, sri] of tags) {
+    assert(index.includes(`'${name}':'${sri}'`), `index.html hash for ${name} differs from geo.html`);
+    assert(index.includes(`firebasejs/${ver}/`), 'index.html Firebase version differs from geo.html');
+    assert(new RegExp(`FIREBASE_VER = '${ver.replace(/\./g, '\\.')}'`).test(fs.readFileSync('geo-auth.js', 'utf8')), 'geo-auth.js version differs');
+  }
+});

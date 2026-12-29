@@ -2944,6 +2944,13 @@ addEventListener('hashchange',()=>location.reload());
 if(eh)setTimeout(()=>ephone(eh[1],eh[2]));else if(oldE)setTimeout(()=>ephone('',''));else if(location.hash==='#exploding-kittens')setTimeout(kittens);else if(location.hash==='#20-questions')twenty();else if(jh)judge(jh[1],jh[2]);else if(oldJudge)qrOnly('Scan the new judge QR code on the main screen.');else if(hash)phone(hash[1],hash[2]);else if(oldJ)phone('','');else if(location.hash==='#jeopardy')host();else launcher();
 
 // ================= LAUNCHER =================
+// Pinpoint's sign-in files, fetched quietly from the home page so Pinpoint opens faster.
+// Keep the version and hashes the same as the tags at the top of geo.html.
+const SIGNIN_FILES={'firebase-app':'sha384-NrhDU90dR0t0BAC63vjUyalYJ/J6FRCDAokRI/sdOtZhLRN1WEcs89wJvNNA6pH5','firebase-auth':'sha384-xTH1aju3EJA7GZEPuoYWOB07JmXqbgrlf+w6KhedvXtd9WOWeq5v6UU3eiZNit4t','firebase-firestore':'sha384-4Ah17aP/1tLUWc3CG6B2bKJBEEJqysssE3KyaPP72OGK3UiAHHRi+uVEZlK225cu'};
+function warmPinpoint(){
+  if(navigator.connection?.saveData)return;
+  for(const [n,integrity] of Object.entries(SIGNIN_FILES))fetch(`https://www.gstatic.com/firebasejs/11.10.0/${n}.js`,{integrity,credentials:'omit',priority:'low'}).catch(()=>{});
+}
 function launcher(){
   document.title='Game Night';
   const cats=['Go Jackets','On Screen','Board Games','Map Quest','Name That Tune'];
@@ -2954,6 +2961,7 @@ function launcher(){
   const fan=['Nope','Skip','Attack','Favor','Defuse'].map((t,i)=>`<span class="fc fc${i}">${t}</span>`).join('');
   const geoSvg=`<svg class="geo-map" viewBox="0 0 220 78" aria-hidden="true"><path d="M0 19h220M0 39h220M0 59h220M44 0v78M88 0v78M132 0v78M176 0v78" stroke="#1c639e" stroke-width="1"/><path d="M22 24 38 16 62 20 56 36 42 42 28 34zM58 46 72 44 80 58 70 72 60 66zM104 18 144 14 166 26 158 38 122 36 106 28zM108 42 132 42 140 58 124 72 110 60zM168 50 196 50 202 66 178 68z" fill="#0d4778"/><path d="M52 28 118 30M72 56 118 30M178 56 118 30" stroke="#d6dbd4" stroke-width="2" stroke-dasharray="4 3"/><circle cx="52" cy="28" r="5" fill="#ff8672" stroke="#fff" stroke-width="2"/><circle cx="72" cy="56" r="5" fill="#64ccc9" stroke="#fff" stroke-width="2"/><circle cx="178" cy="56" r="5" fill="#ffcd00" stroke="#fff" stroke-width="2"/><circle cx="118" cy="30" r="7" fill="#eaaa00" stroke="#001d38" stroke-width="2.5"/></svg>`;
   paint(`<div class="launch"><header class="site-head"><div class="brand"><h1>Game Night</h1><p class="byline">Created by Manav Desai</p></div></header><div class="games"><div class="games-left"><a class="g-jeop" href="#jeopardy"><div class="jboard" aria-hidden="true">${board}</div><div class="g-copy"><h2>Jeopardy</h2><p>Three teams buzz in from their phones, with or without a judge.</p></div></a><a class="g-geo" href="geo.html">${geoSvg}<div class="g-copy"><h2>Pinpoint</h2><p>Guess where in the world the view is. Solo or up to 12 players.</p></div></a></div><div class="games-side"><a class="g-tq" href="#20-questions"><div class="tq-art" aria-hidden="true">${hex}</div><div class="g-copy"><h2>20 Questions</h2><p>There's a mystery person. Ask yes or no, then guess who it is.</p></div></a><a class="g-ek" href="#exploding-kittens"><div class="ek-fan" aria-hidden="true">${fan}</div><div class="g-copy"><h2>Exploding Kittens</h2><p>Play cards, dodge exploding kittens, and beware the imploding kitten.</p></div></a></div></div><footer class="row launch-foot"><span class="note">To join a game, scan the QR code on the host screen.</span><a href="about.html" style="color:var(--soft)">About, privacy and credits</a></footer></div>`);
+  if(document.readyState==='complete')warmPinpoint();else addEventListener('load',warmPinpoint,{once:true});
 }
 
 // ================= 20 QUESTIONS =================
