@@ -404,6 +404,7 @@ function launcher(){
 // ================= 20 QUESTIONS =================
 function twenty(){
   document.title='20 Questions';
+  window.keepGame?.(()=>'tq-round');
   let S=load('tq-round',null),F=null,busy='',note='',peek=false,rec=load('tq-rec',{w:0,p:0}),retryTimer=0,roundSeq=0;
   const rand=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
   const J=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(r.status);return r.json()};
@@ -474,7 +475,7 @@ function kittens(){
   document.title='Exploding Kittens';document.body.classList.add('kb');
   const R=ekRand,fresh=()=>({v:1,ts:Date.now(),room:rid(5),ek:mkKey(),phase:'lobby',exp:true,players:[],log:[],n:0});
   let G=load('ek-game',null),dead=false,seq=Date.now(),last={},net=null,wasOn='',ac=null;const tab=rid(8);
-  if(!G||G.v!==1||Date.now()-(G.ts||0)>3*36e5||!Array.isArray(G.players)||(G.phase==='play'&&(!G.players[G.cur]||!Array.isArray(G.deck)||!Array.isArray(G.discard)))||(G.phase==='over'&&!G.players[G.win]))G=fresh();
+  if(!G||G.v!==1||!Array.isArray(G.players)||(G.phase==='play'&&(!G.players[G.cur]||!Array.isArray(G.deck)||!Array.isArray(G.discard)))||(G.phase==='over'&&!G.players[G.win]))G=fresh();
   if(!isKey(G.ek))G.ek=mkKey();
   const base=()=>(/^https?:/.test(location.protocol)?location.href:load('jgn-url','')).split('#')[0],on=p=>Date.now()-(last[p.cid]||0)<13000;
   const tone=(f,d,type='triangle',to=f)=>{try{ac??=new AudioContext();ac.resume?.().catch?.(()=>{});const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}catch{}};
@@ -556,7 +557,7 @@ function kittens(){
   }
   document.addEventListener('click',e=>{ekWake();const b=e.target.closest('[data-a]');if(b&&!dead&&!b.disabled)acts[b.dataset.a]?.(b.dataset)});
   document.addEventListener('visibilitychange',ekWake);ekWake();
-  save('ek-tab',tab);
+  save('ek-tab',tab);window.keepGame?.(()=>'ek-game',()=>G.players.some(on),()=>dead);
   addEventListener('storage',e=>{if(e.key==='ek-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){dead=true;conns.forEach(c=>c.end(true));app.innerHTML='<div class="phone"><h1>This game is open in another tab</h1><button class="main" onclick="location.reload()">Use this tab</button></div>'}});
   connect(()=>[{key:G.ek,ch:'t'}],onMsg,()=>{const n=online();if(n!==net){net=n;render()}pub()});
   setInterval(()=>{if(dead)return;if(!online()||dlg.open){due+=250;return}sched();if(has&&Date.now()>=due)change(()=>ekTimeout(G,R))},250);
@@ -725,7 +726,7 @@ function host(){
   const B={get cats(){return G.board?G.board.r[G.round-1]:[]},get final(){return G.board.final}}, vals=()=>VALS.map(v=>v*G.round);
   const old=load('jgn-game',null);
   let jlast=0,rebind=()=>Promise.resolve();
-  if(!old||Date.now()-(old.ts||0)>3*36e5)G=fresh();
+  if(!old)G=fresh();
   else if(old.v!==4)again(old); // a board dealt before v4 may hold removed categories, so deal a new one and keep the teams
   else G=old;
   if(!isKey(G.ek))G.ek=mkKey();
@@ -1000,7 +1001,7 @@ function host(){
     paint(h);
   }
   let wasOn='',net=null;
-  save('jgn-tab',tab);
+  save('jgn-tab',tab);window.keepGame?.(()=>'jgn-game',()=>all().some(on)||jOn(),()=>dead);
   addEventListener('storage',e=>{if(e.key==='jgn-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){dead=true;conns.forEach(c=>c.end(true));if(dlg.open)dlg.close();app.innerHTML='<div class="phone"><h1>This game is open in another tab</h1><p>Close one of them so they don\'t compete.</p><button class="main" onclick="location.reload()">Use this tab</button></div>'}});
   const wake=()=>{if(!document.hidden)navigator.wakeLock?.request('screen').catch(()=>{})};
   document.addEventListener('visibilitychange',wake);document.addEventListener('click',wake,{once:true});wake();

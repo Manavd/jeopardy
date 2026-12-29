@@ -279,8 +279,8 @@ function openBank(){
 }
 function host(){
   const qs=new Map(FO_BANK.map(r=>[r[0],foCompile(r,FO_ALIAS)])),ids=[...qs.keys()],lex=foLexicon([...qs.values()]);
-  const TTL=3*36e5,tab=rid(8),old=load('fo-game',null);
-  let G=old&&old.v===1&&isKey(old.ek)&&typeof old.room==='string'&&Array.isArray(old.players)&&Date.now()-(old.ts||0)<=TTL&&(!old.qid||qs.has(old.qid))?old:foFresh(rid(5),mkKey(),load('fo-opts',{}));
+  const tab=rid(8),old=load('fo-game',null);
+  let G=old&&old.v===1&&isKey(old.ek)&&typeof old.room==='string'&&Array.isArray(old.players)&&(!old.qid||qs.has(old.qid))?old:foFresh(rid(5),mkKey(),load('fo-opts',{}));
   let S=null,msg='',dead=false,last={},net=null,wasOn='',note='',eg=[],egFor='',from=0;
   const used=load('fo-used',[]).filter(i=>qs.has(i));
   const isOn=p=>Date.now()-(last[p.cid]||0)<13000;
@@ -452,7 +452,7 @@ function host(){
     else if(a==='nextRound'&&G.phase==='reveal'){if(G.round<G.rounds)startRound();else{G.phase='over';saveGame();render();pub()}}
     else if(a==='again'||a==='lobby')toLobby();
   });
-  save('fo-tab',tab);
+  save('fo-tab',tab);window.keepGame?.(()=>S?S.mode==='daily'?'fo-daily':'fo-endless':'fo-game',()=>!S&&G.players.some(isOn),()=>dead);
   addEventListener('storage',e=>{if(e.key==='fo-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){dead=true;if(dlg.open)dlg.close();conns.forEach(c=>c.end());paint('<div class="phone mid"><h1>Far Out is open in another tab</h1><p>Keep playing in the newest tab.</p><p><a href="far-out.html">Use this tab</a></p></div>')}});
   document.addEventListener('visibilitychange',wakeReq);wakeReq();
   connect(()=>[{key:G.ek,ch:'t'}],onMsg,()=>{if(dead)return;const n=online();if(n!==net){net=n;if(!S&&G.phase==='lobby')render()}pub()});

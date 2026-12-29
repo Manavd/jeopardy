@@ -646,10 +646,10 @@ function openAccountDlg(acct,pendingMatch,onDone){
 
 function host(){
   document.title='Pinpoint | Game Night';
-  const GEO_TTL=3*36e5,tab=rid(8);
+  const tab=rid(8);
   const saved=load('geo-opts',{});
   const old=load('geo-game',null);
-  let G=old&&old.v===1&&isKey(old.ek)&&typeof old.room==='string'&&Array.isArray(old.players)&&Date.now()-(old.ts||0)<=GEO_TTL?old:geoFresh(rid(5),mkKey(),saved);
+  let G=old&&old.v===1&&isKey(old.ek)&&typeof old.room==='string'&&Array.isArray(old.players)?old:geoFresh(rid(5),mkKey(),saved);
   G.loading=false;
   let dead=false,last={},net=null,wasOn='',loading=false,loadErr=G.phase==='guess'&&!G.media?'Could not load a place right now. Try again.':'',viewer=null,map=null,soloPin=null,soloMarker=null,soloView=null,bigMap=false,job=0,stepping=false;
   let ready=[],fill=null,fails=0,planT=0;const steps=new Map(),thrifty=!!navigator.connection?.saveData;
@@ -1014,7 +1014,7 @@ function host(){
     else if(a==='again'){const old=G;G=geoFresh(old.room,old.ek,{pack:old.pack,rounds:old.rounds,timer:old.timer,unit:old.unit});G.used=old.used||[];G.go=old.go||0;G.seq=Math.max(G.seq,old.seq||0);G.players=old.players.filter(p=>p.cid!==SOLO_CID).map((p,i)=>({...p,color:GEO_COLORS[i%GEO_COLORS.length],score:0,totalKm:0,rounds:[],guess:null,last:null}));saveGame();render();pub();planAhead()}
     else if(a==='lobby')toLobby();
   });
-  save('geo-tab',tab);
+  save('geo-tab',tab);window.keepGame?.(()=>'geo-game',()=>G.players.some(isOn),()=>dead);
   addEventListener('storage',e=>{
     if(e.key==='geo-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){
       dead=true;dropAhead();destroyViews();conns.forEach(c=>c.end());
