@@ -6,6 +6,9 @@
 <link href="https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.css" rel="stylesheet" integrity="sha384-S+OnE5M4U3Qc2nR0RgljGrVs06xqfRg8L7uFk/pOF5+sRuSDG4oKkqKZmFrx7w09" crossorigin="anonymous">
 <link href="https://cdn.jsdelivr.net/npm/pannellum@2.5.7/build/pannellum.css" rel="stylesheet" integrity="sha384-r9OnhfpOsYbUcBsiA2HDe+U8gpr4hjc6k0a3ClCY7/U6QYh+MugK4+LiX0fHWFpH" crossorigin="anonymous">
 <link rel="modulepreload" href="https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.mjs" integrity="sha384-DuR2y8bnIeEFo3Tp4r2J9SqN197QwqqBnSWgug70FtayOT+CtRKoHOrv2kU7KNI8" crossorigin="anonymous">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js" integrity="sha384-NrhDU90dR0t0BAC63vjUyalYJ/J6FRCDAokRI/sdOtZhLRN1WEcs89wJvNNA6pH5" crossorigin="anonymous">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js" integrity="sha384-xTH1aju3EJA7GZEPuoYWOB07JmXqbgrlf+w6KhedvXtd9WOWeq5v6UU3eiZNit4t" crossorigin="anonymous">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js" integrity="sha384-4Ah17aP/1tLUWc3CG6B2bKJBEEJqysssE3KyaPP72OGK3UiAHHRi+uVEZlK225cu" crossorigin="anonymous">
 <style>
 :root{color-scheme:dark;--bg:#003057;--deep:#001d38;--tile:#0d4778;--hi:#1c639e;--ink:#fff;--soft:#d6dbd4;--gold:#b3a369;--buzz:#eaaa00;--ocean:#0a3f5c;--warn:#ffcd00;--bad:#ff8672;--ok:#64ccc9}
 *{box-sizing:border-box;min-width:0}
@@ -103,6 +106,15 @@ dialog h3{font-size:21px;color:var(--buzz);margin:0 0 6px}
 .set-sec:first-of-type{border-top:0;padding-top:2px}
 .pnlm-load-box{display:none!important}
 .pnlm-panorama-info{display:none!important}
+.stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat-card{background:var(--tile);border-radius:12px;padding:10px 12px}
+.stat-card .lbl{font-size:13px;color:var(--soft);display:block}
+.stat-card .num{font-size:24px;color:var(--ink)}
+.hist-list{display:grid;gap:6px;max-height:220px;overflow-y:auto;padding-right:2px}
+.hist-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--deep);border-radius:12px;padding:8px 12px;font-size:14px}
+.hist-row .sub{display:block;color:var(--soft);font-size:12px}
+button.danger{background:#5a1f1c;color:#fff;border:2px solid var(--bad)}
+@media(hover:hover){button.danger:hover{background:#7b2b27}}
 @media(max-width:860px){
   .lobby{grid-template-columns:1fr;align-content:center}
   .lobby>div:first-child{order:1}
@@ -160,6 +172,7 @@ addEventListener('load',function(){
 </script>
 <script type="module">
 import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.mjs';
+import { createPinpointAccounts, makeMatchId, cleanNick, round2 } from './geo-auth.js';
 
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dlg=$('dlg');
@@ -289,18 +302,19 @@ function geoUniqueName(G,clean,n,skip=-1){
   return nm;
 }
 function geoFresh(room,ek,opts={}){
+  const now=Date.now();
   return {
-    v:1,ts:Date.now(),room,ek,phase:'lobby',solo:false,
+    v:1,ts:now,matchTs:now,room,ek,phase:'lobby',solo:false,
     pack:GEO_SCALES[opts.pack]?opts.pack:'world',
     rounds:[3,5,10].includes(opts.rounds)?opts.rounds:5,
     timer:[0,30,60,90,120].includes(opts.timer)?opts.timer:60,
     unit:opts.unit==='km'?'km':'mi',
-    players:[],round:0,go:0,dur:0,target:null,media:null,used:[],deadline:0,seq:Date.now(),history:[],
+    players:[],round:0,go:0,dur:0,target:null,media:null,used:[],deadline:0,seq:now,history:[],
   };
 }
 function geoJoin(G,cid,rawName,now=Date.now()){
   if(typeof cid!=='string'||!/^[a-z0-9]{12}$/.test(cid))return {ok:false};
-  const clean=String(rawName||'').trim().slice(0,14);
+  const clean=String(rawName||'').trim().slice(0,14).trim();
   const idx=G.players.findIndex(p=>p.cid===cid);
   if(idx>=0){
     if(clean&&G.phase==='lobby')G.players[idx].name=geoUniqueName(G,clean,idx+1,idx);
@@ -312,7 +326,7 @@ function geoJoin(G,cid,rawName,now=Date.now()){
   const nm=geoUniqueName(G,clean,G.players.length+1);
   const usedColors=new Set(G.players.map(p=>p.color));
   const color=GEO_COLORS.find(c=>!usedColors.has(c))||GEO_COLORS[G.players.length%GEO_COLORS.length];
-  G.players.push({cid,name:nm,color,score:0,totalKm:0,guess:null,last:null,seen:now});
+  G.players.push({cid,name:nm,color,score:0,totalKm:0,rounds:[],guess:null,last:null,seen:now});
   return {ok:true,idx:G.players.length-1};
 }
 function geoPool(pack){
@@ -332,6 +346,7 @@ function geoUse(G,i){
 }
 function geoStartRound(G,target,media,now=Date.now()){
   // go changes on every new place, so a swapped place in the same round drops old pins. dur is this round's own clock.
+  if(G.round===0)G.matchTs=now;
   G.round++;G.go=(G.go||0)+1;G.dur=G.timer;G.phase='guess';G.target=target;G.media=media;G.start=media;
   G.deadline=G.timer>0?now+G.timer*1000:0;
   for(const p of G.players){p.guess=null;p.last=null;p.n=0}
@@ -365,6 +380,7 @@ function geoReveal(G){
     const pts=km!=null?geoScore(km,G.pack):0;
     p.score+=pts;
     if(km!=null)p.totalKm+=km;
+    p.rounds=[...(p.rounds||[]),pts];
     p.last={km,pts,lat:p.guess?.lat??null,lng:p.guess?.lng??null};
     results.push({cid:p.cid,name:p.name,color:p.color,km,pts});
   }
@@ -393,6 +409,7 @@ function geoTimeout(G,now=Date.now()){
 }
 function geoPublicView(G,now=Date.now()){
   const revealed=G.phase==='reveal'||G.phase==='over';
+  const over=G.phase==='over';
   return {
     seq:G.seq=Math.max((G.seq||0)+1,now),
     phase:G.phase,
@@ -402,14 +419,16 @@ function geoPublicView(G,now=Date.now()){
     round:G.round,
     rounds:G.rounds,
     unit:G.unit,
+    matchId:over&&G.room?G.room+'-'+(G.matchTs||G.ts||now):'',
     leftMs:G.phase==='guess'&&G.deadline?Math.max(0,G.deadline-now):0,
     durMs:(G.dur??G.timer)*1000,
     target:revealed&&G.target?{lat:G.target.lat,lng:G.target.lng,name:G.target.n}:null,
     credit:revealed&&G.media?{by:G.media.by,src:G.media.src,href:G.media.href,lic:G.media.lic,licUrl:G.media.licUrl}:null,
     players:G.players.map(p=>({
-      cid:p.cid,name:p.name,color:p.color,score:p.score,totalKm:Math.round(p.totalKm*10)/10,
+      cid:p.cid,name:p.name,color:p.color,score:p.score,totalKm:Math.round(p.totalKm*100)/100,
       locked:!!p.guess?.locked,hasPin:!!p.guess,
       last:revealed?p.last:null,
+      roundScores:over?(p.rounds||[]):null,
     })),
   };
 }
@@ -421,6 +440,7 @@ function geoCleanState(m){
   return {
     seq:num(m.seq),phase:m.phase,loading:!!m.loading,solo:!!m.solo,go:num(m.go),
     pack:GEO_SCALES[m.pack]?m.pack:'world',round:num(m.round),rounds:num(m.rounds),unit:m.unit==='km'?'km':'mi',
+    matchId:typeof m.matchId==='string'&&/^[a-z0-9]{5}-[0-9]{10,15}$/.test(m.matchId)?m.matchId:'',
     leftMs:num(m.leftMs),durMs:num(m.durMs),
     target:spot(m.target)?{...spot(m.target),name:str(m.target.name)}:null,
     credit:m.credit&&typeof m.credit==='object'?m.credit:null,
@@ -428,6 +448,7 @@ function geoCleanState(m){
       cid:str(p.cid),name:str(p.name).slice(0,14),color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:GEO_COLORS[0],
       score:num(p.score),totalKm:num(p.totalKm),locked:!!p.locked,hasPin:!!p.hasPin,
       last:p.last&&typeof p.last==='object'?{km:num(p.last.km,null),pts:num(p.last.pts),...(spot(p.last)||{lat:null,lng:null})}:null,
+      roundScores:Array.isArray(p.roundScores)?p.roundScores.slice(0,10).map(x=>Math.max(0,Math.min(5000,Math.round(num(x))))):null,
     })),
   };
 }
@@ -713,6 +734,89 @@ else if(oldG)qrOnly();
 else host();
 
 // ================= HOST =================
+function packName(p){return ({world:'World',landmarks:'Famous landmarks',eu:'Europe',us:'United States'}[p]||'World')}
+let acctDraw=null;
+function openAccountDlg(acct,pendingMatch,onDone){
+  let confirmDel=false,live=true;
+  const draw=()=>{
+    if(!live)return;
+    const st=acct.state();
+    if(!st.signedIn){
+      const fallback=st.popupFallbackUrl?`<p><a href="${esc(st.popupFallbackUrl)}" target="_blank" rel="noopener noreferrer">Open in Browser to Sign In</a></p>`:'';
+      swap(dlg,`<div class="row top"><h2 id="dlgt">Save your scores</h2><button class="quiet" data-acct="close">Close</button></div>
+      <div class="set-sec"><p>Sign in with Google to track your private Pinpoint scores and match history across devices. Signing in is optional.</p>
+      <p class="note">Your email is never shown in the game or stored with your scores.</p>
+      ${st.authMsg?`<p class="note" role="alert">${esc(st.authMsg)}</p>`:''}
+      ${fallback}
+      <div class="row" style="margin-top:6px"><button class="main" data-acct="signin">Sign in with Google</button><button class="quiet" data-acct="close">Keep playing as guest</button></div></div>`);
+      return;
+    }
+    const pr=st.profile;
+    const packs=['world','landmarks','eu','us'];
+    const hist=st.matches.length
+      ?`<div class="hist-list" tabindex="0" role="group" aria-label="Recent games">${st.matches.map(m=>{const dt=m.createdAt?.toDate?.();const when=dt?dt.toLocaleDateString('en-US',{month:'short',day:'numeric'}):'Saved';return `<div class="hist-row"><div><b>${esc(packName(m.pack))}</b><span class="sub">${m.mode==='solo'?'Solo':'Room of '+m.playerCount}, place ${m.place}, ${when}</span></div><div class="num">${m.score.toLocaleString('en-US')} / ${m.maxScore.toLocaleString('en-US')}</div></div>`}).join('')}</div>`
+      :`<p class="note">No saved games yet. Finish a game to start your history.</p>`;
+    swap(dlg,`<div class="row top"><h2 id="dlgt">Stats</h2><button class="main" data-acct="close">Done</button></div>
+    <div class="set-sec">
+      <form id="nick-form" class="row" style="flex-wrap:nowrap">
+        <input id="acct-nick" aria-label="Nickname" maxlength="14" value="${esc(st.nickname)}" placeholder="Nickname">
+        <button class="quiet" type="submit" style="white-space:nowrap;flex:none">Save name</button>
+      </form>
+      <p class="note">Use a nickname.${st.authMsg?' '+esc(st.authMsg):''}</p>
+    </div>
+    <div class="set-sec">
+      <div class="stat-grid">
+        <div class="stat-card"><span class="lbl">Games</span><span class="num">${(pr?.gamesPlayed||0).toLocaleString('en-US')}</span></div>
+        <div class="stat-card"><span class="lbl">Room wins</span><span class="num">${(pr?.wins||0).toLocaleString('en-US')}</span></div>
+        <div class="stat-card"><span class="lbl">Total points</span><span class="num">${(pr?.totalScore||0).toLocaleString('en-US')}</span></div>
+        <div class="stat-card"><span class="lbl">Best game</span><span class="num">${(pr?.bestGameScore||0).toLocaleString('en-US')}</span></div>
+      </div>
+      <p class="note">Best round: ${(pr?.bestRoundScore||0).toLocaleString('en-US')}. Total rounds: ${(pr?.totalRounds||0).toLocaleString('en-US')}.</p>
+    </div>
+    <div class="set-sec">
+      <h3>By pack</h3>
+      <div class="stat-grid">${packs.map(pk=>{const bp=pr?.byPack?.[pk];return `<div class="stat-card"><span class="lbl">${packName(pk)}</span><span class="num">${bp?bp.bestScore.toLocaleString('en-US'):'0'}</span><span class="lbl">${bp?bp.games+' played':'Not played'}</span></div>`}).join('')}</div>
+    </div>
+    <div class="set-sec"><h3>Recent games</h3>${hist}</div>
+    <div class="set-sec"><div class="row">
+      <button class="quiet" data-acct="signout">Sign out</button>
+      ${confirmDel?`<button class="danger" data-acct="delconfirm">Confirm delete</button><button class="quiet" data-acct="delcancel">Cancel</button>`:`<button class="danger" data-acct="delask">Delete account and scores</button>`}
+    </div></div>`);
+  };
+  const onClick=async e=>{
+    const b=e.target.closest('[data-acct]');if(!b)return;
+    const a=b.dataset.acct;
+    if(a==='close'){dlg.close();return}
+    if(a==='signin'){b.disabled=true;await acct.signIn(pendingMatch);if(live&&acct.state().signedIn)await acct.loadHistory();draw();return}
+    if(a==='signout'){await acct.signOut();confirmDel=false;draw();return}
+    if(a==='delask'){confirmDel=true;draw();return}
+    if(a==='delcancel'){confirmDel=false;draw();return}
+    if(a==='delconfirm'){b.disabled=true;const r=await acct.deleteAllData();confirmDel=false;if(r.ok&&live)dlg.close();else draw();return}
+  };
+  const onSubmit=async e=>{
+    if(e.target?.id!=='nick-form')return;
+    e.preventDefault();
+    await acct.updateNickname($('acct-nick')?.value||'');
+    draw();
+  };
+  dlg.dataset.view='acct';
+  dlg.addEventListener('click',onClick);
+  dlg.addEventListener('submit',onSubmit);
+  // Redraw when stats arrive, but not under somebody typing a nickname.
+  acctDraw=()=>{if(document.activeElement?.id!=='acct-nick')draw()};
+  dlg.onclose=()=>{
+    live=false;acctDraw=null;
+    dlg.removeEventListener('click',onClick);
+    dlg.removeEventListener('submit',onSubmit);
+    delete dlg.dataset.view;
+    dlg.onclose=null;
+    onDone?.();
+  };
+  draw();
+  if(!dlg.open)dlg.showModal();
+  if(acct.state().signedIn)acct.loadHistory();
+}
+
 function host(){
   document.title='Pinpoint | Game Night';
   const GEO_TTL=3*36e5,tab=rid(8);
@@ -722,11 +826,26 @@ function host(){
   G.loading=false;
   let dead=false,last={},net=null,wasOn='',loading=false,loadErr=G.phase==='guess'&&!G.media?'Could not load a place right now. Try again.':'',viewer=null,map=null,soloPin=null,soloMarker=null,soloView=null,bigMap=false,job=0,stepping=false;
   let ready=[],fill=null,fails=0,planT=0;const steps=new Map(),thrifty=!!navigator.connection?.saveData;
+  const autoTried=new Set();
   const SOLO_CID='solohost0001';
   if(G.solo&&G.phase==='guess')soloPin=G.players[0]?.guess||null;
   const roundNo=()=>G.round+(G.phase==='guess'&&!G.target?1:0);
   const isOn=p=>Date.now()-(last[p.cid]||0)<13000;
-  const packLabel=p=>({world:'World',landmarks:'Famous landmarks',eu:'Europe',us:'United States'}[p]||'World');
+  const packLabel=packName;
+  const acct=createPinpointAccounts(()=>{if(dead)return;if(G.phase==='over'&&G.solo)maybeSaveSolo();if(dlg.open)acctDraw?.();else if(G.phase==='lobby'||G.phase==='over')render()});
+  function soloMatchPayload(){
+    if(G.phase!=='over'||!G.solo)return null;
+    const p=G.players.find(x=>x.cid===SOLO_CID);
+    const mid=makeMatchId(G.room,G.matchTs||G.ts);
+    if(!p||!mid||(p.rounds||[]).length!==G.rounds)return null;
+    return {matchId:mid,mode:'solo',pack:G.pack,rounds:G.rounds,playerCount:1,place:1,totalKm:round2(p.totalKm),roundScores:p.rounds};
+  }
+  function maybeSaveSolo(){
+    const st=acct.state(),pl=soloMatchPayload();
+    if(!pl||!st.signedIn||st.savedIds.has(pl.matchId)||autoTried.has(pl.matchId))return;
+    autoTried.add(pl.matchId);
+    acct.saveMatch(pl);
+  }
   const destroyViews=()=>{
     try{viewer?.destroy?.()}catch{}viewer=null;
     try{map?.remove?.()}catch{}map=null;
@@ -952,6 +1071,7 @@ function host(){
     if(dead)return;
     destroyViews();
     const u=baseUrl();
+    let st=acct.state();
     if(G.phase==='lobby'){
       let svg='';
       if(u&&hasCrypto()&&typeof qrcode==='function'){
@@ -969,6 +1089,7 @@ function host(){
           <div class="row" style="margin-top:18px">
             <button class="main" data-a="start">${n?'Start game':'Play solo'}</button>
             <button class="quiet" data-a="settings">Settings</button>
+            <button class="quiet" data-a="acct">${st.signedIn?'Stats':'Sign in'}</button>
           </div>
           <p class="note" style="margin-top:10px">${packLabel(G.pack)}, ${G.rounds} rounds, ${G.timer?G.timer+' sec':'no timer'}, ${G.unit==='mi'?'miles':'kilometers'}. ${n?(online()?'Ready to play.':'Connecting to phones...'):'Ready to play.'}</p>
         </div>
@@ -1010,16 +1131,27 @@ function host(){
       return;
     }
     // final scores
+    if(G.solo)maybeSaveSolo();
+    st=acct.state();
     const ranked=geoRank(G);
     const topPts=ranked[0]?.score||0;
     const winners=ranked.filter(p=>p.score===topPts);
+    const pl=soloMatchPayload();
+    const isSaved=pl&&st.savedIds.has(pl.matchId);
+    const saveNote=G.solo&&pl?(st.signedIn?(isSaved?'Saved to your stats.':st.saving?'Saving score...':st.authMsg||''):'Sign in to save this score.'):'';
     paint(`<div class="podium">
       <h1 data-say>${G.solo?topPts.toLocaleString('en-US')+' points':winners.length>1?'It is a tie!':esc(ranked[0]?.name||'Winner')+' wins!'}</h1>
       <p class="note" data-say>${G.rounds} rounds in ${esc(packLabel(G.pack))}. Max possible: ${(G.rounds*5000).toLocaleString('en-US')}.${G.solo&&G.best?(G.best.isNew?' New personal best!':` Your best is ${Number(G.best.score).toLocaleString('en-US')}.`):''}</p>
       <div class="lboard" tabindex="0" role="group" aria-label="Final standings" ${G.solo?'hidden':''}>${ranked.map(p=>`<div class="lb"><span>${geoPlace(ranked,p)}</span><i class="dot" style="background:${p.color}"></i><div><span class="nm">${esc(p.name)}</span><span class="dist">Total distance ${geoFmtDist(p.totalKm,G.unit)}</span></div><div class="pts">${p.score.toLocaleString('en-US')}</div></div>`).join('')}</div>
       <h2 style="font-size:1.17em">Where you were</h2>
       <div class="lboard" tabindex="0" role="group" aria-label="Where you were">${geoRecap(G).map(h=>`<div class="lb recap"><span>${h.round}</span><span class="nm">${esc(h.name)}</span><span class="dist">${h.best?(G.solo?'':esc(h.best.name)+', ')+geoAway(h.best.km,G.unit):'No guesses'}</span></div>`).join('')}</div>
-      <div class="row"><button class="main" data-a="again">Play again</button><a href="index.html">All games</a></div>
+      ${saveNote?`<p class="note" data-say>${esc(saveNote)}</p>`:''}
+      <div class="row">
+        <button class="main" data-a="again">Play again</button>
+        ${G.solo&&pl&&st.signedIn&&!isSaved&&!st.saving?`<button class="quiet" data-a="saveMatch">Save score</button>`:''}
+        <button class="quiet" data-a="acct">${st.signedIn?'View stats':pl?'Sign in to save':'Sign in'}</button>
+        <a href="index.html">All games</a>
+      </div>
     </div>`);
   }
   document.addEventListener('click',e=>{
@@ -1027,6 +1159,8 @@ function host(){
     const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
     const a=b.dataset.a,v=b.dataset.v;
     if(a==='settings')openSettings();
+    else if(a==='acct')openAccountDlg(acct,soloMatchPayload(),render);
+    else if(a==='saveMatch'){const pl=soloMatchPayload();if(pl)acct.saveMatch(pl)}
     else if(a==='close')dlg.close();
     else if(a==='pack'&&G.phase==='lobby'){G.pack=v;saveOpts();openSettings();pub();dropAhead()}
     else if(a==='rounds'&&(G.phase==='lobby'||+v>=roundNo())){G.rounds=+v;saveOpts();openSettings();pub();planAhead()}
@@ -1040,7 +1174,7 @@ function host(){
       if(G.phase==='guess')afterGuess();else{saveGame();render();pub()}
       if(dlg.open)openSettings();
     }
-    else if(a==='start'){G.solo=G.players.length===0;G.round=0;G.history=[];G.best=null;startRound()}
+    else if(a==='start'){G.solo=G.players.length===0;G.round=0;G.history=[];G.best=null;G.matchTs=Date.now();startRound()}
     else if(a==='retry')startRound();
     else if(a==='swap'){if(G.phase==='guess'&&!loading)startRound(true)}
     else if(a==='mapSize'){bigMap=!bigMap;b.textContent=bigMap?'Smaller map':'Bigger map';b.closest('.solo-grid').classList.toggle('big-map',bigMap);try{viewer?.resize?.()}catch{}}
@@ -1050,7 +1184,7 @@ function host(){
     else if(a==='lockSolo'&&soloPin){geoApplyGuess(G,SOLO_CID,G.round,soloPin.lat,soloPin.lng,true);geoReveal(G);saveGame();render();pub()}
     else if(a==='reveal'){geoReveal(G);saveGame();render();pub()}
     else if(a==='nextRound'){const r=geoNext(G);if(r==='next')startRound();else{if(r)noteBest();saveGame();render();pub()}}
-    else if(a==='again'){const old=G;G=geoFresh(old.room,old.ek,{pack:old.pack,rounds:old.rounds,timer:old.timer,unit:old.unit});G.used=old.used||[];G.go=old.go||0;G.seq=Math.max(G.seq,old.seq||0);G.players=old.players.filter(p=>p.cid!==SOLO_CID).map((p,i)=>({...p,color:GEO_COLORS[i%GEO_COLORS.length],score:0,totalKm:0,guess:null,last:null}));saveGame();render();pub();planAhead()}
+    else if(a==='again'){const old=G;G=geoFresh(old.room,old.ek,{pack:old.pack,rounds:old.rounds,timer:old.timer,unit:old.unit});G.used=old.used||[];G.go=old.go||0;G.seq=Math.max(G.seq,old.seq||0);G.players=old.players.filter(p=>p.cid!==SOLO_CID).map((p,i)=>({...p,color:GEO_COLORS[i%GEO_COLORS.length],score:0,totalKm:0,rounds:[],guess:null,last:null}));saveGame();render();pub();planAhead()}
     else if(a==='lobby')toLobby();
   });
   save('geo-tab',tab);
@@ -1074,12 +1208,25 @@ function phone(room,ek){
   if(!hasCrypto())return paint('<div class="phone" style="justify-content:center"><h1 data-say>Secure link needed</h1><p>Open this page over <code>https://</code> to join the game.</p></div>');
   const cid=load('geo-cid',null)||rid(12);save('geo-cid',cid);
   let S=null,at=0,sig='',busy='',pin=null,pinRound=0,map=null,marker=null,lastMode='',joinTimer=0,joinSeq=0,view=null,lastN=0,want=null;
+  const autoTried=new Set();
   const tx=(t,x={})=>send(ek,'t',{t,cid,...x});
   const txPin=(t,x={})=>{lastN=Math.max(Date.now(),lastN+1);return tx(t,{round:S.round,go:S.go,n:lastN,...x})};
   // Show the tap straight away and ignore older updates that crossed it on the way.
   const setLocked=v=>{want={go:S.go,v,until:Date.now()+1500};if(me())me().locked=v};
   const me=()=>S?.players?.find(p=>p.cid===cid)||null;
   const rankOf=()=>geoPlace(S.players,me());
+  const acct=createPinpointAccounts(()=>{if(S?.phase==='over')maybeSavePhone();if(dlg.open)acctDraw?.();else if(S?.phase==='lobby'||S?.phase==='over'){sig='';render()}});
+  function myMatchPayload(){
+    const p=me();
+    if(!S||S.phase!=='over'||!p||!S.matchId||!Array.isArray(p.roundScores)||p.roundScores.length!==S.rounds)return null;
+    return {matchId:S.matchId,mode:'multi',pack:S.pack,rounds:S.rounds,playerCount:S.players.length,place:rankOf(),totalKm:round2(p.totalKm),roundScores:p.roundScores};
+  }
+  function maybeSavePhone(){
+    const st=acct.state(),pl=myMatchPayload();
+    if(!pl||!st.signedIn||st.savedIds.has(pl.matchId)||autoTried.has(pl.matchId))return;
+    autoTried.add(pl.matchId);
+    acct.saveMatch(pl);
+  }
   const destroyMap=()=>{try{map?.remove?.()}catch{}map=null;marker=null};
   function mountGuessMap(){
     const el=$('pmap');if(!el||!S)return;
@@ -1113,10 +1260,10 @@ function phone(room,ek){
   }
   function render(){
     const lost=!S||Date.now()-at>11000;
-    const p=me();
+    const p=me();let st=acct.state();
     if(S&&S.phase==='guess'&&!S.loading&&pinRound!==S.go){pin=null;view=null;pinRound=S.go}
     const mode=lost&&!S?'find':!p?'join':S.phase==='guess'?(S.loading?'loading':p.locked?'locked':'guess'):S.phase;
-    const k=JSON.stringify([mode,lost,S?.solo,S?.players?.length>=GEO_MAX_PLAYERS,S?.go,S?.round,S?.rounds,S?.loading,p?.score,p?.locked,p?.last,S?.target?.name,busy]);
+    const k=JSON.stringify([mode,lost,S?.solo,S?.players?.length>=GEO_MAX_PLAYERS,S?.go,S?.round,S?.rounds,S?.loading,p?.score,p?.locked,p?.last,S?.target?.name,busy,S?.phase==='lobby'||S?.phase==='over'?[st.signedIn,st.saving,st.authMsg,st.savedIds.size]:0]);
     if(k===sig&&mode===lastMode)return;
     sig=k;lastMode=mode;
     if(mode==='find'){destroyMap();paint(`<div class="phone" style="justify-content:center"><h1 data-say>Finding the game...</h1><p>Keep the main screen open.</p></div>`);return}
@@ -1128,7 +1275,7 @@ function phone(room,ek){
       return;
     }
     const head=`<div class="me"><span><i class="dot" style="background:${p.color}"></i>${esc(p.name)}</span><span class="num">${p.score.toLocaleString('en-US')}</span></div>${lost?'<p class="warn" data-say>Lost the main screen. Reconnecting...</p>':''}`;
-    if(S.phase==='lobby'){destroyMap();paint(`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:8px"><h1 data-say>You are in</h1><p data-say>Waiting for the host to start.</p></div></div>`);return}
+    if(S.phase==='lobby'){destroyMap();paint(`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:12px"><h1 data-say>You are in</h1><p data-say>Waiting for the host to start.</p><div><button class="quiet" data-acct-open>${st.signedIn?'Stats':'Sign in'}</button></div></div></div>`);return}
     if(mode==='loading'){destroyMap();paint(`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:8px"><h2 data-say>Loading next place...</h2><p class="note">Watch the main screen.</p></div></div>`);return}
     if(mode==='guess'||mode==='locked'){
       destroyMap();
@@ -1146,16 +1293,24 @@ function phone(room,ek){
       return;
     }
     destroyMap();
+    maybeSavePhone();
+    st=acct.state();
     const rank=rankOf();
-    paint(`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:10px"><h1 data-say>${rank===1?(S.players.filter(x=>x.score===p.score).length>1?'You tied for first!':'You won!'):'Place '+rank+' of '+S.players.length}</h1><p class="note" data-say>Final score: ${p.score.toLocaleString('en-US')}</p></div></div>`);
+    const pl=myMatchPayload();
+    const isSaved=pl&&st.savedIds.has(pl.matchId);
+    const saveNote=pl?(st.signedIn?(isSaved?'Saved to your stats.':st.saving?'Saving score...':st.authMsg||''):'Sign in to save this score.'):'';
+    paint(`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:12px"><h1 data-say>${rank===1?(S.players.filter(x=>x.score===p.score).length>1?'You tied for first!':'You won!'):'Place '+rank+' of '+S.players.length}</h1><p class="note" data-say>Final score: ${p.score.toLocaleString('en-US')}</p>${saveNote?`<p class="note" data-say>${esc(saveNote)}</p>`:''}<div class="row" style="justify-content:center">${pl&&st.signedIn&&!isSaved&&!st.saving?`<button class="quiet" data-save-me>Save score</button>`:''}<button class="${st.signedIn||!pl?'quiet':'main'}" data-acct-open>${st.signedIn?'View stats':pl?'Sign in to save':'Sign in'}</button></div></div></div>`);
   }
   app.addEventListener('submit',e=>{
+    if(e.target?.id!=='fj')return;
     e.preventDefault();
     const nm=$('nm')?.value||'';busy='Joining...';clearTimeout(joinTimer);const mySeq=++joinSeq;
     tx('join',{name:nm});sig='';render();
     joinTimer=setTimeout(()=>{if(mySeq===joinSeq&&!me()){busy='That did not go through. Try again.';sig='';render()}},4000);
   });
   app.addEventListener('click',e=>{
+    if(e.target.closest('[data-acct-open]')){openAccountDlg(acct,myMatchPayload(),()=>{sig='';render()});return}
+    if(e.target.closest('[data-save-me]')){const pl=myMatchPayload();if(pl)acct.saveMatch(pl);return}
     if(e.target.closest('[data-lock]')&&pin&&S){
       if(!online()){busy='Reconnecting. Try again in a moment.';sig='';render();return}
       busy='';txPin('guess',pin);setLocked(true);sig='';render();
