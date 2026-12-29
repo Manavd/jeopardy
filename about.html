@@ -16,8 +16,9 @@ p,ul{margin:0}
 p+p,p+ul{margin-top:10px}
 ul{padding-left:20px;display:grid;gap:8px}
 a{color:var(--buzz)}
-.back{color:var(--soft);font-weight:700;text-decoration:none}
-.back:hover,.back:focus-visible{color:var(--ink);text-decoration:underline}
+.back{display:inline-block;padding:12px 0;margin:-12px 0;color:var(--soft);font-weight:700;text-decoration:none}
+.back:focus-visible{color:var(--ink);text-decoration:underline}
+@media(hover:hover){.back:hover{color:var(--ink);text-decoration:underline}}
 .note{color:var(--soft);font-size:15px}
 </style></head><body>
 <main>
