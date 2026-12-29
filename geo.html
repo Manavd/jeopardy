@@ -272,13 +272,16 @@ function geoPool(pack){
   const list=GEO_SPOTS.map((s,i)=>({...s,i})).filter(s=>s.r.includes(pack));
   return list.length?list:GEO_SPOTS.map((s,i)=>({...s,i}));
 }
-function geoPickSpot(G,randFn){
-  const all=geoPool(G.pack),fresh=all.filter(s=>!G.used.includes(s.i));
-  const pool=fresh.length?fresh:all;
-  if(!fresh.length)G.used=[];
-  const pick=pool[randFn(pool.length)];
-  G.used.push(pick.i);
-  return pick;
+// Prefer places not played yet, then anything but the last one. skip holds places already tried or waiting.
+function geoPickSpot(G,randFn,skip=new Set()){
+  const all=geoPool(G.pack).filter(s=>!skip.has(s.i)),fresh=all.filter(s=>!G.used.includes(s.i));
+  const older=all.filter(s=>s.i!==G.used[G.used.length-1]);
+  const pool=fresh.length?fresh:older.length?older:all;
+  return pool.length?pool[randFn(pool.length)]:null;
+}
+function geoUse(G,i){
+  if(geoPool(G.pack).every(s=>G.used.includes(s.i)))G.used=[];
+  if(!G.used.includes(i))G.used.push(i);
 }
 function geoStartRound(G,target,media,now=Date.now()){
   // go changes on every new place, so a swapped place in the same round drops old pins. dur is this round's own clock.
@@ -441,11 +444,13 @@ const pinInk=hex=>{
 const wakeReq=()=>{if(!document.hidden)navigator.wakeLock?.request('screen').catch(()=>{})};
 
 // ---- Free imagery fetchers (Panoramax 360 + Wikimedia Commons geotagged fallback)
-async function fetchPanoramax(spot){
+// Stop after ms, or straight away when sig is cancelled.
+const lim=(ms,sig)=>sig&&AbortSignal.any?AbortSignal.any([AbortSignal.timeout(ms),sig]):AbortSignal.timeout(ms);
+async function fetchPanoramax(spot,sig){
   const d=spot.d||0.04;
   const search=async(lat,lng,h)=>{
     const bbox=`${(lng-h).toFixed(4)},${(lat-h).toFixed(4)},${(lng+h).toFixed(4)},${(lat+h).toFixed(4)}`;
-    const r=await fetch(`https://api.panoramax.xyz/api/search?limit=12&bbox=${bbox}&filter=field_of_view=360`,{signal:AbortSignal.timeout(9000)});
+    const r=await fetch(`https://api.panoramax.xyz/api/search?limit=12&bbox=${bbox}&filter=field_of_view=360`,{signal:lim(5000,sig)});
     if(!r.ok)throw Error('pmx');
     return ((await r.json()).features||[]).filter(f=>{
       const fov=f?.properties?.['pers:interior_orientation']?.field_of_view||0;
@@ -476,10 +481,10 @@ function panoObj(f,spot){
     media:{kind:'pano',url:safeUrl(f.assets.sd.href,'',true),az,prev,next,by,src:'Panoramax',href:via,lic:f.properties?.license||'open license',licUrl:safeUrl(lic?.href,'https://panoramax.xyz/')},
   };
 }
-async function fetchCommons(spot){
+async function fetchCommons(spot,sig){
   const radius=Math.min(10000,Math.max(400,Math.round((spot.d||0.02)*111000)));
   const u=`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggsnamespace=6&ggscoord=${spot.lat}|${spot.lng}&ggsradius=${radius}&ggslimit=25&prop=imageinfo|coordinates&iiprop=url|size|mime|extmetadata&iiurlwidth=1280`;
-  const r=await fetch(u,{signal:AbortSignal.timeout(9000)});
+  const r=await fetch(u,{signal:lim(5000,sig)});
   if(!r.ok)throw Error('wmc');
   const pages=Object.values((await r.json()).query?.pages||{}).filter(p=>{
     const ii=p.imageinfo?.[0];
@@ -499,19 +504,59 @@ async function fetchCommons(spot){
     media:{kind:'photo',url:safeUrl(ii.thumburl||ii.url,'',true),by:strip(em.Artist?.value)||'Wikimedia Commons contributor',src:'Wikimedia Commons',href:safeUrl(ii.descriptionurl,'https://commons.wikimedia.org/'),lic:strip(em.LicenseShortName?.value)||'open license',licUrl:safeUrl(strip(em.LicenseUrl?.value),'https://commons.wikimedia.org/')},
   };
 }
-async function loadSpot(spot){
-  if(spot.p){try{return await fetchPanoramax(spot)}catch{}}
-  try{return await fetchCommons(spot)}catch{}
-  if(!spot.p){try{return await fetchPanoramax(spot)}catch{}}
+async function loadSpot(spot,sig){
+  if(spot.p){try{return await fetchPanoramax(spot,sig)}catch{}}
+  if(!sig?.aborted)try{return await fetchCommons(spot,sig)}catch{}
+  if(!spot.p&&!sig?.aborted){try{return await fetchPanoramax(spot,sig)}catch{}}
   throw Error('No image found for '+spot.n);
 }
-// Wait for the picture itself, so the clock starts when people can see it and a broken picture is skipped.
-function preload(media,ms=12000){
+// Pictures are downloaded once and kept in memory, so the viewer never fetches them a second time.
+const pics=new Map();
+const picSrc=url=>pics.get(url)?.src||url;
+const imgOk=src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(src);im.onerror=()=>no(Error('image'));im.src=src});
+function grabPic(media,sig,ms=15000){
+  const url=media.url,had=pics.get(url);if(had)return had.p;
+  const e={src:''};
+  e.p=(async()=>{
+    let src='';
+    try{
+      const r=await fetch(url,{signal:lim(ms,sig)});if(!r.ok)throw Error('image');
+      src=URL.createObjectURL(await r.blob());
+      e.src=await imgOk(src);
+    }catch(err){
+      if(src)URL.revokeObjectURL(src);
+      // A flat photo can still be shown when its server only allows plain image tags.
+      if(media.kind==='photo'&&err?.name==='TypeError'&&!sig?.aborted){e.src=await Promise.race([imgOk(url),new Promise((_,no)=>setTimeout(no,ms,Error('slow')))]);return}
+      throw err;
+    }
+  })();
+  pics.set(url,e);
+  e.p.catch(()=>{if(pics.get(url)===e)pics.delete(url)});
+  return e.p;
+}
+function trimPics(keep,max=8){
+  for(const [url,e] of pics){
+    if(pics.size<=max)return;
+    if(!e.src||keep.has(url))continue;
+    if(e.src!==url)URL.revokeObjectURL(e.src);
+    pics.delete(url);
+  }
+}
+// Try places until one works. If one is slow, start a second alongside it and take whichever lands first.
+function geoRace(pick,get,{ctl=new AbortController(),gap=3500,tries=5,onRetry}={}){
   return new Promise((ok,no)=>{
-    const im=new Image();if(media.kind==='pano')im.crossOrigin='anonymous';
-    const t=setTimeout(ok,ms);
-    im.onload=()=>{clearTimeout(t);ok()};im.onerror=()=>{clearTimeout(t);no(Error('image'))};
-    im.src=media.url;
+    let live=0,n=0,done=false,timer=0;
+    const end=(f,v)=>{if(done)return;done=true;clearTimeout(timer);f(v);ctl.abort()};
+    const go=()=>{
+      clearTimeout(timer);if(done||live>=2)return;
+      const spot=n<tries?pick():null;
+      if(!spot){if(!live)end(no,Error('none'));return}
+      if(n++)onRetry?.();
+      live++;timer=setTimeout(go,gap);
+      get(spot,ctl.signal).then(g=>end(ok,{...g,i:spot.i}),()=>{live--;go()});
+    };
+    ctl.signal.addEventListener('abort',()=>end(no,Error('stopped')));
+    go();
   });
 }
 
@@ -590,6 +635,7 @@ function host(){
   let G=old&&old.v===1&&isKey(old.ek)&&typeof old.room==='string'&&Array.isArray(old.players)&&Date.now()-(old.ts||0)<=GEO_TTL?old:geoFresh(rid(5),mkKey(),saved);
   G.loading=false;
   let dead=false,last={},net=null,wasOn='',loading=false,loadErr=G.phase==='guess'&&!G.media?'Could not load a place right now. Try again.':'',viewer=null,map=null,soloPin=null,soloMarker=null,soloView=null,job=0,stepping=false;
+  let ready=[],fill=null,fails=0,planT=0;const steps=new Map(),thrifty=!!navigator.connection?.saveData;
   const SOLO_CID='solohost0001';
   if(G.solo&&G.phase==='guess')soloPin=G.players[0]?.guess||null;
   const roundNo=()=>G.round+(G.phase==='guess'&&!G.target?1:0);
@@ -616,44 +662,80 @@ function host(){
     if(!dlg.open)dlg.showModal();
   }
   const seat=p=>`<div class="seat ${isOn(p)?'':'off'}"><i class="dot" style="background:${p.color}"></i><span>${esc(p.name)}</span><button data-a="kick" data-cid="${esc(p.cid)}" aria-label="Remove ${esc(p.name)}">X</button></div>`;
+  // Places are fetched ahead and wait here, on this screen only. They are never saved or sent to phones.
+  const wanted=()=>({lobby:1,guess:roundNo()<G.rounds?2:1,reveal:G.round<G.rounds?1:0}[G.phase]||0);
+  function planAhead(){
+    clearTimeout(planT);
+    if(dead||thrifty||fill||fails>=3||ready.length>=wanted())return;
+    planT=setTimeout(()=>{if(!dead&&!fill&&ready.length<wanted())findPlace()},fails?15000:800);
+  }
+  function findPlace(){
+    const f={ctl:new AbortController(),slow:false},pack=G.pack,tried=new Set(ready.map(x=>x.i));
+    fill=f;
+    f.p=geoRace(()=>{const s=geoPickSpot(G,randInt,tried);if(s)tried.add(s.i);return s},async(spot,sig)=>{
+      const g=await loadSpot(spot,sig);await grabPic(g.media,sig);return g;
+    },{ctl:f.ctl,onRetry(){f.slow=true;const el=$('load-note');if(el&&fill===f)el.textContent=loadText()}}).then(g=>{
+      if(fill!==f)return;
+      fill=null;fails=0;ready.push({...g,pack});
+      trimPics(new Set([G.media?.url,G.start?.url,...ready.map(x=>x.media.url)]));
+    },()=>{if(fill===f){fill=null;fails++}}).then(planAhead);
+    return f;
+  }
+  function dropAhead(){
+    const f=fill;fill=null;f?.ctl.abort();fails=0;
+    ready=ready.filter(x=>x.pack===G.pack);planAhead();
+  }
+  const loadText=()=>fill?.slow?'Still looking, trying another place...':`Finding a place in ${packLabel(G.pack)}...`;
   function toLobby(){
     job++;loading=false;G.loading=false;loadErr='';
     if(dlg.open)dlg.close();
     G.phase='lobby';G.solo=false;G.round=0;G.target=null;G.media=null;G.deadline=0;G.players=G.players.filter(p=>p.cid!==SOLO_CID);
-    saveGame();render();pub();
+    saveGame();render();pub();planAhead();
   }
   async function startRound(swap=false){
     const my=++job;
     if(swap&&G.target)G.round--;
-    destroyViews();loading=true;G.loading=true;loadErr='';soloPin=null;soloView=null;G.deadline=0;
+    destroyViews();loadErr='';soloPin=null;soloView=null;G.deadline=0;steps.clear();
     for(const p of G.players)p.guess=null;
     if(G.solo&&!G.players.length)geoJoin(G,SOLO_CID,'You');
-    G.phase='guess';G.media=null;G.target=null;saveGame();render();pub();
-    if(!geoPool(G.pack).some(s=>!G.used.includes(s.i)))G.used=[];
-    const prevUsed=[...G.used],tried=new Set();
-    let got=null,wonIdx=null;
-    for(let i=0;i<5&&!got;i++){
-      const spot=geoPickSpot(G,randInt);
-      if(tried.has(spot.i))continue;
-      tried.add(spot.i);
-      try{const g=await loadSpot(spot);await preload(g.media);got=g;wonIdx=spot.i}catch{}
+    G.phase='guess';G.media=null;G.target=null;
+    if(!ready.length){
+      loading=true;G.loading=true;fails=0;saveGame();render();pub();
+      const joined=!!fill;
+      await (fill||findPlace()).p;
       if(my!==job||dead)return;
+      // The search we joined may have been on its last try, so give this round a full one.
+      if(!ready.length&&joined){await (fill||findPlace()).p;if(my!==job||dead)return}
+      loading=false;G.loading=false;
     }
-    G.used=wonIdx!=null?(prevUsed.includes(wonIdx)?prevUsed:[...prevUsed,wonIdx]):prevUsed;
-    loading=false;G.loading=false;
+    const got=ready.shift();
     if(!got){loadErr='Could not load a place right now. Try again.';saveGame();render();pub();return}
+    geoUse(G,got.i);
     geoStartRound(G,got.target,got.media);
-    saveGame();render();pub();
+    saveGame();render();pub();planAhead();
+  }
+  function loadStep(url){
+    let p=steps.get(url);
+    if(!p){
+      p=(async()=>{
+        const r=await fetch(url,{signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error('step');
+        const f=await r.json();if(!safeUrl(f?.assets?.sd?.href,'',true)||!Array.isArray(f?.geometry?.coordinates))throw Error('step');
+        const {media}=panoObj(f,{n:''});await grabPic(media);
+        trimPics(new Set([G.media?.url,G.start?.url,media.url,...ready.map(x=>x.media.url)]));
+        return media;
+      })();
+      steps.set(url,p);p.catch(()=>{if(steps.get(url)===p)steps.delete(url)});
+    }
+    return p;
   }
   async function stepPano(url){
     if(stepping||!url||!/^https:\/\/api\.panoramax\.xyz\//.test(url)||G.phase!=='guess'||G.media?.kind!=='pano')return;
-    const go=G.go;stepping=true;
-    try{
-      const r=await fetch(url,{signal:AbortSignal.timeout(8000)});if(!r.ok)return;
-      const f=await r.json();if(!safeUrl(f?.assets?.sd?.href,'',true)||!Array.isArray(f?.geometry?.coordinates))return;
-      if(dead||G.phase!=='guess'||G.go!==go||!G.target)return;
-      showPano(panoObj(f,G.target).media);
-    }catch{}finally{stepping=false}
+    const go=G.go;stepping=true;drawSteps();
+    let media=null;
+    try{media=await loadStep(url)}catch{}
+    stepping=false;
+    if(dead||G.phase!=='guess'||G.go!==go||!G.target)return;
+    if(media)showPano(media);else drawSteps();
   }
   // Swap the picture but keep facing the same compass direction.
   function showPano(media){
@@ -672,7 +754,7 @@ function host(){
       try{
         viewer=pannellum.viewer(el,{
           type:'equirectangular',
-          panorama:G.media.url,
+          panorama:picSrc(G.media.url),
           autoLoad:true,
           crossOrigin:'anonymous',
           showZoomCtrl:true,
@@ -691,10 +773,14 @@ function host(){
         render();
       }
     }
-    const bar=$('step-bar');
-    if(bar){
-      bar.innerHTML=(G.media.prev?'<button data-a="prev">Step back</button>':'')+(G.media.next?'<button data-a="next">Step forward</button>':'')+(G.start&&G.start.url!==G.media.url?'<button data-a="origin">Back to start</button>':'');
-    }
+    drawSteps();
+    const ahead=G.media.next,go=G.go;
+    if(ahead&&G.media.kind==='pano'&&!thrifty)setTimeout(()=>{if(!dead&&G.phase==='guess'&&G.go===go&&G.media?.next===ahead)loadStep(ahead).catch(()=>{})},600);
+  }
+  function drawSteps(){
+    const bar=$('step-bar');if(!bar||!G.media)return;
+    const off=stepping?'disabled':'';
+    bar.innerHTML=(G.media.prev?`<button data-a="prev" ${off}>Step back</button>`:'')+(G.media.next?`<button data-a="next" ${off}>Step forward</button>`:'')+(G.start&&G.start.url!==G.media.url?`<button data-a="origin" ${off}>Back to start</button>`:'');
   }
   function mountSoloMap(){
     const el=$('solo-map');if(!el)return;
@@ -805,7 +891,7 @@ function host(){
       const dur=G.dur??G.timer;
       const bar=G.deadline?`<div class="timer"><i style="animation-duration:${dur}s;animation-delay:-${Math.max(0,(Date.now()-(G.deadline-dur*1000))/1000)}s"></i></div><span id="clk" class="note">${Math.max(0,Math.ceil((G.deadline-Date.now())/1000))} sec</span>`:'';
       const photoUrl=safeUrl(G.media?.url,'',true);
-      const mediaHtml=loading?`<div class="load-msg"><p>Finding a place in ${esc(packLabel(G.pack))}...</p></div>`:loadErr?`<div class="load-msg"><div><p>${esc(loadErr)}</p><div class="row" style="justify-content:center;margin-top:12px"><button class="main" data-a="retry">Try another place</button></div></div></div>`:G.media?.kind==='photo'&&photoUrl?`<img id="photo" src="${esc(photoUrl)}" alt="Mystery location">`:`<div id="pano"></div><div class="step-bar" id="step-bar"></div>`;
+      const mediaHtml=loading?`<div class="load-msg"><p id="load-note" role="status">${esc(loadText())}</p></div>`:loadErr?`<div class="load-msg"><div><p>${esc(loadErr)}</p><div class="row" style="justify-content:center;margin-top:12px"><button class="main" data-a="retry">Try another place</button></div></div></div>`:G.media?.kind==='photo'&&photoUrl?`<img id="photo" src="${esc(picSrc(photoUrl))}" alt="Mystery location">`:`<div id="pano"></div><div class="step-bar" id="step-bar"></div>`;
       const top=`<div class="row top"><div class="row"><h2 id="rno">Round ${roundNo()} of ${G.rounds}</h2>${bar}</div><div class="row">${G.solo?'':`<span class="note" id="lockn">${esc(waitText())}</span>`}<button class="quiet" data-a="swap" ${loading||loadErr?'disabled':''}>Different place</button>${G.solo?'':`<button data-a="reveal" ${loading||loadErr?'disabled':''}>Reveal now</button>`}<button class="quiet" data-a="settings">Settings</button><a href="index.html">All games</a></div></div>`;
       if(G.solo&&!loading&&!loadErr&&G.media){
         app.innerHTML=`<div class="stage">${top}<div class="solo-grid"><div class="viewer-wrap">${mediaHtml}</div><div class="map-col"><div class="mapbox"><div id="solo-map"></div></div><button id="lock-solo" class="main" data-a="lockSolo" ${soloPin?'':'disabled'}>Lock in guess</button></div></div></div>`;
@@ -854,8 +940,8 @@ function host(){
     const a=b.dataset.a,v=b.dataset.v;
     if(a==='settings')openSettings();
     else if(a==='close')dlg.close();
-    else if(a==='pack'&&G.phase==='lobby'){G.pack=v;saveOpts();openSettings();pub()}
-    else if(a==='rounds'&&(G.phase==='lobby'||+v>=roundNo())){G.rounds=+v;saveOpts();openSettings();pub()}
+    else if(a==='pack'&&G.phase==='lobby'){G.pack=v;saveOpts();openSettings();pub();dropAhead()}
+    else if(a==='rounds'&&(G.phase==='lobby'||+v>=roundNo())){G.rounds=+v;saveOpts();openSettings();pub();planAhead()}
     else if(a==='timer'){G.timer=+v;saveOpts();openSettings();pub()}
     else if(a==='unit'){G.unit=v;saveOpts();openSettings();pub()}
     else if(a==='url'){const x=$('u')?.value.trim();if(/^https?:\/\//.test(x)){save('jgn-url',x);render()}}
@@ -875,13 +961,13 @@ function host(){
     else if(a==='lockSolo'&&soloPin){geoApplyGuess(G,SOLO_CID,G.round,soloPin.lat,soloPin.lng,true);geoReveal(G);saveGame();render();pub()}
     else if(a==='reveal'){geoReveal(G);saveGame();render();pub()}
     else if(a==='nextRound'){const r=geoNext(G);if(r==='next')startRound();else{if(r)noteBest();saveGame();render();pub()}}
-    else if(a==='again'){const old=G;G=geoFresh(old.room,old.ek,{pack:old.pack,rounds:old.rounds,timer:old.timer,unit:old.unit});G.used=old.used||[];G.go=old.go||0;G.seq=Math.max(G.seq,old.seq||0);G.players=old.players.filter(p=>p.cid!==SOLO_CID).map((p,i)=>({...p,color:GEO_COLORS[i%GEO_COLORS.length],score:0,totalKm:0,guess:null,last:null}));saveGame();render();pub()}
+    else if(a==='again'){const old=G;G=geoFresh(old.room,old.ek,{pack:old.pack,rounds:old.rounds,timer:old.timer,unit:old.unit});G.used=old.used||[];G.go=old.go||0;G.seq=Math.max(G.seq,old.seq||0);G.players=old.players.filter(p=>p.cid!==SOLO_CID).map((p,i)=>({...p,color:GEO_COLORS[i%GEO_COLORS.length],score:0,totalKm:0,guess:null,last:null}));saveGame();render();pub();planAhead()}
     else if(a==='lobby')toLobby();
   });
   save('geo-tab',tab);
   addEventListener('storage',e=>{
     if(e.key==='geo-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){
-      dead=true;destroyViews();conns.forEach(c=>c.end());
+      dead=true;dropAhead();destroyViews();conns.forEach(c=>c.end());
       app.innerHTML='<div class="phone" style="justify-content:center"><h1>Pinpoint is open in another tab</h1><p>Keep playing in the newest tab.</p><p><a href="geo.html">Use this tab</a></p></div>';
     }
   });
@@ -889,7 +975,7 @@ function host(){
   connect(()=>[{key:G.ek,ch:'t'}],onMsg,()=>{if(dead)return;const n=online();if(n!==net){net=n;if(G.phase==='lobby')render()}pub()});
   setInterval(updateClock,250);
   setInterval(()=>{if(dead)return;const s=G.players.map(isOn).join();if(s!==wasOn){wasOn=s;if(G.phase==='lobby')render()}pub()},2500);
-  saveGame();render();
+  saveGame();render();planAhead();
 }
 
 // ================= PHONE =================

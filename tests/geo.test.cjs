@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const html = fs.readFileSync('geo.html', 'utf8');
 const src =
   html.slice(html.indexOf('// ---- Pinpoint rules.'), html.indexOf('// ---- Pinpoint network:')) +
-  '\nglobalThis.geo={GEO_MAX_PLAYERS,GEO_COLORS,GEO_SPOTS,geoValidCoord,geoDistKm,geoScore,geoFmtDist,geoInitials,geoFresh,geoJoin,geoPool,geoPickSpot,geoStartRound,geoApplyGuess,geoUnlockGuess,geoReveal,geoNext,geoRank,geoTimeout,geoPublicView,geoAway,geoWrapLng,geoAllIn,geoFreshMsg,geoPlace,geoRecap,geoCleanState};';
+  '\nglobalThis.geo={GEO_MAX_PLAYERS,GEO_COLORS,GEO_SPOTS,geoValidCoord,geoDistKm,geoScore,geoFmtDist,geoInitials,geoFresh,geoJoin,geoPool,geoPickSpot,geoUse,geoStartRound,geoApplyGuess,geoUnlockGuess,geoReveal,geoNext,geoRank,geoTimeout,geoPublicView,geoAway,geoWrapLng,geoAllIn,geoFreshMsg,geoPlace,geoRecap,geoCleanState};';
 const ctx = { console, Date, Math };
 vm.createContext(ctx);
 vm.runInContext(src, ctx);
@@ -306,4 +306,47 @@ test('geoCleanState keeps real host updates intact and strips injected markup', 
   assert(!JSON.stringify(bad).includes('onerror'));
   assert.equal(g.geoCleanState({ phase: x, players: [] }), null);
   assert.equal(g.geoCleanState({ phase: 'lobby' }), null);
+});
+
+test('geoPickSpot skips waiting places, avoids repeats, and starts over once a pack is used up', () => {
+  const G = g.geoFresh('abcde', 'A'.repeat(43), { pack: 'us' });
+  const n = g.geoPool('us').length, seen = new Set();
+  for (let k = 0; k < n; k++) {
+    const s = g.geoPickSpot(G, () => 0);
+    assert(!seen.has(s.i), 'no repeats inside a pack');
+    seen.add(s.i);
+    g.geoUse(G, s.i);
+  }
+  const last = G.used[G.used.length - 1];
+  const again = g.geoPickSpot(G, m => m - 1);
+  assert.notEqual(again.i, last, 'not the same place twice in a row');
+  g.geoUse(G, again.i);
+  assert.deepEqual([...G.used], [again.i]);
+  assert.equal(g.geoPickSpot(G, () => 0, new Set(g.geoPool('us').map(s => s.i))), null);
+});
+
+test('geoRace moves past failures, overtakes a stalled place, and gives up cleanly', async () => {
+  const src = html.slice(html.indexOf('function geoRace('), html.indexOf('// ---- MapLibre & Pannellum helpers'));
+  const c = { Promise, Error, setTimeout, clearTimeout, AbortController };
+  vm.createContext(c);
+  vm.runInContext(src + '\nglobalThis.geoRace=geoRace;', c);
+  const picker = () => { let i = 0; return () => ({ i: i++ }); };
+
+  const a = await c.geoRace(picker(), async s => { if (s.i < 2) throw Error('x'); return { ok: 1 }; });
+  assert.equal(a.i, 2);
+
+  let stalled, retries = 0;
+  const b = await c.geoRace(picker(), (s, sig) => s.i === 0 ? new Promise(() => { stalled = sig; }) : Promise.resolve({}), { gap: 20, onRetry: () => retries++ });
+  assert.equal(b.i, 1);
+  assert.equal(retries, 1);
+  assert.equal(stalled.aborted, true, 'the loser is cancelled');
+
+  let calls = 0;
+  await assert.rejects(c.geoRace(picker(), async () => { calls++; throw Error('x'); }));
+  assert.equal(calls, 5);
+
+  const ctl = new AbortController();
+  const p = c.geoRace(picker(), () => new Promise(() => {}), { ctl });
+  ctl.abort();
+  await assert.rejects(p);
 });
