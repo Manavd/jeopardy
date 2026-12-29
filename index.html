@@ -200,8 +200,6 @@ body.kb{--bg:#4a1526;--deep:#2e0a16;--tile:#6e2238;--hi:#96384f;--soft:#f3d3c4;-
 .hex.half{background:var(--t1);color:var(--deep)}
 .say{font:clamp(32px,4.6vw,60px)/1.1 "Lilita One",Rubik,sans-serif;overflow-wrap:anywhere}
 .tq form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
-.ideas{gap:8px}
-.ideas button{font-weight:500;font-size:15px;padding:6px 12px}
 .tq ol{list-style:none;margin:0;padding:0;max-height:40vh;overflow-y:auto}
 .tq li{display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:8px;padding:8px 0;border-top:1px solid var(--tile);overflow-wrap:anywhere}
 .tq b.yes{color:var(--buzz)}
@@ -2962,7 +2960,7 @@ function launcher(){
 function twenty(){
   document.title='20 Questions';
   let S=load('tq-round',null),F=null,busy='',note='',peek=false,rec=load('tq-rec',{w:0,p:0}),retryTimer=0,roundSeq=0;
-  const rand=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n,IDEAS=['Are they alive?','Is it a woman?','Are they American?','Are they a musician?','Are they an actor?','Are they an athlete?','Are they over 50?','Were they born before 1900?'];
+  const rand=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
   const J=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(r.status);return r.json()};
   // when every built-in name has been played, use last month's most-read people on Wikipedia
   async function more(used){
@@ -3002,7 +3000,7 @@ function twenty(){
     else{
       p=`<p class="note" data-say>${last?'Turn 20. Make your final guess.':`Turn ${n+1} of 20`}</p><div class="say" data-say="${!busy&&!peek&&prev?`Answer ${n}: ${esc(prev.a)}`:''}">${busy?esc(busy):peek?esc(S.n):prev?esc(prev.a)+(/^(Yes|No)$/.test(prev.a)?'!':''):'Ask away'}</div>`;
       if(S.mode==='us')p+=last?'<p>Say your guess out loud.</p><div class="row"><button class="main" data-h="Correct">They got it</button><button data-h="No" data-hg>They didn\'t</button></div>':`<div class="row">${['Yes','No','Sort of'].map(a=>`<button data-h="${a}">${a}</button>`).join('')}</div><div class="row"><button class="main" data-h="Correct">They guessed it</button><button data-h="No" data-hg>Wrong guess</button></div>`;
-      else p+=`<form id="tf"><input id="q" maxlength="200" autocomplete="off" aria-label="${last?'Your final guess':'Your question'}" placeholder="${last?'Who is it?':'Are they alive?'}"><button class="main" ${busy||!F?'disabled':''}>${last?'Final guess':'Ask'}</button></form>${last?'':`<div class="row ideas">${IDEAS.filter(x=>!L.some(y=>y.q===x)).slice(0,n<2?8:4).map(x=>`<button data-i="${esc(x)}">${esc(x)}</button>`).join('')}</div>`}`;
+      else p+=`<form id="tf"><input id="q" maxlength="200" autocomplete="off" aria-label="${last?'Your final guess':'Your question'}" placeholder="${last?'Who is it?':'Are they alive?'}"><button class="main" ${busy||!F?'disabled':''}>${last?'Final guess':'Ask'}</button></form>`;
       p+=`<div class="row">${S.mode==='us'?`<button class="quiet" data-peek>${peek?'Hide the name':'Show the name'}</button>`:last?'':`<button class="quiet" data-g ${busy||!F?'disabled':''}>This is my guess</button>`}${S.mode==='us'&&n?'<button class="quiet" data-un>Undo</button>':''}<button class="quiet" data-up>Give up</button></div><p data-say>${esc(note)}</p>`;
     }
     if(L.length)p+=`<ol>${L.map((x,i)=>`<li><span class="note">${i+1}</span><span>${x.g?'Guess: ':''}${esc(x.q)}</span><b class="${cls(x.a)}">${esc(x.a)}</b></li>`).reverse().join('')}</ol>`;
@@ -3011,7 +3009,6 @@ function twenty(){
   app.addEventListener('submit',e=>{e.preventDefault();ask(false)});
   app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
     if(d.m)start(d.m);
-    else if(d.i&&$('q')){$('q').value=d.i;ask(false)}
     else if('g' in d)ask(true);
     else if('up' in d){if(b.textContent==='Give up'){b.textContent='Sure? Tap again';say('Sure? Press again to give up.');setTimeout(()=>{if(b.isConnected)b.textContent='Give up'},3000)}else finish(false)}
     else if('peek' in d){peek=!peek;draw()}
