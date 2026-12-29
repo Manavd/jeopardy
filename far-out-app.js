@@ -6,7 +6,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 
 // ---- Far Out rules. Tested directly by tests/far-out.test.cjs.
-const FO_MAX_PLAYERS=12,FO_DAILY=7,FO_SECS=30,FO_LIVES=3,FO_GRACE=900;
+const FO_MAX_PLAYERS=12,FO_DAILY=7,FO_SECS=25,FO_LIVES=3,FO_GRACE=900;
 const FO_TIERS=[{n:'Obvious',p:10},{n:'Common',p:25},{n:'Uncommon',p:45},{n:'Rare',p:70},{n:'Far out',p:100}];
 const FO_COLORS=['#e63946','#2a9d8f','#e9c46a','#457b9d','#f4a261','#8338ec','#06d6a0','#ff006e','#3a86ff','#fb8500','#8ac926','#9b5de5'];
 // How far a share of the maximum score gets you.
@@ -60,17 +60,22 @@ function foEdits(a,b,max){
   }
   return p[b.length];
 }
-// The number of the matching answer, or -1. Small typos pass when only one answer is that close.
-function foCheck(q,text,lex){
+// The number of the answer this names outright, or -1. Plurals and other names for the same thing count.
+function foExact(q,text){
   const k=foNorm(text).slice(0,60);if(!k)return -1;
   const tries=[k,foStrip(k,q.drop)];
   for(const t of [...tries]){if(/[^s]s$/.test(t))tries.push(t.slice(0,-1));if(/es$/.test(t))tries.push(t.slice(0,-2));if(/ies$/.test(t))tries.push(t.slice(0,-3)+'y');tries.push(t.replace(/ /g,''))}
   for(const t of tries)if(q.map.has(t))return q.map.get(t);
-  if(lex?.has(k))return -1;
-  const max=k.length<5?0:k.length<9?1:2;if(!max)return -1;
+  return -1;
+}
+// The same, but a misspelling also finds the answer it was meant to be, when only one is that close.
+function foCheck(q,text,lex){
+  const e=foExact(q,text);if(e>=0)return e;
+  const k=foNorm(text).slice(0,60);if(k.length<3||lex?.has(k))return -1;
+  const max=k.length<7?1:k.length<12?2:3;
   let best=max+1,hit=-1;
   for(const [key,i] of q.map){
-    if(key.length<5||key[0]!==k[0])continue;
+    if(key.length<3||key[0]!==k[0])continue;
     const d=Math.min(foEdits(k,key,max),key.includes(' ')?foEdits(k,key.replace(/ /g,''),max):99);
     if(d<best){best=d;hit=i}else if(d===best&&d<=max&&i!==hit)hit=-2;
   }
@@ -78,11 +83,23 @@ function foCheck(q,text,lex){
 }
 const foDay=(d=new Date())=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
 function foSeeded(seed){let s=seed>>>0;return ()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/2**32}}
-// The same seven for everyone on a given date. Nothing repeats until the whole list has been used.
-function foDaily(day,ids,n=FO_DAILY){
-  const span=Math.max(1,Math.floor(ids.length/n)),rnd=foSeeded(Math.floor(day/span)*7919+17),a=[...ids].sort();
+function foShuffle(a,seed){
+  const rnd=foSeeded(seed);a=[...a];
   for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
-  const at=(day%span)*n;return a.slice(at,at+n);
+  return a;
+}
+// Spread the place questions out evenly so no day is all maps.
+function foSpread(a,places){
+  const at=new Map();
+  for(const g of [a.filter(i=>places.includes(i)),a.filter(i=>!places.includes(i))])g.forEach((id,k)=>at.set(id,(k+.5)/g.length));
+  return [...a].sort((x,y)=>at.get(x)-at.get(y));
+}
+// A new seven every day, the same for everyone on that date. The list is used up before anything repeats.
+// It is dealt in two halves that never mix, so a question from the end of one round cannot come straight back at the start of the next.
+function foDaily(day,ids,places=[],n=FO_DAILY){
+  const span=Math.max(1,Math.floor(ids.length/n)),half=Math.floor(span/2)*n,round=Math.floor(day/span);
+  const all=foSpread(foShuffle([...ids].sort(),41),places),deal=(a,k)=>foSpread(foShuffle(a,round*7919+k),places);
+  const at=(day%span)*n;return [...deal(all.slice(0,half),17),...deal(all.slice(half),18)].slice(at,at+n);
 }
 // A question nobody has had lately. Today's daily questions are kept back so they are not spoiled.
 function foPick(ids,used,hold,rand){
@@ -120,21 +137,26 @@ function foJoin(G,cid,rawName){
   if(i>=0){if(clean&&G.phase==='lobby')G.players[i].name=foUniqueName(G,clean,i+1,i);return true}
   if(G.players.length>=FO_MAX_PLAYERS)return false;
   const taken=new Set(G.players.map(p=>p.color));
-  G.players.push({cid,name:foUniqueName(G,clean,G.players.length+1),color:FO_COLORS.find(c=>!taken.has(c)),score:0,ans:null,n:0,miss:0,last:null});
+  G.players.push({cid,name:foUniqueName(G,clean,G.players.length+1),color:FO_COLORS.find(c=>!taken.has(c)),score:0,ans:null,n:0,miss:0,fix:null,last:null});
   return true;
 }
 function foAsk(G,q,now=Date.now()){
   G.phase='ask';G.round++;G.go++;G.qid=q.id;G.q=q.q;G.dur=G.timer;G.deadline=now+G.timer*1000;
-  for(const p of G.players){p.ans=null;p.miss=0;p.last=null}
+  for(const p of G.players){p.ans=null;p.miss=0;p.fix=null;p.last=null}
 }
 // One accepted answer each. Anything not on the list can be tried again until time runs out.
+// A misspelling is sent back corrected for the player to confirm, unless time is nearly up.
 function foAnswer(G,q,cid,m,lex,now=Date.now()){
   const p=G.players.find(x=>x.cid===cid);
-  if(!p||G.phase!=='ask'||q?.id!==G.qid||m.go!==G.go||typeof m.text!=='string'||!Number.isFinite(m.n)||m.n<=p.n&&p.n!==0||now>G.deadline+FO_GRACE)return '';
+  if(!p||G.phase!=='ask'||q?.id!==G.qid||m.go!==G.go||typeof m.text!=='string'||!Number.isFinite(m.n)||now>G.deadline+FO_GRACE)return '';
+  const late=now>G.deadline-1500;
+  if(!p.ans&&p.fix?.n===m.n&&!late)return 'fix';
+  if(m.n<=p.n&&p.n!==0&&p.fix?.n!==m.n)return '';
   if(p.ans)return 'in';
-  p.n=m.n;
-  const i=foCheck(q,m.text.slice(0,60),lex);
+  p.n=m.n;p.fix=null;
+  const text=m.text.slice(0,60),i=foCheck(q,text,lex);
   if(i<0){p.miss=m.n;return 'miss'}
+  if(!late&&foExact(q,text)<0){p.fix={n:m.n,a:q.ans[i].a};return 'fix'}
   p.ans={i,a:q.ans[i].a,t:q.ans[i].t};p.miss=0;return 'in';
 }
 const foAllIn=G=>G.players.length>0&&G.players.every(p=>p.ans);
@@ -266,7 +288,23 @@ function sky(score,max,from=score){
 const fly=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>app.querySelectorAll('[data-to]').forEach(e=>{e.style[e.classList.contains('ship')?'left':'width']=e.dataset.to+'%'})));
 const lvl=t=>`<span class="lvl" aria-hidden="true">${[0,1,2,3,4].map(i=>`<i class="${t!=null&&i<=t?'on':''}"></i>`).join('')}</span>`;
 const clockBar=(end,dur)=>`<div class="timer"><i style="animation-duration:${dur}s;animation-delay:-${Math.max(0,(Date.now()-(end-dur*1000))/1000)}s"></i></div>`;
-const clockRow=(end,dur)=>`<div class="clock">${clockBar(end,dur)}<span id="clk" class="note"></span></div>`;
+const clockRow=(end,dur)=>`<div class="clock"><span id="clk" class="num count" aria-hidden="true"></span>${clockBar(end,dur)}</div>`;
+// The answer bar at the bottom of every question: seconds left, the box, and the time running out underneath.
+const ansBar=(end,dur,key,val='')=>`<form id="fa" class="bar"><span class="num count" id="clk" aria-hidden="true"></span><input id="ans" data-focus aria-label="Your answer" aria-describedby="msg" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="${key}" placeholder="Your answer" value="${esc(val)}"><button class="main" id="go">Launch</button>${clockBar(end,dur)}</form>`;
+const fixText=a=>`Fixed to "${a}". Launch again to confirm.`;
+const missText=typed=>`"${typed.slice(0,24)}" is not on our list. Try another.`;
+// Put the corrected spelling in the box, ready to send again.
+function putFix(a){const el=$('ans');if(!el)return;el.value=a;armGo();if(document.activeElement===el)try{el.setSelectionRange(a.length,a.length)}catch{}}
+const armGo=()=>$('go')?.classList.toggle('idle',!$('ans').value.trim());
+document.addEventListener('input',e=>{if(e.target.id==='ans'){armGo();const m=$('msg');if(m)m.textContent=''}});
+function showSecs(el,n){
+  const was=el.textContent;if(n===10&&was&&was!=='10')say('10 seconds left.');
+  el.textContent=n;el.classList.toggle('hurry',n<=5);
+}
+// Keep the answer bar above the on-screen keyboard. Not every phone shrinks the page for it.
+const fit=()=>{const v=window.visualViewport;if(!v||v.scale>1.01)return;document.documentElement.style.setProperty('--seen',Math.round(v.height)+'px');if(app.querySelector('.asking'))scrollTo(0,0)};
+window.visualViewport?.addEventListener('resize',fit);fit();
+const QUIPS=[['Still on the launch pad, but it counts.','Everybody says that one.'],['A short hop.','Off the ground, just.'],['Good height.','Now you are moving.'],['Few people get that one.','A long way out.'],['Almost nobody says that.','As far as it goes.']];
 const secsLeft=end=>Math.max(0,Math.ceil((end-Date.now())/1000));
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 function qrOnly(){
@@ -287,7 +325,7 @@ function host(){
   const qs=new Map(FO_BANK.map(r=>[r[0],foCompile(r,FO_ALIAS)])),ids=[...qs.keys()],lex=foLexicon([...qs.values()]);
   const tab=rid(8),old=load('fo-game',null);
   let G=old&&old.v===1&&isKey(old.ek)&&typeof old.room==='string'&&Array.isArray(old.players)&&(!old.qid||qs.has(old.qid))?old:foFresh(rid(5),mkKey(),load('fo-opts',{}));
-  let S=null,msg='',dead=false,last={},net=null,wasOn='',note='',eg=[],egFor='',from=0;
+  let S=null,msg='',dead=false,last={},net=null,wasOn='',note='',eg=[],egFor='',from=0,shownDay=foDay();
   const used=load('fo-used',[]).filter(i=>qs.has(i));
   const isOn=p=>Date.now()-(last[p.cid]||0)<13000;
   const saveGame=()=>{if(!dead){G.ts=Date.now();save('fo-game',G)}};
@@ -297,15 +335,19 @@ function host(){
   const loadRun=k=>{const r=load(k,null);return r&&Array.isArray(r.ids)&&r.ids.every(i=>qs.has(i))&&Array.isArray(r.res)&&['ask','show','over'].includes(r.phase)?r:null};
   const daily=()=>{const d=loadRun('fo-daily');return d&&d.day===today()?d:null};
   const saveRun=()=>{if(S&&!dead)save(S.mode==='daily'?'fo-daily':'fo-endless',S)};
-  const hold=()=>daily()?.phase==='over'?[]:foDaily(today(),ids);
+  const flight=()=>foDaily(today(),ids,FO_PLACES);
+  const hold=()=>daily()?.phase==='over'?[]:flight();
+  // Today's questions count as used, so Endless brings new ones.
+  const seenToday=()=>{const d=flight();for(const i of d)if(!used.includes(i))used.push(i);save('fo-used',used);return d};
   const pick=()=>{const id=foPick(ids,used,hold(),randInt);save('fo-used',used);return id};
   const scoreOf=r=>r.res.reduce((s,x)=>s+x.p,0);
   const curQ=()=>qs.get(S.ids[S.res.length-(S.phase==='ask'?0:1)]);
   const ask=()=>{S.phase='ask';S.endAt=Date.now()+FO_SECS*1000;msg='';saveRun();render();$('ans')?.focus()};
+  const passed=()=>S.res.map(r=>`<i class="${r.t==null?'none':'l'+r.t}"></i>`).join('');
   function startSolo(mode){
     const was=mode==='daily'?daily():loadRun('fo-endless');
     if(was&&(mode==='daily'||was.phase!=='over')){S=was;msg='';from=scoreOf(S);render();$('ans')?.focus();return}
-    S=mode==='daily'?{mode,day:today(),ids:foDaily(today(),ids),res:[]}:{mode,ids:[pick()],res:[],lives:FO_LIVES};
+    S=mode==='daily'?{mode,day:today(),ids:seenToday(),res:[]}:{mode,ids:[pick()],res:[],lives:FO_LIVES};
     from=0;ask();
   }
   function settle(i){
@@ -317,10 +359,11 @@ function host(){
   }
   function submit(){
     const text=$('ans')?.value||'';if(!text.trim()||S?.phase!=='ask')return;
-    const i=foCheck(curQ(),text,lex);
-    if(i>=0)return settle(i);
-    msg=`"${text.trim().slice(0,40)}" is not on our list. Try another.`;
-    const el=$('msg');if(el)el.textContent=msg;say(msg);$('ans').select();
+    const q=curQ(),i=foCheck(q,text,lex);
+    if(i>=0&&foExact(q,text)>=0)return settle(i);
+    msg=i>=0?fixText(q.ans[i].a):missText(text.trim());
+    const el=$('msg');if(el)el.textContent=msg;say(msg);
+    if(i>=0)putFix(q.ans[i].a);else $('ans').select();
   }
   function nextSolo(){
     const done=S.mode==='daily'?S.res.length>=S.ids.length:S.lives<=0;
@@ -342,26 +385,27 @@ function host(){
     if(egFor!==k){egFor=k;eg=foExamples(q,randInt,5,given.map(a=>q.ans.findIndex(x=>x.a===a)))}
     return eg.length?`<div><p>${title}</p><div class="eg">${eg.map(a=>`<span>${esc(a.a)}</span>`).join('')}</div></div>`:'';
   };
-  const allAnswers=q=>`<details><summary>See all ${q.ans.length} answers</summary>${[4,3,2,1,0].map(t=>`<p><b>${FO_TIERS[t].n}, ${FO_TIERS[t].p}:</b> ${q.ans.filter(a=>a.t===t).map(a=>esc(a.a)).join(', ')}</p>`).join('')}</details>`;
+  const tiers=q=>[4,3,2,1,0].map(t=>`<p><b>${FO_TIERS[t].n}, ${FO_TIERS[t].p}:</b> ${q.ans.filter(a=>a.t===t).map(a=>esc(a.a)).join(', ')}</p>`).join('');
+  const allAnswers=q=>`<details><summary>See all ${q.ans.length} answers</summary>${tiers(q)}</details>`;
   function renderSolo(){
     const isD=S.mode==='daily',max=FO_DAILY*100,total=scoreOf(S),n=S.res.length+(S.phase==='ask'?1:0);
-    const count=isD?`Question ${n} of ${S.ids.length}`:`Question ${n}`;
-    const lives=isD?'':`<span class="pips" role="img" aria-label="${S.lives} of ${FO_LIVES} lives left">${[1,2,3].map(i=>`<i class="${i>S.lives?'gone':''}"></i>`).join('')}</span>`;
-    const top=`<div class="row top"><div class="row"><span class="num" style="font-size:21px">${count}</span>${lives}</div><div class="row"><span class="note">${plural(total,'point')}</span><button class="quiet" data-a="home">Leave</button></div></div>${S.phase==='ask'?clockRow(S.endAt,FO_SECS):''}`;
+    const lives=`<span class="pips" role="img" aria-label="${S.lives} of ${FO_LIVES} lives left">${[1,2,3].map(i=>`<i class="${i>S.lives?'gone':''}"></i>`).join('')}</span>`;
+    const steps=`<span class="steps" aria-hidden="true">${passed()}${S.phase==='ask'?'<i class="now"></i>':''}${'<i></i>'.repeat(Math.max(0,S.ids.length-n))}</span>`;
+    const top=`<div class="hud">${isD?steps:lives}<span class="note"><span class="wide">Question </span>${n}${isD?' of '+S.ids.length:''}</span><span class="num">${total}<span class="sr"> points</span></span><button class="quiet" data-a="home">Leave</button></div>`;
     if(S.phase==='ask'){
       const q=curQ();
-      paint(`<div class="play">${top}<h1 class="quiz" data-say>${esc(q.q)}</h1><form id="fa"><div class="ansrow"><input id="ans" data-focus aria-label="Your answer" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Think rare"><button class="main">Launch</button></div></form><div class="row top"><p id="msg" class="msg">${esc(msg)}</p><button class="quiet" data-a="skip">Skip question</button></div>${isD?sky(total,max):''}</div>`);
-      tick();return;
+      paint(`<div class="play asking">${top}<div class="prompt"><h1 class="quiz" data-say>${esc(q.q)}</h1>${isD?sky(total,max):''}</div><div class="under"><p id="msg" class="msg">${esc(msg)}</p><button class="quiet" data-a="skip">Skip</button></div>${ansBar(S.endAt,FO_SECS,'go')}</div>`);
+      armGo();tick();return;
     }
     if(S.phase==='show'){
       const q=curQ(),r=S.res[S.res.length-1],done=isD?S.res.length>=S.ids.length:S.lives<=0;
-      paint(`<div class="play">${top}<p class="note">${esc(q.q)}</p><div><h1 class="tier ${r.a?'':'zero'}" data-say>${r.a?FO_TIERS[r.t].n:'No answer'}</h1><p class="said" data-say>${r.a?`${esc(r.a)} is worth ${r.p} points.`:isD?'That one scores 0.':S.lives>0?'That costs you a life.':'That was your last life.'} ${lvl(r.t)}</p></div>${isD?sky(total,max,from):''}<div class="row"><button class="main" data-a="next" data-focus>${done?'See how far you got':'Next question'}</button></div>${rarer(q,r.a?[r.a]:[],r.t===4?'Other far out answers':'Rarer answers you could give')}${allAnswers(q)}</div>`);
+      paint(`<div class="play landed">${top}<p class="note">${esc(q.q)}</p><div><h1 class="tier ${r.a?'':'zero'}" data-say>${r.a?FO_TIERS[r.t].n:'No answer'}</h1><p class="said" data-say>${r.a?`${esc(r.a)}, +${r.p} points. ${QUIPS[r.t][q.q.length%2]}`:isD?'That one scores 0.':S.lives>0?'That costs you a life.':'That was your last life.'} ${lvl(r.t)}</p></div>${isD?sky(total,max,from):''}<div class="row"><button class="main" data-a="next" data-focus>${done?'See how far you got':'Next question'}</button></div>${rarer(q,r.a?[r.a]:[],r.t===4?'Other far out answers':'Rarer answers you could give')}${allAnswers(q)}</div>`);
       fly();return;
     }
     const st=load('fo-stats',{}),best=load('fo-best',{score:0});
     paint(`<div class="play over"><div><h1 data-say>${isD?`You reached ${foStop(total,max)}`:`You lasted ${plural(S.res.length,'question')}`}</h1><p class="said" data-say>${isD?`${total} of ${max} points.${st.streak>1?` ${st.streak} days in a row.`:''}${st.played>1?` Your best is ${st.best}.`:''}`:`${plural(total,'point')}. ${S.isBest?'New personal best!':`Your best is ${best.score}.`}`}</p></div>${isD?sky(total,max,from):''}
       <div class="row">${isD?'<button class="main" data-a="share" data-focus>Share result</button><button class="quiet" data-a="endless">Play endless</button>':'<button class="main" data-a="endless" data-focus>Play again</button>'}<button class="quiet" data-a="home">Done</button></div>${note?`<p class="note" data-say>${esc(note)}</p>`:''}
-      <div class="rows">${S.res.map((r,i)=>`<div class="rw">${lvl(r.t)}<div>${r.a?esc(r.a):'No answer'}<small>${esc(qs.get(S.ids[i]).q)}</small></div><div class="pts">${r.p}</div></div>`).join('')}</div>${isD?'<p class="note">A new flight leaves at midnight.</p>':''}</div>`);
+      <p class="note">Open a question to see every answer.</p><div class="rows">${S.res.map((r,i)=>{const q=qs.get(S.ids[i]);return `<details class="log"><summary class="rw">${lvl(r.t)}<div>${r.a?esc(r.a):'No answer'}<small>${esc(q.q)}</small></div><div class="pts">${r.p}</div></summary>${tiers(q)}</details>`}).join('')}</div>${isD?'<p class="note">A new flight leaves at midnight.</p>':''}</div>`);
   }
   // ---- group game on the big screen
   const gq=()=>qs.get(G.qid);
@@ -376,8 +420,8 @@ function host(){
     const qr=!hasCrypto()?'<p class="warn">Open this page over https before phones join.</p>':svg?`<div class="qr" role="img" aria-label="QR code to join">${svg}</div><p class="note">Scan with your phone camera to join.</p>`:u?'<p class="warn">The QR code tool did not load. You can still play solo.</p>':'<p class="warn">Open this page from its web address so phones can join.</p>';
     const dDone=d?.phase==='over',streak=st.last>=today()-1&&st.streak>1?` ${st.streak} days in a row.`:'';
     paint(`<div class="home"><div><p><a href="index.html">All games</a></p><h1>Far Out</h1><p class="lead">Any right answer moves your rocket. The one nobody else thinks of moves it furthest.</p>${sky(dDone?scoreOf(d):0,FO_DAILY*100)}
-      <div class="modes"><div class="mode"><div><h2>Daily flight</h2><p class="note">${dDone?`Done for today: ${scoreOf(d)} points, reached ${foStop(scoreOf(d),FO_DAILY*100)}.${streak}`:`Seven questions, ${FO_SECS} seconds each. Same for everyone today.${streak}`}</p></div><button class="${n||dDone?'quiet':'main'}" data-a="daily">${dDone?'Results':d?'Continue':'Launch'}</button></div>
-      <div class="mode"><div><h2>Endless</h2><p class="note">Keep flying until you miss three.${best.score?` Your best is ${best.score}.`:''}</p></div><button class="${dDone&&!n?'main':'quiet'}" data-a="endless">${e&&e.phase!=='over'?'Continue':'Play'}</button></div></div>
+      <div class="modes"><div class="mode"><div><h2>Daily flight</h2><p class="note">${dDone?`Done for today: ${scoreOf(d)} points, reached ${foStop(scoreOf(d),FO_DAILY*100)}.${streak}`:`Seven new questions every day, ${FO_SECS} seconds each. Same for everyone.${streak}`}</p></div><button class="${n||dDone?'quiet':'main'}" data-a="daily">${dDone?'Results':d?'Continue':'Launch'}</button></div>
+      <div class="mode"><div><h2>Endless</h2><p class="note">New questions until you miss three.${best.score?` Your best is ${best.score}.`:''}</p></div><button class="${dDone&&!n?'main':'quiet'}" data-a="endless">${e&&e.phase!=='over'?'Continue':'Play'}</button></div></div>
       <div class="row" style="margin-top:14px"><button class="quiet" data-a="help">How to play</button></div></div>
       <div class="party"><h2>Play together</h2>${qr}${n?`<div class="seats">${G.players.map(seat).join('')}</div>`:'<p>Up to 12 players, each on their own phone. Give the same answer as somebody else and you both get half.</p>'}<div class="row">${n?'<button class="main" data-a="start">Start group game</button>':''}<button class="quiet" data-a="settings">Settings</button></div><p class="note">${G.rounds} questions, ${G.timer} seconds each. ${n?(online()?'Ready to play.':'Connecting to phones...'):''}</p></div></div>`);
   }
@@ -412,7 +456,9 @@ function host(){
     }
     if(foWoke(G)||foTimeout(G)){saveGame();pub();if(!S)render()}
     const end=S?(S.phase==='ask'?S.endAt:0):G.phase==='ask'?G.deadline:0,el=$('clk');
-    if(el&&end){const t=secsLeft(end)+' sec';if(t==='10 sec'&&el.textContent&&el.textContent!==t)say('10 seconds left.');el.textContent=t}
+    if(el&&end)showSecs(el,secsLeft(end));
+    // A page left open overnight offers the new day's flight.
+    if(shownDay!==today()){shownDay=today();if(!S&&G.phase==='lobby'&&!dlg.open)render()}
   }
   function openSettings(){
     const inGame=G.phase!=='lobby',seg=(k,v,l,off)=>`<button class="seg" data-a="${k}" data-v="${v}" aria-pressed="${G[k]===v}" ${off?'disabled':''}>${l}</button>`;
@@ -421,7 +467,7 @@ function host(){
     if(!dlg.open)dlg.showModal();
   }
   function openHelp(){
-    swap(dlg,`<div class="row top"><h2 id="dlgt">How to play</h2><button class="main" data-a="close">Got it</button></div><div class="set-sec"><p>You get a question with lots of right answers. Give one. The harder it is to think of, the more it scores.</p><p>If an answer is not on our list, keep trying until time runs out. Small spelling mistakes are fine.</p></div><div class="set-sec"><table><tr><th>Level</th><th>Points</th><th>Say, a country in Africa</th></tr>${[4,3,2,1,0].map(t=>`<tr><td>${FO_TIERS[t].n}</td><td>${FO_TIERS[t].p}</td><td>${['Egypt','Morocco','Senegal','Gabon','Lesotho'][t]}</td></tr>`).join('')}</table><p class="note">The levels are our own judgment, not a survey.</p></div>`);
+    swap(dlg,`<div class="row top"><h2 id="dlgt">How to play</h2><button class="main" data-a="close">Got it</button></div><div class="set-sec"><p>You get a question with lots of right answers. Give one. The harder it is to think of, the more it scores.</p><p>If an answer is not on our list, keep trying until time runs out. If you misspell one, we fix it and you launch again to confirm.</p></div><div class="set-sec"><table><tr><th>Level</th><th>Points</th><th>Say, a country in Africa</th></tr>${[4,3,2,1,0].map(t=>`<tr><td>${FO_TIERS[t].n}</td><td>${FO_TIERS[t].p}</td><td>${['Egypt','Morocco','Senegal','Gabon','Lesotho'][t]}</td></tr>`).join('')}</table><p class="note">The levels are our own judgment, not a survey.</p></div>`);
     if(!dlg.open)dlg.showModal();
   }
   function onMsg(m){
@@ -430,7 +476,7 @@ function host(){
     const p=G.players.find(x=>x.cid===m.cid);if(!p)return;
     const was=isOn(p);last[m.cid]=Date.now();
     if(m.t==='hi'){if(!was&&!S&&G.phase==='lobby')render();return}
-    if(m.t==='ans'&&foAnswer(G,gq(),m.cid,m,lex)){if(foAllIn(G))return reveal();saveGame();if(!S)refreshAsk();pub()}
+    if(m.t==='ans'&&foAnswer(G,gq(),m.cid,m,lex)){if(!p.ans&&p.fix)send(G.ek,'s',{t:'fix',cid:p.cid,go:G.go,n:p.fix.n,a:p.fix.a});if(foAllIn(G))return reveal();saveGame();if(!S)refreshAsk();pub()}
   }
   document.addEventListener('submit',e=>{if(e.target.id==='fa'){e.preventDefault();if(!dead)submit()}});
   document.addEventListener('click',e=>{
@@ -474,7 +520,7 @@ function phone(room,ek){
   let S=null,at=0,sig='',busy='',mine=null,lastN=0,joinT=0,autoGo=0;
   const tx=(t,x={})=>send(ek,'t',{t,cid,...x});
   const me=()=>S?.players.find(p=>p.cid===cid)||null;
-  const pending=()=>mine&&S&&mine.go===S.go&&!me()?.in&&me()?.miss!==mine.n;
+  const pending=()=>mine&&!mine.fix&&S&&mine.go===S.go&&!me()?.in&&me()?.miss!==mine.n;
   function submit(){
     const text=($('ans')?.value||'').trim();if(!text||S?.phase!=='ask'||me()?.in)return;
     lastN=Math.max(Date.now(),lastN+1,(me()?.n||0)+1);mine={go:S.go,n:lastN,text:text.slice(0,60)};
@@ -492,20 +538,18 @@ function phone(room,ek){
       else if(mode==='lobby')paint(`<div class="phone">${head}<div class="phone mid"><h1 data-say>You are in</h1><p data-say>Waiting for the host to start.</p></div></div>`);
       else if(mode==='ask'){
         const keep=mine?.go===S.go?$('ans')?.value??mine.text:'';
-        paint(`<div class="phone">${head}<div class="row top"><span class="note">Question ${S.round} of ${S.rounds}</span><span class="note" id="pclk"></span></div><div class="timer" style="width:100%"><i style="animation-duration:${S.durMs}ms;animation-delay:-${Math.max(0,S.durMs-S.leftMs+Date.now()-at)}ms"></i></div><h1 class="quiz" data-say>${esc(S.q)}</h1><form id="fa" class="ansrow"><input id="ans" data-focus aria-label="Your answer" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Think rare" value="${esc(keep)}"><button class="main">Launch</button></form><p id="msg" class="msg"></p></div>`);
+        paint(`<div class="phone asking">${head}<div class="prompt"><p class="note">Question ${S.round} of ${S.rounds}</p><h1 class="quiz" data-say>${esc(S.q)}</h1></div><p id="msg" class="msg"></p>${ansBar(at+S.leftMs,S.durMs/1000,'send',keep)}</div>`);armGo();
       }
       else if(mode==='in')paint(`<div class="phone">${head}<div class="phone mid"><h1 data-say>Answer in</h1><p class="said">${esc(mine?.go===S.go?mine.text:'')}</p><p class="note" data-say>Look at the main screen for the reveal.</p></div></div>`);
       else if(mode==='reveal'){const l=p.last;paint(`<div class="phone">${head}<div class="phone mid"><h1 class="tier ${l?.a?'':'zero'}" data-say>${l?.t!=null?FO_TIERS[l.t].n:'No answer'}</h1><p class="said" data-say>${l?.a?`${esc(l.a)}, +${l.p} points.`:'+0 points.'}${l?.same?' Somebody else said it too, so you get half.':''}</p><p class="note" data-say>Place ${foPlace(S.players,p)} of ${S.players.length}</p></div></div>`)}
       else{const r=foPlace(S.players,p),tie=S.players.filter(x=>x.score===p.score).length>1;paint(`<div class="phone">${head}<div class="phone mid"><h1 data-say>${r===1?(tie?'You tied for first!':'You won!'):`Place ${r} of ${S.players.length}`}</h1><p class="said" data-say>You reached ${foStop(p.score,S.rounds*100)}.</p></div></div>`)}
     }
-    if(mode==='ask'&&mine?.go===S.go&&p.miss===mine.n&&setMsg(`"${mine.text.slice(0,40)}" is not on our list. Try another.`)&&$('ans').value.trim()===mine.text)$('ans').select();
+    if(mode==='ask'&&mine?.go===S.go&&p.miss===mine.n&&!mine.told&&(mine.told=1,setMsg(missText(mine.text)))&&$('ans').value.trim()===mine.text)$('ans').select();
     tick();
   }
   function tick(){
-    const el=$('pclk');if(!el||S?.phase!=='ask')return;
-    const left=S.leftMs-(Date.now()-at),t=Math.max(0,Math.ceil(left/1000))+' sec';
-    if(t==='10 sec'&&el.textContent&&el.textContent!==t)say('10 seconds left.');
-    el.textContent=t;
+    const el=$('clk');if(!el||S?.phase!=='ask')return;
+    const left=S.leftMs-(Date.now()-at);showSecs(el,Math.max(0,Math.ceil(left/1000)));
     // Send whatever is typed just before time runs out.
     if(left<350&&autoGo!==S.go&&$('ans')){autoGo=S.go;if($('ans').value.trim()&&$('ans').value.trim()!==mine?.text)submit()}
   }
@@ -517,7 +561,14 @@ function phone(room,ek){
     clearTimeout(joinT);joinT=setTimeout(()=>{if(!me()){busy='That did not go through. Try again.';render()}},4000);
   });
   document.addEventListener('visibilitychange',wakeReq);wakeReq();
-  connect(()=>[{key:ek,ch:'s'}],m=>{const c=foCleanState(m);if(!c||(S&&c.seq<=S.seq))return;S=c;at=Date.now();if(me()){clearTimeout(joinT);busy=''}render()},()=>{if(me())tx('hi');render()});
+  connect(()=>[{key:ek,ch:'s'}],m=>{
+    if(m.t==='fix'){
+      if(m.cid!==cid||!mine||mine.fix||m.n!==mine.n||m.go!==S?.go||typeof m.a!=='string'||me()?.in)return;
+      // Only touch the box if nothing else has been typed since.
+      mine.fix=m.a.slice(0,60);if($('ans')?.value.trim()===mine.text){setMsg(fixText(mine.fix));putFix(mine.fix)}
+      return;
+    }
+    const c=foCleanState(m);if(!c||(S&&c.seq<=S.seq))return;S=c;at=Date.now();if(me()){clearTimeout(joinT);busy=''}render()},()=>{if(me())tx('hi');render()});
   setInterval(tick,250);
   // An answer that got no reply is sent again.
   setInterval(()=>{if(pending()&&S.phase==='ask'&&Date.now()-mine.n>1800)tx('ans',mine)},2000);

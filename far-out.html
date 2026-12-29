@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com/mqtt@5.17.0/ https://unpkg.com/qrcode-generator@1.4.4/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' wss://mqtt.eclipseprojects.io:443 wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 ws://localhost:* ws://127.0.0.1:*; worker-src blob:; frame-src 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="robots" content="noindex"><title>Far Out | Game Night</title>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -24,7 +24,7 @@ button.quiet{background:none;border:2px solid var(--hi)}
 button.seg{background:none;border:2px solid var(--hi)}
 button.seg[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--deep)}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.sr{position:absolute!important;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sr{position:absolute!important;top:0;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #app:focus,dialog:focus{outline:0}
 html.tap button:focus-visible{outline:0}
 button[aria-disabled=true]{opacity:.45;cursor:default}
@@ -60,9 +60,8 @@ dialog h3{font-size:21px;color:var(--buzz);margin:0 0 6px}
 
 /* Far Out */
 body{background:var(--deep)}
-.clock{display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:12px;align-items:center}
+.clock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
 .clock .timer{width:100%}
-.clock span{text-align:right;white-space:nowrap}
 .home{flex:1;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(22px,4vw,56px);align-items:center}
 .home h1{font-size:clamp(44px,6.4vw,84px);margin:4px 0 10px}
 .home h2{font-size:24px}
@@ -76,10 +75,30 @@ body{background:var(--deep)}
 .party .seats{width:100%;margin-top:0}
 .play{flex:1;display:flex;flex-direction:column;gap:16px;width:100%;max-width:900px;margin:0 auto;justify-content:center}
 .quiz{font-size:clamp(28px,4.6vw,56px);text-wrap:balance}
-.ansrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
-.ansrow input{font-size:22px;min-height:58px;background:var(--bg)}
-.ansrow button{min-height:58px;font-size:19px}
-.msg{min-height:1.45em;font-weight:700;color:var(--warn)}
+/* A question fills the screen exactly: score on top, answer bar at the bottom, next to the keyboard. */
+.asking.asking{flex:none;height:calc(var(--seen,100dvh) - 28px - env(safe-area-inset-bottom));min-height:230px;gap:10px;justify-content:flex-start;container-type:size}
+.prompt{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:safe center;gap:clamp(8px,4vh,40px)}
+.prompt .sky{flex:none;margin:0 40px}
+.landed{justify-content:flex-start}
+.hud{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.hud .num{font-size:26px;text-align:right}
+.steps{display:inline-flex;gap:4px;align-items:flex-end;height:18px}
+.steps i{width:9px;height:4px;background:var(--hi)}
+.steps .now{height:4px;background:var(--ink)}
+.steps .l0{height:6px}.steps .l1{height:9px}.steps .l2{height:12px}.steps .l3{height:15px}.steps .l4{height:18px}
+.steps [class^=l]{background:var(--buzz)}
+.steps .none{height:4px;background:var(--bad)}
+.under{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg);border-radius:12px;padding:10px;margin:0}
+.bar input{font-size:20px;min-height:52px;caret-color:var(--buzz)}
+.bar button{min-height:52px;font-size:19px}
+.bar button.idle{background:#294a68;color:var(--soft)}
+.bar .timer{grid-column:1/-1;width:100%;height:6px}
+.count{font-size:30px;min-width:1.4em;text-align:center;font-variant-numeric:tabular-nums}
+.count.hurry{color:var(--bad)}
+.msg{min-height:2.7em;line-height:1.35;font-weight:700;color:var(--warn);display:flex;align-items:center;overflow-wrap:anywhere}
+@container (max-height:430px){.prompt .sky{display:none}}
+@container (max-height:330px){.prompt .quiz{font-size:24px}}
 .pips{display:inline-flex;gap:6px;vertical-align:-1px}
 .pips i{width:14px;height:14px;border-radius:50%;background:var(--buzz)}
 .pips i.gone{background:none;border:2px solid var(--hi)}
@@ -105,6 +124,11 @@ body{background:var(--deep)}
 details{background:var(--bg);border-radius:12px;padding:0 16px}
 summary{cursor:pointer;padding:12px 0;font-weight:700;min-height:44px}
 details p{padding-bottom:12px}
+.log summary{list-style:none;background:none;padding:9px 0}
+.log summary::-webkit-details-marker{display:none}
+.log{padding:0 14px}
+.log small{font-weight:400}
+@media(hover:hover){.log summary:hover{color:var(--buzz)}}
 .rows{display:grid;gap:6px}
 .rw{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:var(--bg);border-radius:12px;padding:9px 14px}
 .rw .pts{text-align:right;font-weight:700}
@@ -117,10 +141,10 @@ details p{padding-bottom:12px}
 .phone{max-width:600px;width:100%;margin:0 auto;flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
 .phone.mid{justify-content:center}
 .phone .quiz{font-size:clamp(25px,7.4vw,34px)}
-.phone .ansrow{grid-template-columns:1fr}
 table{border-collapse:collapse;width:100%}
 td,th{text-align:left;padding:7px 10px 7px 0;border-top:2px solid var(--tile)}
 th{font-weight:700}
+@media(max-width:460px){.hud .wide{display:none}.hud{gap:10px}.bar{gap:8px;padding:8px}.bar button{padding:11px 14px}.count{font-size:25px}}
 @media(max-width:860px){
   .home{grid-template-columns:1fr;align-items:start}
   .two{grid-template-columns:1fr}
@@ -132,10 +156,11 @@ th{font-weight:700}
   .stop.at span{display:block}
   .stop b{zoom:.8}
   .sky{margin:0 28px}
-  .ansrow{grid-template-columns:1fr}
 }
-@media(max-height:520px) and (orientation:landscape){.home .sky{display:none}.play{gap:9px;justify-content:flex-start}.quiz{font-size:26px}.sky{margin-top:0}.tier{font-size:40px}.ansrow{grid-template-columns:minmax(0,1fr) auto}}
-@media(prefers-reduced-motion:reduce){.ship,.lane i{transition:none}}
+@media(max-height:520px) and (orientation:landscape){.home .sky{display:none}.play{gap:9px;justify-content:flex-start}.quiz{font-size:26px}.sky{margin-top:0}.tier{font-size:40px}}
+.landed .tier{animation:land .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes land{from{transform:translateY(22px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.landed .tier{animation:none}.ship,.lane i{transition:none}}
 </style>
 </head><body>
 <main id="app" tabindex="-1"></main>
