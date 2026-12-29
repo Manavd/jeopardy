@@ -1,9 +1,10 @@
 const fs = require('fs');
+const page = require('./page.cjs');
 const vm = require('vm');
 const assert = require('assert');
 const { test } = require('node:test');
 
-const html = fs.readFileSync('index.html', 'utf8');
+const html = page('index.html');
 const src =
   html.slice(html.indexOf('// ---- 20 Questions:'), html.indexOf('// ---- Exploding Kittens rules.')) +
   '\nglobalThis.tq={PEOPLE,tqAnswer,tqIsName,TQ_REFUSE};';

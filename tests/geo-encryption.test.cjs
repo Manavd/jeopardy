@@ -1,10 +1,10 @@
-const fs = require('fs');
+const page = require('./page.cjs');
 const vm = require('vm');
 const assert = require('assert');
 const { webcrypto } = require('crypto');
 const { test } = require('node:test');
 
-const html = fs.readFileSync('geo.html', 'utf8');
+const html = page('geo.html');
 const netStart = html.indexOf('// ---- Pinpoint network:');
 const netEnd = html.indexOf('// ---- Free imagery fetchers');
 assert(netStart >= 0 && netEnd > netStart, 'Missing Pinpoint network markers');

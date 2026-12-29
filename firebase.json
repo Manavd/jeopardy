@@ -1,0 +1,42 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      ".firebaserc",
+      ".git/**",
+      "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'none'; script-src 'self' https://unpkg.com/maplibre-gl@6.20.0/ https://unpkg.com/mqtt@5.17.0/ https://unpkg.com/qrcode-generator@1.4.4/ https://cdn.jsdelivr.net/npm/pannellum@2.5.7/ https://www.gstatic.com/firebasejs/11.10.0/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com/maplibre-gl@6.20.0/ https://cdn.jsdelivr.net/npm/pannellum@2.5.7/; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' blob: https: wss://mqtt.eclipseprojects.io:443 wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 ws://localhost:* ws://127.0.0.1:*; worker-src blob: https://unpkg.com/maplibre-gl@6.20.0/; frame-src https://polar-conduit-6m2sj.firebaseapp.com; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "DENY"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          },
+          {
+            "key": "Strict-Transport-Security",
+            "value": "max-age=31536000; includeSubDomains"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "camera=(), geolocation=(self), microphone=(), payment=(), usb=()"
+          }
+        ]
+      }
+    ]
+  }
+}

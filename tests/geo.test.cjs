@@ -1,9 +1,9 @@
-const fs = require('fs');
+const page = require('./page.cjs');
 const vm = require('vm');
 const assert = require('assert');
 const { test } = require('node:test');
 
-const html = fs.readFileSync('geo.html', 'utf8');
+const html = page('geo.html');
 const src =
   html.slice(html.indexOf('// ---- Pinpoint rules.'), html.indexOf('// ---- Pinpoint network:')) +
   '\nglobalThis.geo={GEO_MAX_PLAYERS,GEO_COLORS,GEO_SPOTS,geoValidCoord,geoDistKm,geoScore,geoFmtDist,geoInitials,geoFresh,geoJoin,geoPool,geoPickSpot,geoUse,geoStartRound,geoApplyGuess,geoUnlockGuess,geoReveal,geoNext,geoRank,geoTimeout,geoPublicView,geoAway,geoWrapLng,geoAllIn,geoFreshMsg,geoPlace,geoRecap,geoCleanState};';

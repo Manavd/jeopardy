@@ -1,4 +1,5 @@
 const fs = require('fs');
+const page = require('./page.cjs');
 const assert = require('assert');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -103,7 +104,7 @@ test('formatFirestoreError returns valid JSON matching FirestoreErrorInfo', asyn
 });
 
 test('geo.html pins all 3 Firebase 11.10.0 modulepreloads with exact SHA-384 SRI and clean UI wording', () => {
-  const html = fs.readFileSync('geo.html', 'utf8');
+  const html = page('geo.html');
   const fbTags = html.match(/<link\b[^>]+www\.gstatic\.com\/firebasejs\/11\.10\.0\/[^>]*>/g) || [];
   assert.equal(fbTags.length, 3, `Expected 3 Firebase modulepreload tags, got ${fbTags.length}`);
   for (const tag of fbTags) {
@@ -118,8 +119,8 @@ test('geo.html pins all 3 Firebase 11.10.0 modulepreloads with exact SHA-384 SRI
 });
 
 test('the home page fetches the same Firebase files that geo.html and geo-auth.js use', () => {
-  const geo = fs.readFileSync('geo.html', 'utf8');
-  const index = fs.readFileSync('index.html', 'utf8');
+  const geo = page('geo.html');
+  const index = page('index.html');
   const tags = [...geo.matchAll(/firebasejs\/([\d.]+)\/([\w-]+)\.js" integrity="(sha384-[^"]+)"/g)];
   assert.equal(tags.length, 3);
   for (const [, ver, name, sri] of tags) {

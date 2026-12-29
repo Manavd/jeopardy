@@ -1,9 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const page = require('./page.cjs');
 
 const policy = file => {
-  const html = fs.readFileSync(file, 'utf8');
+  const html = page(file);
   const m = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
   assert(m, `${file} has no security policy`);
   assert(m.index < html.search(/<(link|script|style)\b/), `${file}: the policy must come before anything loads`);
@@ -40,9 +41,14 @@ test('sign-in may open the Firebase project it is set up for', () => {
 });
 
 test('the map worker may load, or the map has no countries, borders or sea', () => {
-  const html = fs.readFileSync('geo.html', 'utf8');
+  const html = page('geo.html');
   const lib = html.match(/from '(https:\/\/unpkg\.com\/maplibre-gl@[\d.]+\/)dist/)[1];
   const allowed = html.match(/worker-src ([^;]+);/)[1].split(' ');
   assert(allowed.includes('blob:'), 'the worker starts from a blob');
   assert(allowed.includes(lib), 'the blob imports the worker file from the map library');
+});
+
+test('Pinpoint may download pictures from any Panoramax server', () => {
+  // Pictures come from many community servers and new ones join, so a fixed list breaks the 360 views.
+  assert(policy('geo.html').rules['connect-src'].includes('https:'));
 });
