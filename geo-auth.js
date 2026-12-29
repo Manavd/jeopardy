@@ -132,7 +132,7 @@ const PENDING_KEY = 'geo-pending-match';
 
 export function createPinpointAccounts(onChange = () => {}) {
   let sdk = null, auth = null, db = null, user = null, profile = null;
-  let matches = [], ready = false, failed = false, saving = false, authMsg = '', popupFallbackUrl = '';
+  let matches = [], ready = false, failed = false, saving = false, authMsg = '', popupFallbackUrl = '', initPromise = null;
   const savedIds = new Set();
   const isIframe = () => { try { return window.self !== window.top; } catch { return true; } };
   const standaloneHref = () => {
@@ -165,49 +165,55 @@ export function createPinpointAccounts(onChange = () => {}) {
     savedIds: new Set(savedIds),
   });
 
-  async function init() {
-    if (sdk || failed) return !!sdk;
-    try {
-      const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VER}/`;
-      const [appMod, authMod, fsMod] = await Promise.all([
-        import(base + 'firebase-app.js'),
-        import(base + 'firebase-auth.js'),
-        import(base + 'firebase-firestore.js'),
-      ]);
-      sdk = { ...appMod, ...authMod, ...fsMod };
-      const app = sdk.getApps().length ? sdk.getApps()[0] : sdk.initializeApp(FIREBASE_CONFIG);
-      auth = sdk.getAuth(app);
-      db = sdk.getFirestore(app, FIREBASE_CONFIG.firestoreDatabaseId);
-      sdk.onAuthStateChanged(auth, async u => {
-        user = u || null;
-        profile = null;
-        matches = [];
-        popupFallbackUrl = '';
-        if (!user) {
+  function init() {
+    if (sdk) return Promise.resolve(true);
+    if (failed) return Promise.resolve(false);
+    if (initPromise) return initPromise;
+    initPromise = (async () => {
+      try {
+        const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VER}/`;
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import(base + 'firebase-app.js'),
+          import(base + 'firebase-auth.js'),
+          import(base + 'firebase-firestore.js'),
+        ]);
+        sdk = { ...appMod, ...authMod, ...fsMod };
+        const app = sdk.getApps().length ? sdk.getApps()[0] : sdk.initializeApp(FIREBASE_CONFIG);
+        auth = sdk.getAuth(app);
+        db = sdk.getFirestore(app, FIREBASE_CONFIG.firestoreDatabaseId);
+        sdk.onAuthStateChanged(auth, async u => {
+          user = u || null;
+          profile = null;
+          matches = [];
+          popupFallbackUrl = '';
+          if (!user) {
+            ready = true;
+            emit();
+            return;
+          }
+          try {
+            await loadProfile();
+          } catch (e) {
+            authMsg = 'Could not load your stats right now.';
+            logErr(e, 'get', 'users/' + user.uid);
+          }
           ready = true;
           emit();
-          return;
-        }
-        try {
-          await loadProfile();
-        } catch (e) {
-          authMsg = 'Could not load your stats right now.';
-          logErr(e, 'get', 'users/' + user.uid);
-        }
+          const pend = readPending();
+          if (pend && !savedIds.has(pend.matchId)) {
+            await saveMatch(pend);
+          }
+        });
+        return true;
+      } catch {
+        failed = true;
         ready = true;
+        initPromise = null;
         emit();
-        const pend = readPending();
-        if (pend && !savedIds.has(pend.matchId)) {
-          await saveMatch(pend);
-        }
-      });
-      return true;
-    } catch {
-      failed = true;
-      ready = true;
-      emit();
-      return false;
-    }
+        return false;
+      }
+    })();
+    return initPromise;
   }
 
   async function loadProfile() {
