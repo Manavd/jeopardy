@@ -16,7 +16,7 @@ h1,h2,h3,.num{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-hei
 p{margin:0}
 a{color:var(--soft)}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;border-radius:12px;background:var(--tile);padding:11px 20px;min-height:44px;font-weight:700}
+button{touch-action:manipulation;cursor:pointer;border:0;border-radius:12px;background:var(--tile);padding:11px 20px;min-height:44px;font-weight:700}
 button:hover{background:var(--hi)}
 button:disabled{opacity:.45;cursor:default}
 button.main{background:var(--buzz);color:var(--deep)}
@@ -71,7 +71,9 @@ input{background:var(--deep);border:2px solid var(--hi);border-radius:12px;paddi
 .credit{font-size:13px;color:var(--soft)}
 .credit a{color:var(--buzz)}
 .step-bar{position:absolute;left:12px;bottom:12px;z-index:5;display:flex;gap:8px}
-.step-bar button{padding:8px 14px;min-height:38px;font-size:14px;background:#001d38cc;border:2px solid var(--hi)}
+.step-bar button{padding:8px 14px;min-height:44px;font-size:14px;background:#001d38cc;border:2px solid var(--hi)}
+.lock{min-height:56px;font-size:19px;flex:none}
+.map-size{display:none;position:absolute;right:8px;top:8px;z-index:5;padding:8px 14px;font-size:14px;background:#001d38cc;border:2px solid var(--hi)}
 .load-msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--soft);background:var(--deep);z-index:4}
 .phone{max-width:600px;width:100%;margin:auto;flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
 .phone-map{flex:1;display:flex;flex-direction:column;gap:10px;min-height:360px}
@@ -80,7 +82,7 @@ input{background:var(--deep);border:2px solid var(--hi);border-radius:12px;paddi
 .podium{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:18px 0}
 .podium h1{font-size:clamp(36px,7vw,76px);color:var(--buzz)}
 .podium .lboard{width:min(640px,100%);max-height:50vh;text-align:left}
-dialog{border:0;border-radius:12px;background:var(--bg);color:var(--ink);width:min(620px,94vw);max-height:92vh;padding:18px 20px}
+dialog{border:0;border-radius:12px;background:var(--bg);color:var(--ink);width:min(620px,94vw);max-height:92vh;max-height:92dvh;padding:18px 20px}
 dialog::backdrop{background:#000a}
 dialog h3{font-size:21px;color:var(--buzz);margin:0 0 6px}
 .set-sec{padding:11px 0;border-top:2px solid var(--tile);display:grid;gap:8px}
@@ -93,6 +95,33 @@ dialog h3{font-size:21px;color:var(--buzz);margin:0 0 6px}
   .viewer-wrap,#pano,#photo{min-height:280px}
   .mapbox{min-height:270px}
   .lboard{max-height:none}
+}
+/* Phones: a guess screen fits the window, so the lock-in button never needs scrolling to. */
+@media(max-width:860px),(max-height:520px){
+  #app:has(>.fit){height:100vh;height:100dvh;min-height:0;overflow:hidden;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .fit .viewer-wrap,.fit #pano,.fit #photo,.fit .mapbox,.fit .map-col,.fit .solo-grid,.phone.fit .phone-map{min-height:0}
+  .fit #photo{position:absolute;inset:0}
+  .fit .solo-grid{grid-template-rows:minmax(0,1fr) minmax(0,1.35fr);gap:8px}
+  .fit .solo-grid.big-map{grid-template-rows:minmax(0,1fr) minmax(0,3.2fr)}
+  .fit .map-size{display:block}
+  .stage.fit h2{font-size:21px}
+  .stage.fit .timer{width:80px}
+  .stage.fit .top button{padding:8px 14px;font-size:15px}
+  .stage.fit .top a{display:none}
+  .fit .step-bar{left:8px;right:8px;bottom:8px;flex-wrap:wrap;gap:6px}
+  .fit .step-bar button{padding:8px 11px}
+  .fit .pnlm-compass{top:4px;bottom:auto}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .fit .solo-grid,.fit .solo-grid.big-map{grid-template-rows:minmax(0,1fr)}
+  .fit .solo-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .fit .solo-grid.big-map{grid-template-columns:minmax(0,1fr) minmax(0,2.2fr)}
+  .fit .lock{min-height:48px}
+  .phone.fit:has(.phone-map){max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:repeat(6,auto) minmax(0,1fr) auto;gap:0 12px}
+  .phone.fit:has(.phone-map)>*,.phone.fit .phone-map>*{grid-column:2;margin-bottom:8px}
+  .phone.fit .phone-map{display:contents}
+  .phone.fit .phone-map .mapbox{grid-column:1;grid-row:1/-1;margin:0}
+  .phone.fit .phone-map .lock{grid-row:8;margin:0}
 }
 </style>
 </head><body>
@@ -572,6 +601,8 @@ function mkMap(container,center,zoom){
     return null;
   }
 }
+const lockText=pin=>pin?'Lock in guess':'Tap the map first';
+const setLock=b=>{if(b){b.disabled=false;b.textContent=lockText(true)}};
 function pinEl(text,color,isTarget=false){
   const el=document.createElement('div');
   el.className='pin'+(isTarget?' target':'');
@@ -634,7 +665,7 @@ function host(){
   const old=load('geo-game',null);
   let G=old&&old.v===1&&isKey(old.ek)&&typeof old.room==='string'&&Array.isArray(old.players)&&Date.now()-(old.ts||0)<=GEO_TTL?old:geoFresh(rid(5),mkKey(),saved);
   G.loading=false;
-  let dead=false,last={},net=null,wasOn='',loading=false,loadErr=G.phase==='guess'&&!G.media?'Could not load a place right now. Try again.':'',viewer=null,map=null,soloPin=null,soloMarker=null,soloView=null,job=0,stepping=false;
+  let dead=false,last={},net=null,wasOn='',loading=false,loadErr=G.phase==='guess'&&!G.media?'Could not load a place right now. Try again.':'',viewer=null,map=null,soloPin=null,soloMarker=null,soloView=null,bigMap=false,job=0,stepping=false;
   let ready=[],fill=null,fails=0,planT=0;const steps=new Map(),thrifty=!!navigator.connection?.saveData;
   const SOLO_CID='solohost0001';
   if(G.solo&&G.phase==='guess')soloPin=G.players[0]?.guess||null;
@@ -796,7 +827,7 @@ function host(){
     m.on('click',e=>{
       soloPin={lat:e.lngLat.lat,lng:geoWrapLng(e.lngLat.lng)};mark();
       geoApplyGuess(G,SOLO_CID,G.round,soloPin.lat,soloPin.lng,false);saveGame();
-      const b=$('lock-solo');if(b)b.disabled=false;
+      setLock($('lock-solo'));
     });
   }
   function mountRevealMap(){
@@ -894,10 +925,10 @@ function host(){
       const mediaHtml=loading?`<div class="load-msg"><p id="load-note" role="status">${esc(loadText())}</p></div>`:loadErr?`<div class="load-msg"><div><p>${esc(loadErr)}</p><div class="row" style="justify-content:center;margin-top:12px"><button class="main" data-a="retry">Try another place</button></div></div></div>`:G.media?.kind==='photo'&&photoUrl?`<img id="photo" src="${esc(picSrc(photoUrl))}" alt="Mystery location">`:`<div id="pano"></div><div class="step-bar" id="step-bar"></div>`;
       const top=`<div class="row top"><div class="row"><h2 id="rno">Round ${roundNo()} of ${G.rounds}</h2>${bar}</div><div class="row">${G.solo?'':`<span class="note" id="lockn">${esc(waitText())}</span>`}<button class="quiet" data-a="swap" ${loading||loadErr?'disabled':''}>Different place</button>${G.solo?'':`<button data-a="reveal" ${loading||loadErr?'disabled':''}>Reveal now</button>`}<button class="quiet" data-a="settings">Settings</button><a href="index.html">All games</a></div></div>`;
       if(G.solo&&!loading&&!loadErr&&G.media){
-        app.innerHTML=`<div class="stage">${top}<div class="solo-grid"><div class="viewer-wrap">${mediaHtml}</div><div class="map-col"><div class="mapbox"><div id="solo-map"></div></div><button id="lock-solo" class="main" data-a="lockSolo" ${soloPin?'':'disabled'}>Lock in guess</button></div></div></div>`;
+        app.innerHTML=`<div class="stage fit">${top}<div class="solo-grid ${bigMap?'big-map':''}"><div class="viewer-wrap">${mediaHtml}</div><div class="map-col"><div class="mapbox"><div id="solo-map"></div><button class="map-size" data-a="mapSize">${bigMap?'Smaller map':'Bigger map'}</button></div><button id="lock-solo" class="main lock" data-a="lockSolo" ${soloPin?'':'disabled'}>${lockText(soloPin)}</button></div></div></div>`;
         mountViewer();mountSoloMap();
       }else{
-        app.innerHTML=`<div class="stage">${top}<div class="viewer-wrap">${mediaHtml}</div></div>`;
+        app.innerHTML=`<div class="stage fit">${top}<div class="viewer-wrap">${mediaHtml}</div></div>`;
         if(!loading&&!loadErr&&G.media)mountViewer();
       }
       return;
@@ -955,6 +986,7 @@ function host(){
     else if(a==='start'){G.solo=G.players.length===0;G.round=0;G.history=[];G.best=null;startRound()}
     else if(a==='retry')startRound();
     else if(a==='swap'){if(G.phase==='guess'&&!loading)startRound(true)}
+    else if(a==='mapSize'){bigMap=!bigMap;b.textContent=bigMap?'Smaller map':'Bigger map';b.closest('.solo-grid').classList.toggle('big-map',bigMap);try{viewer?.resize?.()}catch{}}
     else if(a==='origin'){if(G.phase==='guess'&&G.start)showPano(G.start)}
     else if(a==='prev')stepPano(G.media?.prev);
     else if(a==='next')stepPano(G.media?.next);
@@ -1004,7 +1036,7 @@ function phone(room,ek){
       pin={lat:e.lngLat.lat,lng:geoWrapLng(e.lngLat.lng)};pinRound=S.go;txPin('pin',pin);
       if(!marker)marker=new maplibregl.Marker({element:pinEl(geoInitials(me()?.name||'Y'),me()?.color||GEO_COLORS[0])}).setLngLat([pin.lng,pin.lat]).addTo(map);
       else marker.setLngLat([pin.lng,pin.lat]);
-      const b=$('lock-btn');if(b)b.disabled=false;
+      setLock($('lock-btn'));
     });
   }
   function mountReveal(){
@@ -1043,7 +1075,7 @@ function phone(room,ek){
     if(mode==='guess'||mode==='locked'){
       destroyMap();
       const bar=S.leftMs>0&&S.durMs>0?`<div class="timer" style="width:100%"><i style="animation-duration:${S.durMs}ms;animation-delay:-${Math.max(0,S.durMs-S.leftMs)}ms"></i></div>`:'';
-      app.innerHTML=`<div class="phone">${head}<div class="row top"><span class="note">Round ${S.round} of ${S.rounds}</span><span class="note" id="pclk"></span></div>${bar}${mode==='locked'?`<div style="flex:1;display:grid;place-content:center;text-align:center;gap:12px"><h2>Guess locked in</h2><p class="note">Look at the main screen for the reveal.</p><button class="quiet" data-unlock>Move my pin</button></div>`:`<div class="phone-map"><p class="note">Tap the map to drop your pin.${S.durMs?' It still counts if time runs out.':''}</p><div class="mapbox"><div id="pmap"></div></div><button id="lock-btn" class="main" data-lock ${pin?'':'disabled'}>Lock in guess</button>${busy?`<p class="note">${esc(busy)}</p>`:''}</div>`}</div>`;
+      app.innerHTML=`<div class="phone fit">${head}<div class="row top"><span class="note">Round ${S.round} of ${S.rounds}</span><span class="note" id="pclk"></span></div>${bar}${mode==='locked'?`<div style="flex:1;display:grid;place-content:center;text-align:center;gap:12px"><h2>Guess locked in</h2><p class="note">Look at the main screen for the reveal.</p><button class="quiet" data-unlock>Move my pin</button></div>`:`<div class="phone-map">${S.durMs?'<p class="note">Your pin counts even if time runs out.</p>':''}<div class="mapbox"><div id="pmap"></div></div><button id="lock-btn" class="main lock" data-lock ${pin?'':'disabled'}>${lockText(pin)}</button>${busy?`<p class="note">${esc(busy)}</p>`:''}</div>`}</div>`;
       tick();
       if(mode==='guess')mountGuessMap();
       return;
