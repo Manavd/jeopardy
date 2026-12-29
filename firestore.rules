@@ -1,0 +1,261 @@
+rules_version = '2';
+
+// Assumed Data Model (strictly private, owner-only Pinpoint stats & match history; NO shared leaderboard, NO PII):
+//   Collection users (ID: {userId} = Firebase Auth UID) -> fields:
+//     uid (immutable == userId, <= 128), nickname (1..14 trimmed, no '@', no CR/LF/TAB),
+//     gamesPlayed (int 0..1000000), wins (int 0..gamesPlayed, multiplayer 2+ players only),
+//     totalScore (int 0..gamesPlayed*50000), bestGameScore (int 0..50000, <= totalScore),
+//     bestRoundScore (int 0..5000), totalRounds (int 0..gamesPlayed*10),
+//     totalKm (number 0..gamesPlayed*210000),
+//     byPack (map keys subset of ['world','landmarks','eu','us'], each {games >= 1, bestScore}),
+//     lastMatchId ('' if gamesPlayed == 0 else ^[a-z0-9]{5}-[0-9]{10,15}$),
+//     lastMatchAt (null if gamesPlayed == 0 else timestamp, 10s cooldown on match updates),
+//     updatedAt (timestamp == request.time)
+//   Subcollection users/{userId}/matches (ID: {matchId} matching ^[a-z0-9]{5}-[0-9]{10,15}$) -> fields:
+//     matchId, ownerId (<= 128), game ('pinpoint'),
+//     mode ('solo' with playerCount == 1 && place == 1 | 'multi' with playerCount 1..12),
+//     pack ('world'|'landmarks'|'eu'|'us'), rounds (3|5|10),
+//     score (exact sum of roundScores, 0..maxScore), maxScore (rounds*5000),
+//     place (1..playerCount), playerCount (1..12), totalKm (0..rounds*21000),
+//     roundScores (list of rounds ints 0..5000), createdAt (timestamp == request.time)
+//
+// Access Matrix:
+//   users/{userId}: get/create/update/delete: owner only (Google Sign-In); list: denied
+//   users/{userId}/matches/{matchId}: get: owner only; list: owner only (limit 1..50);
+//     create: owner only atomically with users/{userId}; update: denied;
+//     delete: owner only as part of full account deletion (users/{userId} absent after batch)
+//   All other paths: denied.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidMatchId(id) {
+      return id is string && id.size() <= 32 && id.matches('^[a-z0-9]{5}-[0-9]{10,15}$');
+    }
+
+    function isValidNickname(nick) {
+      return nick is string
+        && nick.size() >= 1 && nick.size() <= 14
+        && nick == nick.trim()
+        && !nick.matches('(?s).*@.*')
+        && !nick.matches('(?s).*[\r\n\t].*');
+    }
+
+    function isValidPack(p) {
+      return p in ['world', 'landmarks', 'eu', 'us'];
+    }
+
+    function isExactMax2(val, a, b) {
+      return (a >= b && val == a) || (b > a && val == b);
+    }
+
+    function isValidPackStat(m) {
+      return m is map
+        && hasOnlyAllowedFields(m, ['games', 'bestScore'])
+        && hasRequiredFields(m, ['games', 'bestScore'])
+        && m.games is int && m.games >= 1 && m.games <= 1000000
+        && m.bestScore is int && m.bestScore >= 0 && m.bestScore <= 50000;
+    }
+
+    function isValidByPack(bp) {
+      return bp is map
+        && hasOnlyAllowedFields(bp, ['world', 'landmarks', 'eu', 'us'])
+        && (!('world' in bp) || isValidPackStat(bp.world))
+        && (!('landmarks' in bp) || isValidPackStat(bp.landmarks))
+        && (!('eu' in bp) || isValidPackStat(bp.eu))
+        && (!('us' in bp) || isValidPackStat(bp.us));
+    }
+
+    function isValidRoundScoreAt(scores, idx) {
+      return scores.size() <= idx || (scores[idx] is int && scores[idx] >= 0 && scores[idx] <= 5000);
+    }
+
+    function isValidScoreSum(score, scores) {
+      return (scores.size() == 3 && score == scores[0] + scores[1] + scores[2])
+        || (scores.size() == 5 && score == scores[0] + scores[1] + scores[2] + scores[3] + scores[4])
+        || (scores.size() == 10 && score == scores[0] + scores[1] + scores[2] + scores[3] + scores[4] + scores[5] + scores[6] + scores[7] + scores[8] + scores[9]);
+    }
+
+    function isAtLeastEveryRound(v, scores) {
+      return (scores.size() <= 0 || v >= scores[0])
+        && (scores.size() <= 1 || v >= scores[1])
+        && (scores.size() <= 2 || v >= scores[2])
+        && (scores.size() <= 3 || v >= scores[3])
+        && (scores.size() <= 4 || v >= scores[4])
+        && (scores.size() <= 5 || v >= scores[5])
+        && (scores.size() <= 6 || v >= scores[6])
+        && (scores.size() <= 7 || v >= scores[7])
+        && (scores.size() <= 8 || v >= scores[8])
+        && (scores.size() <= 9 || v >= scores[9]);
+    }
+
+    function isOneOfRounds(v, scores) {
+      return scores[0] == v || scores[1] == v || scores[2] == v
+        || (scores.size() > 3 && (scores[3] == v || scores[4] == v))
+        || (scores.size() > 5 && (scores[5] == v || scores[6] == v || scores[7] == v || scores[8] == v || scores[9] == v));
+    }
+
+    function isValidUser(data, userId) {
+      return hasRequiredFields(data, ['uid', 'nickname', 'gamesPlayed', 'wins', 'totalScore', 'bestGameScore', 'bestRoundScore', 'totalRounds', 'totalKm', 'byPack', 'lastMatchId', 'lastMatchAt', 'updatedAt'])
+        && hasOnlyAllowedFields(data, ['uid', 'nickname', 'gamesPlayed', 'wins', 'totalScore', 'bestGameScore', 'bestRoundScore', 'totalRounds', 'totalKm', 'byPack', 'lastMatchId', 'lastMatchAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid.size() <= 128
+        && isValidNickname(data.nickname)
+        && data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 1000000
+        && data.wins is int && data.wins >= 0 && data.wins <= data.gamesPlayed
+        && data.totalScore is int && data.totalScore >= 0 && data.totalScore <= data.gamesPlayed * 50000
+        && data.bestGameScore is int && data.bestGameScore >= 0 && data.bestGameScore <= 50000 && data.bestGameScore <= data.totalScore
+        && data.bestRoundScore is int && data.bestRoundScore >= 0 && data.bestRoundScore <= 5000
+        && data.totalRounds is int && data.totalRounds >= 0 && data.totalRounds <= data.gamesPlayed * 10
+        && data.totalKm is number && data.totalKm >= 0 && data.totalKm <= data.gamesPlayed * 210000
+        && isValidByPack(data.byPack)
+        && data.lastMatchId is string && data.lastMatchId.size() <= 32
+        && ((data.gamesPlayed == 0 && data.lastMatchId == '' && data.lastMatchAt == null)
+          || (data.gamesPlayed > 0 && isValidMatchId(data.lastMatchId) && data.lastMatchAt is timestamp))
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidMatch(data, userId, matchId) {
+      return hasRequiredFields(data, ['matchId', 'ownerId', 'game', 'mode', 'pack', 'rounds', 'score', 'maxScore', 'place', 'playerCount', 'totalKm', 'roundScores', 'createdAt'])
+        && hasOnlyAllowedFields(data, ['matchId', 'ownerId', 'game', 'mode', 'pack', 'rounds', 'score', 'maxScore', 'place', 'playerCount', 'totalKm', 'roundScores', 'createdAt'])
+        && isValidMatchId(matchId)
+        && data.matchId == matchId
+        && data.ownerId is string && data.ownerId == userId && data.ownerId.size() <= 128
+        && data.game == 'pinpoint'
+        && data.playerCount is int && data.playerCount >= 1 && data.playerCount <= 12
+        && ((data.mode == 'solo' && data.playerCount == 1 && data.place == 1)
+          || data.mode == 'multi')
+        && isValidPack(data.pack)
+        && data.rounds is int && data.rounds in [3, 5, 10]
+        && data.maxScore is int && data.maxScore == data.rounds * 5000
+        && data.score is int && data.score >= 0 && data.score <= data.maxScore
+        && data.place is int && data.place >= 1 && data.place <= data.playerCount
+        && data.totalKm is number && data.totalKm >= 0 && data.totalKm <= data.rounds * 21000
+        && data.roundScores is list && data.roundScores.size() == data.rounds
+        && isValidRoundScoreAt(data.roundScores, 0)
+        && isValidRoundScoreAt(data.roundScores, 1)
+        && isValidRoundScoreAt(data.roundScores, 2)
+        && isValidRoundScoreAt(data.roundScores, 3)
+        && isValidRoundScoreAt(data.roundScores, 4)
+        && isValidRoundScoreAt(data.roundScores, 5)
+        && isValidRoundScoreAt(data.roundScores, 6)
+        && isValidRoundScoreAt(data.roundScores, 7)
+        && isValidRoundScoreAt(data.roundScores, 8)
+        && isValidRoundScoreAt(data.roundScores, 9)
+        && isValidScoreSum(data.score, data.roundScores)
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isWinMatch(m) {
+      return m.mode == 'multi' && m.playerCount >= 2 && m.place == 1;
+    }
+
+    function checkUserCreateWithMatch(data, m) {
+      return data.gamesPlayed == 1
+        && data.lastMatchAt == request.time
+        && data.totalScore == m.score
+        && data.bestGameScore == m.score
+        && isAtLeastEveryRound(data.bestRoundScore, m.roundScores)
+        && isOneOfRounds(data.bestRoundScore, m.roundScores)
+        && data.totalRounds == m.rounds
+        && data.totalKm >= m.totalKm - 0.01
+        && data.totalKm <= m.totalKm + 0.01
+        && ((isWinMatch(m) && data.wins == 1) || (!isWinMatch(m) && data.wins == 0))
+        && data.byPack.keys().hasOnly([m.pack])
+        && data.byPack.keys().hasAll([m.pack])
+        && data.byPack[m.pack].games == 1
+        && data.byPack[m.pack].bestScore == m.score;
+    }
+
+    function checkUserUpdateWithMatch(newData, oldData, m) {
+      return newData.gamesPlayed == oldData.gamesPlayed + 1
+        && newData.lastMatchAt == request.time
+        && (oldData.lastMatchAt == null || request.time >= oldData.lastMatchAt + duration.value(10, 's'))
+        && newData.totalScore == oldData.totalScore + m.score
+        && isExactMax2(newData.bestGameScore, m.score, oldData.bestGameScore)
+        && isAtLeastEveryRound(newData.bestRoundScore, m.roundScores)
+        && newData.bestRoundScore >= oldData.bestRoundScore
+        && (newData.bestRoundScore == oldData.bestRoundScore || isOneOfRounds(newData.bestRoundScore, m.roundScores))
+        && newData.totalRounds == oldData.totalRounds + m.rounds
+        && newData.totalKm >= oldData.totalKm + m.totalKm - 0.01
+        && newData.totalKm <= oldData.totalKm + m.totalKm + 0.01
+        && ((isWinMatch(m) && newData.wins == oldData.wins + 1)
+          || (!isWinMatch(m) && newData.wins == oldData.wins))
+        && newData.byPack.diff(oldData.byPack).affectedKeys().hasOnly([m.pack])
+        && (m.pack in newData.byPack)
+        && newData.byPack[m.pack].games == oldData.byPack.get(m.pack, {'games': 0, 'bestScore': 0}).games + 1
+        && isExactMax2(newData.byPack[m.pack].bestScore, m.score, oldData.byPack.get(m.pack, {'games': 0, 'bestScore': 0}).bestScore);
+    }
+
+    function isValidUserCreateWithGame(data, userId) {
+      return isValidMatchId(data.lastMatchId)
+        && !exists(/databases/$(database)/documents/users/$(userId)/matches/$(data.lastMatchId))
+        && existsAfter(/databases/$(database)/documents/users/$(userId)/matches/$(data.lastMatchId))
+        && checkUserCreateWithMatch(data, getAfter(/databases/$(database)/documents/users/$(userId)/matches/$(data.lastMatchId)).data);
+    }
+
+    function isValidUserUpdateWithGame(newData, oldData, userId) {
+      return isValidMatchId(newData.lastMatchId)
+        && !exists(/databases/$(database)/documents/users/$(userId)/matches/$(newData.lastMatchId))
+        && existsAfter(/databases/$(database)/documents/users/$(userId)/matches/$(newData.lastMatchId))
+        && checkUserUpdateWithMatch(newData, oldData, getAfter(/databases/$(database)/documents/users/$(userId)/matches/$(newData.lastMatchId)).data);
+    }
+
+    match /users/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidUser(request.resource.data, userId)
+        && ((request.resource.data.gamesPlayed == 0
+            && request.resource.data.wins == 0
+            && request.resource.data.totalScore == 0
+            && request.resource.data.bestGameScore == 0
+            && request.resource.data.bestRoundScore == 0
+            && request.resource.data.totalRounds == 0
+            && request.resource.data.totalKm == 0
+            && request.resource.data.byPack.keys().size() == 0)
+          || isValidUserCreateWithGame(request.resource.data, userId));
+      allow update: if isOwner(userId)
+        && isValidUser(request.resource.data, userId)
+        && areImmutableFieldsUnchanged(['uid'])
+        && ((request.resource.data.gamesPlayed == resource.data.gamesPlayed
+            && areImmutableFieldsUnchanged(['wins', 'totalScore', 'bestGameScore', 'bestRoundScore', 'totalRounds', 'totalKm', 'byPack', 'lastMatchId', 'lastMatchAt']))
+          || isValidUserUpdateWithGame(request.resource.data, resource.data, userId));
+
+      match /matches/{matchId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId) && request.query.limit is int && request.query.limit >= 1 && request.query.limit <= 50;
+        allow update: if false;
+        allow delete: if isOwner(userId)
+          && !existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow create: if isOwner(userId)
+          && isValidMatch(request.resource.data, userId, matchId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && getAfter(/databases/$(database)/documents/users/$(userId)).data.lastMatchId == matchId;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

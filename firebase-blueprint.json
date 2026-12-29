@@ -1,0 +1,56 @@
+{
+  "entities": {
+    "UserStats": {
+      "title": "Pinpoint User Stats",
+      "description": "Private owner-only profile and cumulative Pinpoint statistics (no email or real name stored).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID matching document ID.", "maxLength": 128 },
+        "nickname": { "type": "string", "description": "Chosen trimmed display nickname (1-14 chars, no @, no newlines/tabs).", "maxLength": 14 },
+        "gamesPlayed": { "type": "integer", "description": "Total completed Pinpoint games." },
+        "wins": { "type": "integer", "description": "Total multiplayer games (2+ players) finished in 1st place." },
+        "totalScore": { "type": "integer", "description": "Cumulative score across all saved games." },
+        "bestGameScore": { "type": "integer", "description": "Highest single-game score (max 50000)." },
+        "bestRoundScore": { "type": "integer", "description": "Highest single-round score (max 5000)." },
+        "totalRounds": { "type": "integer", "description": "Total rounds completed." },
+        "totalKm": { "type": "number", "description": "Cumulative guess error distance in kilometers (max 210000 per game)." },
+        "byPack": { "type": "object", "description": "Per-pack stats map keyed by world, landmarks, eu, or us ({ games >= 1, bestScore })." },
+        "lastMatchId": { "type": "string", "description": "Most recent saved match ID (empty string if 0 games played).", "maxLength": 32 },
+        "lastMatchAt": { "type": ["object", "null"], "description": "Firestore timestamp of most recent saved match (null if 0 games played; 10s cooldown on updates)." },
+        "updatedAt": { "type": "object", "description": "Firestore timestamp (serverTimestamp() == request.time)." }
+      },
+      "required": ["uid", "nickname", "gamesPlayed", "wins", "totalScore", "bestGameScore", "bestRoundScore", "totalRounds", "totalKm", "byPack", "lastMatchId", "lastMatchAt", "updatedAt"]
+    },
+    "Match": {
+      "title": "Pinpoint Match",
+      "description": "Immutable summary of one completed Pinpoint game owned by the signed-in player.",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "string", "description": "Deterministic ID (<room>-<timestamp>).", "pattern": "^[a-z0-9]{5}-[0-9]{10,15}$" },
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the owner.", "maxLength": 128 },
+        "game": { "type": "string", "description": "Game identifier (pinpoint)." },
+        "mode": { "type": "string", "description": "solo (playerCount == 1, place == 1) or multi (playerCount 1-12)." },
+        "pack": { "type": "string", "description": "world, landmarks, eu, or us." },
+        "rounds": { "type": "integer", "description": "3, 5, or 10." },
+        "score": { "type": "integer", "description": "Exact sum of roundScores (0 to rounds * 5000)." },
+        "maxScore": { "type": "integer", "description": "rounds * 5000." },
+        "place": { "type": "integer", "description": "Final placement (1 to playerCount)." },
+        "playerCount": { "type": "integer", "description": "Players in game (1 to 12)." },
+        "totalKm": { "type": "number", "description": "Total distance error in km (0 to rounds * 21000)." },
+        "roundScores": { "type": "array", "description": "Per-round scores (0 to 5000 each, length == rounds)." },
+        "createdAt": { "type": "object", "description": "Firestore timestamp (serverTimestamp() == request.time)." }
+      },
+      "required": ["matchId", "ownerId", "game", "mode", "pack", "rounds", "score", "maxScore", "place", "playerCount", "totalKm", "roundScores", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserStats",
+      "description": "Private owner-only Pinpoint profile and lifetime stats."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": "Match",
+      "description": "Immutable per-game Pinpoint history for the owning player."
+    }
+  }
+}

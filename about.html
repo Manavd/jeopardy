@@ -34,13 +34,14 @@ a{color:var(--buzz)}
 
   <section>
     <h2>Privacy and where answers go</h2>
-    <p>There are no user accounts, payments, ads, cookies, or analytics on this site.</p>
+    <p>There are no payments, ads, ad cookies, or analytics on this site. Accounts are completely optional: you can always play every game as a guest without signing in.</p>
     <ul>
       <li><strong>Multiplayer messages (Jeopardy and Exploding Kittens):</strong> Names and answers are scrambled before they leave your phone, and only people who scan the QR code can read them. The services that pass messages along can still see your IP address.</li>
       <li><strong>20 Questions:</strong> Questions are checked locally in your browser. The game loads popular-page lists from Wikimedia when finding fresh people, and requests only the selected mystery person’s Wikipedia title and Wikidata ID so it can look up facts.</li>
       <li><strong>Pinpoint:</strong> Map tiles come from OpenFreeMap, and street views or photos load directly from Panoramax and Wikimedia Commons. Multiplayer guesses use the same QR-code message setup as Jeopardy and Exploding Kittens.</li>
+      <li><strong>Optional Pinpoint accounts:</strong> If you choose to sign in with Google (via Firebase Authentication), your email stays private in Authentication and is never stored in the score database or shown to other players. Cloud Firestore stores only your private nickname, match history, and totals so you can track points across devices. You can delete your account and all saved scores anytime inside Pinpoint under <strong>Stats</strong>.</li>
       <li><strong>Jeopardy trivia:</strong> Live trivia clues are fetched directly from The Trivia API and Open Trivia DB.</li>
-      <li><strong>Browser storage:</strong> Your device stores game progress, timers, used-question history, your room code, and a random client ID in <code>localStorage</code> so you can refresh or reconnect. You can clear this anytime in your browser settings.</li>
+      <li><strong>Browser storage:</strong> Your device stores game progress, timers, used-question history, your room code, and a random client ID in <code>localStorage</code> so you can refresh or reconnect. If you sign in to Pinpoint, Firebase stores your sign-in session in browser storage (<code>IndexedDB</code> or <code>localStorage</code>). You can clear this anytime in your browser settings.</li>
     </ul>
   </section>
 
@@ -52,6 +53,7 @@ a{color:var(--buzz)}
       <li><a href="https://www.wikipedia.org/" rel="noopener noreferrer">Wikipedia</a> and <a href="https://www.wikidata.org/" rel="noopener noreferrer">Wikidata</a>: used by 20 Questions for public biographical facts.</li>
       <li><a href="https://panoramax.xyz/" rel="noopener noreferrer">Panoramax</a> contributors and <a href="https://commons.wikimedia.org/" rel="noopener noreferrer">Wikimedia Commons</a>: used by Pinpoint for street views and geotagged photos (per-photo author and license shown on each reveal).</li>
       <li><a href="https://openfreemap.org/" rel="noopener noreferrer">OpenFreeMap</a> and <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> contributors (ODbL): used by Pinpoint for guessing maps.</li>
+      <li><a href="https://firebase.google.com/" rel="noopener noreferrer">Firebase</a> (Google): optional Google Sign-In and Cloud Firestore storage for Pinpoint scores.</li>
       <li><a href="https://maplibre.org/" rel="noopener noreferrer">MapLibre GL JS</a>, <a href="https://pannellum.org/" rel="noopener noreferrer">Pannellum</a>, <a href="https://github.com/mqttjs/MQTT.js" rel="noopener noreferrer">MQTT.js</a>, <a href="https://github.com/kazuhikoarase/qrcode-generator" rel="noopener noreferrer">qrcode-generator</a>, and Google Fonts (<em>Lilita One</em> and <em>Rubik</em>).</li>
     </ul>
   </section>
