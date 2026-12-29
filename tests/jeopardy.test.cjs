@@ -59,3 +59,8 @@ test('no part of the game assumes three teams', () => {
   assert(!/\[0,1,2\](?!\.includes)/.test(code));
   for (let i = 0; i < 10; i++) assert(new RegExp(`\\.c${i}\\{--c:`).test(html), `team ${i + 1} has no color`);
 });
+
+test('no removed category is left, and a saved game from before the change gets a new board', () => {
+  for (const name of ['Go Jackets', 'Tech History', 'Tech Campus Life', 'Georgia Tech', 'Walt Disney World', 'Coaster Country', "Name the Park's State", 'Disneyland and Beyond']) assert(!html.includes(name), name + ' is still there');
+  assert(html.includes('else if(old.v!==4)again(old);'));
+});

@@ -726,7 +726,7 @@ function host(){
   const old=load('jgn-game',null);
   let jlast=0,rebind=()=>Promise.resolve();
   if(!old||Date.now()-(old.ts||0)>3*36e5)G=fresh();
-  else if(old.v!==4&&!(old.v===3&&old.begun))again(old); // a board dealt before v4 may hold removed categories; a game under way keeps its board
+  else if(old.v!==4)again(old); // a board dealt before v4 may hold removed categories, so deal a new one and keep the teams
   else G=old;
   if(!isKey(G.ek))G.ek=mkKey();
   G.judge??=true;if(!isKey(G.jkey)){G.jkey=mkKey();G.jcid=null}G.jcid??=null;
