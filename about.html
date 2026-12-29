@@ -16,8 +16,9 @@ p,ul{margin:0}
 p+p,p+ul{margin-top:10px}
 ul{padding-left:20px;display:grid;gap:8px}
 a{color:var(--buzz)}
-.back{color:var(--soft);font-weight:700;text-decoration:none}
-.back:hover,.back:focus-visible{color:var(--ink);text-decoration:underline}
+.back{display:inline-block;padding:12px 0;margin:-12px 0;color:var(--soft);font-weight:700;text-decoration:none}
+.back:focus-visible{color:var(--ink);text-decoration:underline}
+@media(hover:hover){.back:hover{color:var(--ink);text-decoration:underline}}
 .note{color:var(--soft);font-size:15px}
 </style></head><body>
 <main>
@@ -41,7 +42,7 @@ a{color:var(--buzz)}
       <li><strong>Pinpoint:</strong> Map tiles come from OpenFreeMap, and street views or photos load directly from Panoramax and Wikimedia Commons. Multiplayer guesses use the same QR-code message setup as Jeopardy and Exploding Kittens.</li>
       <li><strong>Optional Pinpoint accounts:</strong> If you choose to sign in with Google (via Firebase Authentication), your email stays private in Authentication and is never stored in the score database or shown to other players. Cloud Firestore stores only your private nickname, match history, and totals so you can track points across devices. You can delete your account and all saved scores anytime inside Pinpoint under <strong>Stats</strong>.</li>
       <li><strong>Jeopardy trivia:</strong> Live trivia clues are fetched directly from The Trivia API and Open Trivia DB.</li>
-      <li><strong>Browser storage:</strong> Your device stores game progress, timers, used-question history, your room code, and a random client ID in <code>localStorage</code> so you can refresh or reconnect. If you sign in to Pinpoint, Firebase stores your sign-in session in browser storage (<code>IndexedDB</code> or <code>localStorage</code>). You can clear this anytime in your browser settings.</li>
+      <li><strong>Browser storage:</strong> Your device stores game progress, timers, used-question history, Pinpoint best scores, your room code, and a random client ID in <code>localStorage</code> so you can refresh or reconnect. If you sign in to Pinpoint, Firebase stores your sign-in session in browser storage (<code>IndexedDB</code> or <code>localStorage</code>). You can clear this anytime in your browser settings.</li>
     </ul>
   </section>
 
