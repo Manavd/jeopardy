@@ -26,6 +26,10 @@ button.quiet{background:none;border:2px solid var(--hi)}
 button.seg{background:none;border:2px solid var(--hi)}
 button.seg[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--deep)}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.sr{position:absolute!important;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app:focus,dialog:focus{outline:0}
+html.tap button:focus-visible{outline:0}
+button[aria-disabled=true]{opacity:.45;cursor:default}
 input{background:var(--deep);border:2px solid var(--hi);border-radius:12px;padding:10px 12px;font-size:17px;width:100%}
 #app{min-height:100%;display:flex;flex-direction:column;padding:14px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));max-width:1500px;margin:auto;gap:12px}
 ::placeholder{color:var(--soft);opacity:.75}
@@ -75,6 +79,13 @@ input{background:var(--deep);border:2px solid var(--hi);border-radius:12px;paddi
 .credit a{color:var(--buzz)}
 .step-bar{position:absolute;left:12px;bottom:12px;z-index:5;display:flex;gap:8px}
 .step-bar button{padding:8px 14px;min-height:44px;font-size:14px;background:#001d38cc;border:2px solid var(--hi)}
+/* Keyboard focus on the map or street view: a frame, plus a crosshair where Enter drops the pin. */
+.mapbox canvas:focus-visible,#pano:focus-visible{outline:0}
+.mapbox:has(canvas:focus-visible)::before,.viewer-wrap:has(#pano:focus-visible)::before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;border:3px solid var(--ink);outline:3px solid var(--deep);outline-offset:-6px}
+.aim:has(canvas:focus-visible)::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;z-index:6;pointer-events:none;background:linear-gradient(var(--deep),var(--deep)) center/3px 100% no-repeat,linear-gradient(var(--deep),var(--deep)) center/100% 3px no-repeat}
+.map-hint{display:none;position:absolute;left:10px;top:10px;z-index:6;pointer-events:none;background:var(--deep);border-radius:12px;padding:6px 12px;font-size:14px}
+.aim:has(canvas:focus-visible) .map-hint{display:block}
+html.tap .mapbox::before,html.tap .mapbox::after,html.tap .viewer-wrap::before,html.tap .mapbox .map-hint{display:none}
 .lock{min-height:56px;font-size:19px;flex:none}
 .map-size{display:none;position:absolute;right:8px;top:8px;z-index:5;padding:8px 14px;font-size:14px;background:#001d38cc;border:2px solid var(--hi)}
 .load-msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--soft);background:var(--deep);z-index:4}
@@ -131,8 +142,9 @@ dialog h3{font-size:21px;color:var(--buzz);margin:0 0 6px}
 }
 </style>
 </head><body>
-<div id="app"></div>
-<dialog id="dlg"></dialog>
+<main id="app" tabindex="-1"></main>
+<div id="say" class="sr" role="status"></div>
+<dialog id="dlg" tabindex="-1" aria-labelledby="dlgt"></dialog>
 <script src="https://unpkg.com/mqtt@5.17.0/dist/mqtt.min.js" integrity="sha384-lZUG9jmSBWAyKNozVczkWRUdfxVgKyhOKY1Do0G71s6q+DxHIsq+JAHZNGb9nFoO" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.7/build/pannellum.js" integrity="sha384-ynERiwwVeRMDw4sOcewUSlt3GqiEr7HYphSk4Hh0iDivZBoXpRf7nC6ULoJ9mSxc" crossorigin="anonymous"></script>
@@ -596,6 +608,30 @@ function geoRace(pick,get,{ctl=new AbortController(),gap=3500,tries=5,onRetry}={
 }
 
 // ---- MapLibre & Pannellum helpers
+// Rebuild part of the page without losing somebody's place on a keyboard or screen reader.
+let mouse=false,spoken=[];
+addEventListener('pointerdown',e=>{mouse=e.pointerType==='mouse';document.documentElement.classList.add('tap')},true);
+addEventListener('keydown',()=>{mouse=false;document.documentElement.classList.remove('tap')},true);
+const say=t=>{$('say').textContent=t};
+const focusKey=e=>e.id?'#'+e.id:e.tagName+JSON.stringify({...e.dataset})+(e.getAttribute('href')||'');
+function swap(root,html,keepText){
+  const a=document.activeElement,held=!!a&&root.contains(a),typing=held&&/INPUT|TEXTAREA/.test(a.tagName),was=held&&a!==root?focusKey(a):'',vals={};let sel=null;
+  try{if(typing)sel=[a.selectionStart,a.selectionEnd]}catch{}
+  if(keepText)root.querySelectorAll('input[id]').forEach(i=>vals[i.id]=i.value);
+  root.innerHTML=html;
+  for(const k in vals)if($(k))$(k).value=vals[k];
+  if(!held||mouse&&!typing)return;
+  const same=was&&[...root.querySelectorAll('button,a,input,textarea,summary,[tabindex]')].find(e=>!e.disabled&&focusKey(e)===was);
+  if(same){same.focus({preventScroll:true});try{if(sel&&sel[0]!=null)same.setSelectionRange(...sel)}catch{}}
+  else if(!mouse)(root.querySelector('[data-focus]')||root).focus({preventScroll:true});
+}
+// Read out whatever is new on the screen. Parts marked data-say count.
+function announce(){
+  const now=[...app.querySelectorAll('[data-say]')].map(e=>(e.dataset.say||e.textContent).trim()).filter(Boolean),fresh=now.filter(t=>!spoken.includes(t));
+  spoken=now;if(fresh.length)say(fresh.map(t=>/[.!?…]$/.test(t)?t:t+'.').join(' '));
+}
+dlg.addEventListener('close',()=>setTimeout(()=>{if(!mouse&&!dlg.open&&document.activeElement===document.body)(app.querySelector('[data-a=settings],[data-a=help]')||app).focus({preventScroll:true})}));
+const paint=html=>{swap(app,html);announce()};
 const STYLE_URL='https://tiles.openfreemap.org/styles/liberty';
 function mkMap(container,center,zoom){
   try{
@@ -607,11 +643,24 @@ function mkMap(container,center,zoom){
     return null;
   }
 }
+// Keyboard: arrows move the map, plus and minus zoom, Enter drops the pin in the middle.
+function keyPin(m,drop){
+  const c=m.getCanvas();
+  c.setAttribute('role','application');
+  c.setAttribute('aria-label','Guessing map. Arrow keys move it, plus and minus zoom, Enter drops your pin in the middle.');
+  c.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    e.preventDefault();if(e.repeat)return;
+    const p=m.getCenter(),lng=geoWrapLng(p.lng);drop({lat:p.lat,lng});
+    say(`Pin dropped at ${Math.abs(p.lat).toFixed(1)} degrees ${p.lat<0?'south':'north'}, ${Math.abs(lng).toFixed(1)} degrees ${lng<0?'west':'east'}.`);
+  });
+  if(!mouse&&document.activeElement===app&&!document.documentElement.classList.contains('tap'))c.focus({preventScroll:true});
+}
 const lockText=pin=>pin?'Lock in guess':'Tap the map first';
 const setLock=b=>{if(b){b.disabled=false;b.textContent=lockText(true)}};
-function pinEl(text,color,isTarget=false){
+function pinEl(text,color,isTarget=false,label=isTarget?'The real place':'Your pin'){
   const el=document.createElement('div');
-  el.className='pin'+(isTarget?' target':'');
+  el.className='pin'+(isTarget?' target':'');el.setAttribute('role','img');el.setAttribute('aria-label',label);
   if(!isTarget){el.style.background=color;el.style.color=pinInk(color)}
   el.textContent=text;
   return el;
@@ -652,7 +701,7 @@ function renderCredit(c){
   return `<p class="credit">Photo by ${by} via <a href="${href}" target="_blank" rel="noopener noreferrer">${esc(c.src)}</a>, <a href="${licUrl}" target="_blank" rel="noopener noreferrer">${esc(c.lic)}</a>.</p>`;
 }
 function qrOnly(msg='Point your phone camera at the QR code on the host screen.'){
-  app.innerHTML=`<div class="phone" style="justify-content:center"><h1>Scan the QR code to join</h1><p>${esc(msg)}</p><p><a href="index.html">All games</a></p></div>`;
+  paint(`<div class="phone" style="justify-content:center"><h1 data-say>Scan the QR code to join</h1><p data-say>${esc(msg)}</p><p><a href="index.html">All games</a></p></div>`);
 }
 
 // ================= ROUTER =================
@@ -689,16 +738,16 @@ function host(){
   function openSettings(){
     dlg.onclose=()=>{dlg.onclose=null;if(G.phase==='guess')refreshGuess();else render()};
     const inGame=G.phase!=='lobby';
-    dlg.innerHTML=`<div class="row top"><h2>Settings</h2><button class="main" data-a="close">Done</button></div>
+    swap(dlg,`<div class="row top"><h2 id="dlgt">Settings</h2><button class="main" data-a="close">Done</button></div>
     <div class="set-sec"><h3>Place pack</h3><div class="row">${[['world','World'],['landmarks','Famous landmarks'],['eu','Europe'],['us','United States']].map(([k,l])=>`<button class="seg" data-a="pack" data-v="${k}" aria-pressed="${G.pack===k}" ${inGame?'disabled':''}>${l}</button>`).join('')}</div>${inGame?'<p class="note">Return to the lobby to change packs.</p>':''}</div>
     <div class="set-sec"><h3>Rounds</h3><div class="row">${[3,5,10].map(n=>`<button class="seg" data-a="rounds" data-v="${n}" aria-pressed="${G.rounds===n}" ${inGame&&n<roundNo()?'disabled':''}>${n} rounds</button>`).join('')}</div></div>
     <div class="set-sec"><h3>Round timer</h3><div class="row">${[[30,'30 sec'],[60,'60 sec'],[90,'90 sec'],[120,'120 sec'],[0,'No limit']].map(([s,l])=>`<button class="seg" data-a="timer" data-v="${s}" aria-pressed="${G.timer===s}">${l}</button>`).join('')}</div>${G.phase==='guess'?'<p class="note">Applies to the next round.</p>':''}</div>
     <div class="set-sec"><h3>Distance</h3><div class="row">${[['mi','Miles'],['km','Kilometers']].map(([u,l])=>`<button class="seg" data-a="unit" data-v="${u}" aria-pressed="${G.unit===u}">${l}</button>`).join('')}</div></div>
     ${inGame&&!G.solo?`<div class="set-sec"><h3>Players</h3><div class="seats" style="margin-top:0">${G.players.map(seat).join('')}</div><p class="note">Remove someone who left so the round does not wait for them.</p></div>`:''}
-    ${inGame?'<div class="set-sec"><h3>Game</h3><div class="row"><button class="quiet" data-a="lobby">Back to lobby</button></div></div>':''}`;
+    ${inGame?'<div class="set-sec"><h3>Game</h3><div class="row"><button class="quiet" data-a="lobby">Back to lobby</button></div></div>':''}`);
     if(!dlg.open)dlg.showModal();
   }
-  const seat=p=>`<div class="seat ${isOn(p)?'':'off'}"><i class="dot" style="background:${p.color}"></i><span>${esc(p.name)}</span><button data-a="kick" data-cid="${esc(p.cid)}" aria-label="Remove ${esc(p.name)}">X</button></div>`;
+  const seat=p=>`<div class="seat ${isOn(p)?'':'off'}" data-say="${esc(p.name)} is ${isOn(p)?'in':'offline'}"><i class="dot" style="background:${p.color}"></i><span>${esc(p.name)}</span><button data-a="kick" data-cid="${esc(p.cid)}" aria-label="Remove ${esc(p.name)}">X</button></div>`;
   // Places are fetched ahead and wait here, on this screen only. They are never saved or sent to phones.
   const wanted=()=>({lobby:1,guess:roundNo()<G.rounds?2:1,reveal:G.round<G.rounds?1:0}[G.phase]||0);
   function planAhead(){
@@ -772,7 +821,7 @@ function host(){
     try{media=await loadStep(url)}catch{}
     stepping=false;
     if(dead||G.phase!=='guess'||G.go!==go||!G.target)return;
-    if(media)showPano(media);else drawSteps();
+    if(media){showPano(media);say('Moved.')}else{drawSteps();say('That step did not load. Try again.')}
   }
   // Swap the picture but keep facing the same compass direction.
   function showPano(media){
@@ -816,8 +865,8 @@ function host(){
   }
   function drawSteps(){
     const bar=$('step-bar');if(!bar||!G.media)return;
-    const off=stepping?'disabled':'';
-    bar.innerHTML=(G.media.prev?`<button data-a="prev" ${off}>Step back</button>`:'')+(G.media.next?`<button data-a="next" ${off}>Step forward</button>`:'')+(G.start&&G.start.url!==G.media.url?`<button data-a="origin" ${off}>Back to start</button>`:'');
+    const off=stepping?'aria-disabled="true"':'';
+    swap(bar,(G.media.prev?`<button data-a="prev" ${off}>Step back</button>`:'')+(G.media.next?`<button data-a="next" ${off}>Step forward</button>`:'')+(G.start&&G.start.url!==G.media.url?`<button data-a="origin" ${off}>Back to start</button>`:''));
   }
   function mountSoloMap(){
     const el=$('solo-map');if(!el)return;
@@ -830,11 +879,13 @@ function host(){
       else soloMarker.setLngLat([soloPin.lng,soloPin.lat]);
     };
     if(soloPin)mark();
-    m.on('click',e=>{
-      soloPin={lat:e.lngLat.lat,lng:geoWrapLng(e.lngLat.lng)};mark();
+    const drop=at=>{
+      soloPin=at;mark();
       geoApplyGuess(G,SOLO_CID,G.round,soloPin.lat,soloPin.lng,false);saveGame();
       setLock($('lock-solo'));
-    });
+    };
+    m.on('click',e=>drop({lat:e.lngLat.lat,lng:geoWrapLng(e.lngLat.lng)}));
+    keyPin(m,drop);
   }
   function mountRevealMap(){
     const el=$('rev-map');if(!el||!G.target)return;
@@ -847,7 +898,7 @@ function host(){
       if(p.last?.lat!=null&&p.last?.lng!=null){
         pts.push({lat:p.last.lat,lng:p.last.lng});
         lines.push({lat:p.last.lat,lng:p.last.lng,color:p.color});
-        new maplibregl.Marker({element:pinEl(geoInitials(p.name),p.color)}).setLngLat([unwrapLng(p.last.lng,G.target.lng),p.last.lat]).addTo(map);
+        new maplibregl.Marker({element:pinEl(geoInitials(p.name),p.color,false,G.solo?'Your pin':'Pin from '+p.name)}).setLngLat([unwrapLng(p.last.lng,G.target.lng),p.last.lat]).addTo(map);
       }
     }
     fitPoints(map,pts);
@@ -894,7 +945,7 @@ function host(){
   function updateClock(){
     if(dead||G.phase!=='guess'||!G.deadline)return;
     const left=Math.max(0,Math.ceil((G.deadline-Date.now())/1000));
-    const el=$('clk');if(el)el.textContent=left+' sec';
+    const el=$('clk');if(el){if(left===10&&el.textContent!=='10 sec')say('10 seconds left.');el.textContent=left+' sec'}
     if(geoTimeout(G)){saveGame();render();pub()}
   }
   function render(){
@@ -907,8 +958,8 @@ function host(){
         const k=qrcode(0,'M');k.addData(u+'#g-'+G.room+'-'+G.ek);k.make();svg=k.createSvgTag({cellSize:8,margin:0,scalable:true});
       }
       const n=G.players.length;
-      const qrBox=!hasCrypto()?`<div class="warn"><p><b>Secure link needed.</b> Open this page over <code>https://</code> before phones join.</p></div>`:svg?`<div class="qr" role="img" aria-label="QR code to join">${svg}</div><p class="note" style="margin-top:10px">Scan with your phone camera to join.</p>`:u&&typeof qrcode!=='function'?`<div class="warn"><p>QR code tool did not load. You can still play solo right here.</p></div>`:`<div class="warn"><p>Open this page from its web address so phones can join.</p><div class="row" style="margin-top:8px"><input id="u" placeholder="https://"><button data-a="url">Show QR code</button></div></div>`;
-      app.innerHTML=`<div class="lobby">
+      const qrBox=!hasCrypto()?`<div class="warn"><p><b>Secure link needed.</b> Open this page over <code>https://</code> before phones join.</p></div>`:svg?`<div class="qr" role="img" aria-label="QR code to join">${svg}</div><p class="note" style="margin-top:10px">Scan with your phone camera to join.</p>`:u&&typeof qrcode!=='function'?`<div class="warn"><p>QR code tool did not load. You can still play solo right here.</p></div>`:`<div class="warn"><p>Open this page from its web address so phones can join.</p><div class="row" style="margin-top:8px"><input id="u" aria-label="Web address of this page" placeholder="https://"><button data-a="url">Show QR code</button></div></div>`;
+      paint(`<div class="lobby">
         <div>${qrBox}</div>
         <div>
           <p><a href="index.html">All games</a></p>
@@ -921,20 +972,20 @@ function host(){
           </div>
           <p class="note" style="margin-top:10px">${packLabel(G.pack)}, ${G.rounds} rounds, ${G.timer?G.timer+' sec':'no timer'}, ${G.unit==='mi'?'miles':'kilometers'}. ${n?(online()?'Ready to play.':'Connecting to phones...'):'Ready to play.'}</p>
         </div>
-      </div>`;
+      </div>`);
       return;
     }
     if(G.phase==='guess'){
       const dur=G.dur??G.timer;
       const bar=G.deadline?`<div class="timer"><i style="animation-duration:${dur}s;animation-delay:-${Math.max(0,(Date.now()-(G.deadline-dur*1000))/1000)}s"></i></div><span id="clk" class="note">${Math.max(0,Math.ceil((G.deadline-Date.now())/1000))} sec</span>`:'';
       const photoUrl=safeUrl(G.media?.url,'',true);
-      const mediaHtml=loading?`<div class="load-msg"><p id="load-note" role="status">${esc(loadText())}</p></div>`:loadErr?`<div class="load-msg"><div><p>${esc(loadErr)}</p><div class="row" style="justify-content:center;margin-top:12px"><button class="main" data-a="retry">Try another place</button></div></div></div>`:G.media?.kind==='photo'&&photoUrl?`<img id="photo" src="${esc(picSrc(photoUrl))}" alt="Mystery location">`:`<div id="pano"></div><div class="step-bar" id="step-bar"></div>`;
-      const top=`<div class="row top"><div class="row"><h2 id="rno">Round ${roundNo()} of ${G.rounds}</h2>${bar}</div><div class="row">${G.solo?'':`<span class="note" id="lockn">${esc(waitText())}</span>`}<button class="quiet" data-a="swap" ${loading||loadErr?'disabled':''}>Different place</button>${G.solo?'':`<button data-a="reveal" ${loading||loadErr?'disabled':''}>Reveal now</button>`}<button class="quiet" data-a="settings">Settings</button><a href="index.html">All games</a></div></div>`;
+      const mediaHtml=loading?`<div class="load-msg"><p id="load-note" data-say>${esc(loadText())}</p></div>`:loadErr?`<div class="load-msg"><div><p data-say>${esc(loadErr)}</p><div class="row" style="justify-content:center;margin-top:12px"><button class="main" data-a="retry">Try another place</button></div></div></div>`:G.media?.kind==='photo'&&photoUrl?`<img id="photo" src="${esc(picSrc(photoUrl))}" alt="Photo of the mystery place">`:`<div id="pano" tabindex="0" role="application" aria-label="Street view. Arrow keys look around, plus and minus zoom." data-focus></div><div class="step-bar" id="step-bar"></div>`;
+      const top=`<div class="row top"><div class="row"><h2 id="rno" ${loading||loadErr?'':'data-say'}>Round ${roundNo()} of ${G.rounds}</h2>${bar}</div><div class="row">${G.solo?'':`<span class="note" id="lockn">${esc(waitText())}</span>`}<button class="quiet" data-a="swap" ${loading||loadErr?'disabled':''}>Different place</button>${G.solo?'':`<button data-a="reveal" ${loading||loadErr?'disabled':''}>Reveal now</button>`}<button class="quiet" data-a="settings">Settings</button><a href="index.html">All games</a></div></div>`;
       if(G.solo&&!loading&&!loadErr&&G.media){
-        app.innerHTML=`<div class="stage fit">${top}<div class="solo-grid ${bigMap?'big-map':''}"><div class="viewer-wrap">${mediaHtml}</div><div class="map-col"><div class="mapbox"><div id="solo-map"></div><button class="map-size" data-a="mapSize">${bigMap?'Smaller map':'Bigger map'}</button></div><button id="lock-solo" class="main lock" data-a="lockSolo" ${soloPin?'':'disabled'}>${lockText(soloPin)}</button></div></div></div>`;
+        paint(`<div class="stage fit">${top}<div class="solo-grid ${bigMap?'big-map':''}"><div class="viewer-wrap">${mediaHtml}</div><div class="map-col"><div class="mapbox aim"><div id="solo-map"></div><p class="map-hint" aria-hidden="true">Press Enter to drop your pin</p><button class="map-size" data-a="mapSize">${bigMap?'Smaller map':'Bigger map'}</button></div><button id="lock-solo" class="main lock" data-a="lockSolo" ${soloPin?'':'disabled'}>${lockText(soloPin)}</button></div></div></div>`);
         mountViewer();mountSoloMap();
       }else{
-        app.innerHTML=`<div class="stage fit">${top}<div class="viewer-wrap">${mediaHtml}</div></div>`;
+        paint(`<div class="stage fit">${top}<div class="viewer-wrap">${mediaHtml}</div></div>`);
         if(!loading&&!loadErr&&G.media)mountViewer();
       }
       return;
@@ -942,19 +993,19 @@ function host(){
     if(G.phase==='reveal'){
       const ranked=geoRank(G);
       const isLast=G.round>=G.rounds;
-      app.innerHTML=`<div class="stage">
+      paint(`<div class="stage">
         <div class="row top">
-          <div><h2>${esc(G.target?.n||'Location')}</h2>${renderCredit(G.media)}</div>
+          <div><h2 data-say>${esc(G.target?.n||'Location')}</h2>${renderCredit(G.media)}</div>
           <div class="row"><span class="note">Round ${G.round} of ${G.rounds}</span><button class="main" data-a="nextRound">${isLast?'Final scores':'Next round'}</button></div>
         </div>
         <div class="reveal-grid">
           <div class="mapbox"><div id="rev-map"></div></div>
           <div class="board">
-            <h3>Standings</h3>
-            <div class="lboard">${ranked.map(p=>`<div class="lb"><span>${geoPlace(ranked,p)}</span><i class="dot" style="background:${p.color}"></i><div><span class="nm">${esc(p.name)}</span><span class="dist">${geoAway(p.last?.km,G.unit)}</span></div><div class="pts">${p.score.toLocaleString('en-US')}<small>+${(p.last?.pts||0).toLocaleString('en-US')}</small></div></div>`).join('')}</div>
+            <h2 style="font-size:1.17em">Standings</h2>
+            <div class="lboard" tabindex="0" role="group" aria-label="Standings">${ranked.map(p=>`<div class="lb" data-say="${esc(p.name)}: ${geoAway(p.last?.km,G.unit)}, plus ${(p.last?.pts||0).toLocaleString('en-US')} points, total ${p.score.toLocaleString('en-US')}"><span>${geoPlace(ranked,p)}</span><i class="dot" style="background:${p.color}"></i><div><span class="nm">${esc(p.name)}</span><span class="dist">${geoAway(p.last?.km,G.unit)}</span></div><div class="pts">${p.score.toLocaleString('en-US')}<small>+${(p.last?.pts||0).toLocaleString('en-US')}</small></div></div>`).join('')}</div>
           </div>
         </div>
-      </div>`;
+      </div>`);
       mountRevealMap();
       return;
     }
@@ -962,14 +1013,14 @@ function host(){
     const ranked=geoRank(G);
     const topPts=ranked[0]?.score||0;
     const winners=ranked.filter(p=>p.score===topPts);
-    app.innerHTML=`<div class="podium">
-      <h1>${G.solo?topPts.toLocaleString('en-US')+' points':winners.length>1?'It is a tie!':esc(ranked[0]?.name||'Winner')+' wins!'}</h1>
-      <p class="note">${G.rounds} rounds in ${esc(packLabel(G.pack))}. Max possible: ${(G.rounds*5000).toLocaleString('en-US')}.${G.solo&&G.best?(G.best.isNew?' New personal best!':` Your best is ${Number(G.best.score).toLocaleString('en-US')}.`):''}</p>
-      <div class="lboard" ${G.solo?'hidden':''}>${ranked.map(p=>`<div class="lb"><span>${geoPlace(ranked,p)}</span><i class="dot" style="background:${p.color}"></i><div><span class="nm">${esc(p.name)}</span><span class="dist">Total distance ${geoFmtDist(p.totalKm,G.unit)}</span></div><div class="pts">${p.score.toLocaleString('en-US')}</div></div>`).join('')}</div>
-      <h3>Where you were</h3>
-      <div class="lboard">${geoRecap(G).map(h=>`<div class="lb recap"><span>${h.round}</span><span class="nm">${esc(h.name)}</span><span class="dist">${h.best?(G.solo?'':esc(h.best.name)+', ')+geoAway(h.best.km,G.unit):'No guesses'}</span></div>`).join('')}</div>
+    paint(`<div class="podium">
+      <h1 data-say>${G.solo?topPts.toLocaleString('en-US')+' points':winners.length>1?'It is a tie!':esc(ranked[0]?.name||'Winner')+' wins!'}</h1>
+      <p class="note" data-say>${G.rounds} rounds in ${esc(packLabel(G.pack))}. Max possible: ${(G.rounds*5000).toLocaleString('en-US')}.${G.solo&&G.best?(G.best.isNew?' New personal best!':` Your best is ${Number(G.best.score).toLocaleString('en-US')}.`):''}</p>
+      <div class="lboard" tabindex="0" role="group" aria-label="Final standings" ${G.solo?'hidden':''}>${ranked.map(p=>`<div class="lb"><span>${geoPlace(ranked,p)}</span><i class="dot" style="background:${p.color}"></i><div><span class="nm">${esc(p.name)}</span><span class="dist">Total distance ${geoFmtDist(p.totalKm,G.unit)}</span></div><div class="pts">${p.score.toLocaleString('en-US')}</div></div>`).join('')}</div>
+      <h2 style="font-size:1.17em">Where you were</h2>
+      <div class="lboard" tabindex="0" role="group" aria-label="Where you were">${geoRecap(G).map(h=>`<div class="lb recap"><span>${h.round}</span><span class="nm">${esc(h.name)}</span><span class="dist">${h.best?(G.solo?'':esc(h.best.name)+', ')+geoAway(h.best.km,G.unit):'No guesses'}</span></div>`).join('')}</div>
       <div class="row"><button class="main" data-a="again">Play again</button><a href="index.html">All games</a></div>
-    </div>`;
+    </div>`);
   }
   document.addEventListener('click',e=>{
     if(dead)return;
@@ -993,7 +1044,7 @@ function host(){
     else if(a==='retry')startRound();
     else if(a==='swap'){if(G.phase==='guess'&&!loading)startRound(true)}
     else if(a==='mapSize'){bigMap=!bigMap;b.textContent=bigMap?'Smaller map':'Bigger map';b.closest('.solo-grid').classList.toggle('big-map',bigMap);try{viewer?.resize?.()}catch{}}
-    else if(a==='origin'){if(G.phase==='guess'&&G.start)showPano(G.start)}
+    else if(a==='origin'){if(G.phase==='guess'&&G.start&&!stepping){showPano(G.start);say('Back at the start.')}}
     else if(a==='prev')stepPano(G.media?.prev);
     else if(a==='next')stepPano(G.media?.next);
     else if(a==='lockSolo'&&soloPin){geoApplyGuess(G,SOLO_CID,G.round,soloPin.lat,soloPin.lng,true);geoReveal(G);saveGame();render();pub()}
@@ -1006,7 +1057,7 @@ function host(){
   addEventListener('storage',e=>{
     if(e.key==='geo-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){
       dead=true;dropAhead();destroyViews();conns.forEach(c=>c.end());
-      app.innerHTML='<div class="phone" style="justify-content:center"><h1>Pinpoint is open in another tab</h1><p>Keep playing in the newest tab.</p><p><a href="geo.html">Use this tab</a></p></div>';
+      paint('<div class="phone" style="justify-content:center"><h1>Pinpoint is open in another tab</h1><p>Keep playing in the newest tab.</p><p><a href="geo.html">Use this tab</a></p></div>');
     }
   });
   document.addEventListener('visibilitychange',wakeReq);wakeReq();
@@ -1020,7 +1071,7 @@ function host(){
 function phone(room,ek){
   document.title='Pinpoint | Game Night';
   if(!room||!isKey(ek))return qrOnly();
-  if(!hasCrypto())return app.innerHTML='<div class="phone" style="justify-content:center"><h1>Secure link needed</h1><p>Open this page over <code>https://</code> to join the game.</p></div>';
+  if(!hasCrypto())return paint('<div class="phone" style="justify-content:center"><h1 data-say>Secure link needed</h1><p>Open this page over <code>https://</code> to join the game.</p></div>');
   const cid=load('geo-cid',null)||rid(12);save('geo-cid',cid);
   let S=null,at=0,sig='',busy='',pin=null,pinRound=0,map=null,marker=null,lastMode='',joinTimer=0,joinSeq=0,view=null,lastN=0,want=null;
   const tx=(t,x={})=>send(ek,'t',{t,cid,...x});
@@ -1037,13 +1088,15 @@ function phone(room,ek){
     if(!map)return;
     const m=map;m.on('moveend',()=>{view={center:m.getCenter(),zoom:m.getZoom()}});
     if(pin){marker=new maplibregl.Marker({element:pinEl(geoInitials(me()?.name||'Y'),me()?.color||GEO_COLORS[0])}).setLngLat([pin.lng,pin.lat]).addTo(map)}
-    map.on('click',e=>{
+    const drop=at=>{
       if(me()?.locked)return;
-      pin={lat:e.lngLat.lat,lng:geoWrapLng(e.lngLat.lng)};pinRound=S.go;txPin('pin',pin);
+      pin=at;pinRound=S.go;txPin('pin',pin);
       if(!marker)marker=new maplibregl.Marker({element:pinEl(geoInitials(me()?.name||'Y'),me()?.color||GEO_COLORS[0])}).setLngLat([pin.lng,pin.lat]).addTo(map);
       else marker.setLngLat([pin.lng,pin.lat]);
       setLock($('lock-btn'));
-    });
+    };
+    m.on('click',e=>drop({lat:e.lngLat.lat,lng:geoWrapLng(e.lngLat.lng)}));
+    keyPin(m,drop);
   }
   function mountReveal(){
     const el=$('prmap');if(!el||!S?.target)return;
@@ -1066,22 +1119,21 @@ function phone(room,ek){
     const k=JSON.stringify([mode,lost,S?.solo,S?.players?.length>=GEO_MAX_PLAYERS,S?.go,S?.round,S?.rounds,S?.loading,p?.score,p?.locked,p?.last,S?.target?.name,busy]);
     if(k===sig&&mode===lastMode)return;
     sig=k;lastMode=mode;
-    if(mode==='find'){destroyMap();app.innerHTML=`<div class="phone" style="justify-content:center"><h1>Finding the game...</h1><p>Keep the main screen open.</p></div>`;return}
+    if(mode==='find'){destroyMap();paint(`<div class="phone" style="justify-content:center"><h1 data-say>Finding the game...</h1><p>Keep the main screen open.</p></div>`);return}
     if(mode==='join'){
       destroyMap();
       const stop=S.solo&&S.phase!=='lobby'?'The host is playing solo right now. You can join when they are back in the lobby.':S.players.length>=GEO_MAX_PLAYERS?'This game is full.':'';
-      const old=$('nm'),typed=old?.value||'',had=old&&document.activeElement===old;
-      app.innerHTML=stop?`<div class="phone" style="justify-content:center"><h1>Pinpoint</h1><p>${stop}</p></div>`:`<form id="fj" class="phone" style="justify-content:center"><h1>Pinpoint</h1><p>${S.phase==='lobby'?'Enter a nickname to join the room.':'The game has started, but you can still jump in.'}</p><input id="nm" aria-label="Nickname" maxlength="14" autocomplete="off" placeholder="Nickname" value="${esc(typed)}"><p class="note">Use a nickname.</p><button class="main">Join game</button><p>${esc(busy)}</p></form>`;
-      if(had)$('nm')?.focus();
+      const typed=$('nm')?.value||'';
+      paint(stop?`<div class="phone" style="justify-content:center"><h1>Pinpoint</h1><p data-say>${stop}</p></div>`:`<form id="fj" class="phone" style="justify-content:center"><h1>Pinpoint</h1><p>${S.phase==='lobby'?'Enter a nickname to join the room.':'The game has started, but you can still jump in.'}</p><input id="nm" aria-label="Nickname" maxlength="14" autocomplete="off" placeholder="Nickname" value="${esc(typed)}"><p class="note">Use a nickname.</p><button class="main">Join game</button><p data-say>${esc(busy)}</p></form>`);
       return;
     }
-    const head=`<div class="me"><span><i class="dot" style="background:${p.color}"></i>${esc(p.name)}</span><span class="num">${p.score.toLocaleString('en-US')}</span></div>${lost?'<p class="warn">Lost the main screen. Reconnecting...</p>':''}`;
-    if(S.phase==='lobby'){destroyMap();app.innerHTML=`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:8px"><h1>You are in</h1><p>Waiting for the host to start.</p></div></div>`;return}
-    if(mode==='loading'){destroyMap();app.innerHTML=`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:8px"><h2>Loading next place...</h2><p class="note">Watch the main screen.</p></div></div>`;return}
+    const head=`<div class="me"><span><i class="dot" style="background:${p.color}"></i>${esc(p.name)}</span><span class="num">${p.score.toLocaleString('en-US')}</span></div>${lost?'<p class="warn" data-say>Lost the main screen. Reconnecting...</p>':''}`;
+    if(S.phase==='lobby'){destroyMap();paint(`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:8px"><h1 data-say>You are in</h1><p data-say>Waiting for the host to start.</p></div></div>`);return}
+    if(mode==='loading'){destroyMap();paint(`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:8px"><h2 data-say>Loading next place...</h2><p class="note">Watch the main screen.</p></div></div>`);return}
     if(mode==='guess'||mode==='locked'){
       destroyMap();
       const bar=S.leftMs>0&&S.durMs>0?`<div class="timer" style="width:100%"><i style="animation-duration:${S.durMs}ms;animation-delay:-${Math.max(0,S.durMs-S.leftMs)}ms"></i></div>`:'';
-      app.innerHTML=`<div class="phone fit">${head}<div class="row top"><span class="note">Round ${S.round} of ${S.rounds}</span><span class="note" id="pclk"></span></div>${bar}${mode==='locked'?`<div style="flex:1;display:grid;place-content:center;text-align:center;gap:12px"><h2>Guess locked in</h2><p class="note">Look at the main screen for the reveal.</p><button class="quiet" data-unlock>Move my pin</button></div>`:`<div class="phone-map">${S.durMs?'<p class="note">Your pin counts even if time runs out.</p>':''}<div class="mapbox"><div id="pmap"></div></div><button id="lock-btn" class="main lock" data-lock ${pin?'':'disabled'}>${lockText(pin)}</button>${busy?`<p class="note">${esc(busy)}</p>`:''}</div>`}</div>`;
+      paint(`<div class="phone fit">${head}<div class="row top"><span class="note" ${mode==='guess'?'data-say':''}>Round ${S.round} of ${S.rounds}</span><span class="note" id="pclk"></span></div>${bar}${mode==='locked'?`<div style="flex:1;display:grid;place-content:center;text-align:center;gap:12px"><h2 data-say>Guess locked in</h2><p class="note">Look at the main screen for the reveal.</p><button class="quiet" data-unlock>Move my pin</button></div>`:`<div class="phone-map">${S.durMs?'<p class="note">Your pin counts even if time runs out.</p>':''}<div class="mapbox aim"><div id="pmap"></div><p class="map-hint" aria-hidden="true">Press Enter to drop your pin</p></div><button id="lock-btn" class="main lock" data-lock ${pin?'':'disabled'}>${lockText(pin)}</button>${busy?`<p class="note" data-say>${esc(busy)}</p>`:''}</div>`}</div>`);
       tick();
       if(mode==='guess')mountGuessMap();
       return;
@@ -1089,13 +1141,13 @@ function phone(room,ek){
     if(mode==='reveal'){
       destroyMap();
       const rank=rankOf();
-      app.innerHTML=`<div class="phone">${head}<div><h2>${esc(S.target?.name||'Location')}</h2><p class="note">${geoAway(p.last?.km,S.unit)}, +${(p.last?.pts||0).toLocaleString('en-US')} pts, place ${rank} of ${S.players.length}</p></div><div class="mapbox" style="min-height:260px"><div id="prmap"></div></div>${renderCredit(S.credit)}</div>`;
+      paint(`<div class="phone">${head}<div><h2 data-say>${esc(S.target?.name||'Location')}</h2><p class="note" data-say>${geoAway(p.last?.km,S.unit)}, +${(p.last?.pts||0).toLocaleString('en-US')} pts, place ${rank} of ${S.players.length}</p></div><div class="mapbox" style="min-height:260px"><div id="prmap"></div></div>${renderCredit(S.credit)}</div>`);
       mountReveal();
       return;
     }
     destroyMap();
     const rank=rankOf();
-    app.innerHTML=`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:10px"><h1>${rank===1?(S.players.filter(x=>x.score===p.score).length>1?'You tied for first!':'You won!'):'Place '+rank+' of '+S.players.length}</h1><p class="note">Final score: ${p.score.toLocaleString('en-US')}</p></div></div>`;
+    paint(`<div class="phone">${head}<div style="flex:1;display:grid;place-content:center;text-align:center;gap:10px"><h1 data-say>${rank===1?(S.players.filter(x=>x.score===p.score).length>1?'You tied for first!':'You won!'):'Place '+rank+' of '+S.players.length}</h1><p class="note" data-say>Final score: ${p.score.toLocaleString('en-US')}</p></div></div>`);
   }
   app.addEventListener('submit',e=>{
     e.preventDefault();
@@ -1118,7 +1170,9 @@ function phone(room,ek){
     if(me()){clearTimeout(joinTimer);busy=''}render()},()=>{if(me())tx('hi');render()});
   function tick(){
     const el=$('pclk');if(!el||!S)return;
-    el.textContent=S.durMs&&S.phase==='guess'?Math.max(0,Math.ceil((S.leftMs-(Date.now()-at))/1000))+' sec':'';
+    const t=S.durMs&&S.phase==='guess'?Math.max(0,Math.ceil((S.leftMs-(Date.now()-at))/1000))+' sec':'';
+    if(t==='10 sec'&&el.textContent&&el.textContent!==t)say('10 seconds left.');
+    el.textContent=t;
   }
   setInterval(tick,250);
   setInterval(()=>{
