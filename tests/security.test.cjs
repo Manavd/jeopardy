@@ -38,3 +38,11 @@ test('sign-in may open the Firebase project it is set up for', () => {
   const domain = fs.readFileSync('geo-auth.js', 'utf8').match(/authDomain: '([^']+)'/)[1];
   assert.deepEqual(policy('geo.html').rules['frame-src'], ['https://' + domain]);
 });
+
+test('the map worker may load, or the map has no countries, borders or sea', () => {
+  const html = fs.readFileSync('geo.html', 'utf8');
+  const lib = html.match(/from '(https:\/\/unpkg\.com\/maplibre-gl@[\d.]+\/)dist/)[1];
+  const allowed = html.match(/worker-src ([^;]+);/)[1].split(' ');
+  assert(allowed.includes('blob:'), 'the worker starts from a blob');
+  assert(allowed.includes(lib), 'the blob imports the worker file from the map library');
+});
