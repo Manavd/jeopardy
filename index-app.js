@@ -404,6 +404,7 @@ function launcher(){
 // ================= 20 QUESTIONS =================
 function twenty(){
   document.title='20 Questions';
+  if(window.askOldGame?.('tq-round',g=>!g.over,paint,twenty))return;
   window.keepGame?.(()=>'tq-round');
   let S=load('tq-round',null),F=null,busy='',note='',peek=false,rec=load('tq-rec',{w:0,p:0}),retryTimer=0,roundSeq=0;
   const rand=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
@@ -473,6 +474,7 @@ const ekStyle=t=>`style="background:${EKCOL[t]||'#fff1d6'};color:${t==='hole'?'#
 const ekWake=()=>{if(!document.hidden)navigator.wakeLock?.request('screen').catch(()=>{})};
 function kittens(){
   document.title='Exploding Kittens';document.body.classList.add('kb');
+  if(window.askOldGame?.('ek-game',g=>g.phase==='play',paint,kittens))return;
   const R=ekRand,fresh=()=>({v:1,ts:Date.now(),room:rid(5),ek:mkKey(),phase:'lobby',exp:true,players:[],log:[],n:0});
   let G=load('ek-game',null),dead=false,seq=Date.now(),last={},net=null,wasOn='',ac=null;const tab=rid(8);
   if(!G||G.v!==1||!Array.isArray(G.players)||(G.phase==='play'&&(!G.players[G.cur]||!Array.isArray(G.deck)||!Array.isArray(G.discard)))||(G.phase==='over'&&!G.players[G.win]))G=fresh();
@@ -643,6 +645,7 @@ function ephone(room,ek){
 // ================= HOST =================
 function host(){
   document.title='Jeopardy | Game Night';
+  if(window.askOldGame?.('jgn-game',g=>g.begun&&g.phase!=='over',paint,host))return;
   // how long each clock runs, in seconds; the host can change these and they stay set on this computer
   const TMS={buzz:['Answer after buzzing',5],double:['Daily Double',15],all:['When every team answers',30],final:['Final round',40],open:['Time to buzz in (no judge)',20]},TM={};
   {const t=load('jgn-timers',{});for(const k in TMS)TM[k]=Number.isInteger(t?.[k])&&t[k]>=3&&t[k]<=120?t[k]:TMS[k][1]}

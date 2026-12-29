@@ -14,6 +14,22 @@ function clearOldGames(skip=[],now=Date.now()){
     else if(now-at>GAME_IDLE)try{localStorage.removeItem(k);localStorage.removeItem(k+'-at')}catch{}
   }
 }
+// Coming back to an unfinished game after more than 3 hours: ask before resuming. Returns true while the question is up.
+// Refreshing sooner resumes straight away. paint() shows the page and go() starts it once somebody has chosen.
+const GAME_ASK=3*36e5,gameAsked=new Set();
+function askOldGame(k,playing,paint,go){
+  const g=gameRead(k),at=gameUsed(k),idle=Date.now()-at;
+  if(gameAsked.has(k)||!g||!at||idle<=GAME_ASK||!playing(g))return false;
+  paint(`<div class="phone" style="justify-content:center"><h1 data-say>Continue last game?</h1><p data-say>It was last played about ${Math.round(idle/36e5)} hours ago.</p><button class="main" data-old="continue" data-focus>Continue</button><button data-old="new">New game</button></div>`);
+  const pick=e=>{
+    const b=e.target.closest?.('[data-old]');if(!b)return;
+    document.removeEventListener('click',pick);gameAsked.add(k);
+    if(b.dataset.old==='new')try{localStorage.removeItem(k);localStorage.removeItem(k+'-at')}catch{}else gameStamp(k);
+    setTimeout(go);
+  };
+  document.addEventListener('click',pick);
+  return true;
+}
 // Called by the page running a game. key(): the game on screen. busy(): a phone is connected. closed(): another tab took over.
 let gameWatch=null;
 function keepGame(key,busy=()=>false,closed=()=>false){

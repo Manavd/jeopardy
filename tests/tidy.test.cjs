@@ -69,7 +69,19 @@ test('every game uses the 24 hour rule and no page keeps its own', () => {
   for (const [page, app, n] of [['index.html', 'index-app.js', 3], ['geo.html', 'geo-app.js', 1], ['far-out.html', 'far-out-app.js', 1]]) {
     const html = fs.readFileSync(page, 'utf8'), code = fs.readFileSync(app, 'utf8');
     assert(html.indexOf('./tidy.js') > 0 && html.indexOf('./tidy.js') < html.indexOf('./' + app), page + ' must clear before its game loads');
+    assert.equal(code.split('window.askOldGame?.(').length - 1, n);
     assert.equal(code.split('window.keepGame?.(').length - 1, n);
     assert(!/3\*36e5/.test(code));
   }
+});
+
+test('only an unfinished game left for more than 3 hours is asked about', () => {
+  const ask = (hours, playing) => {
+    const store = { 'jgn-game': game(START - hours * HOUR) }; let html = '';
+    const ctx = { localStorage: { getItem: k => store[k] ?? null, setItem() {}, removeItem: k => { delete store[k]; } }, JSON, Math, Set, Date: { now: () => START }, setInterval() {}, document: { addEventListener() {} } };
+    vm.runInNewContext(fs.readFileSync('tidy.js', 'utf8') + ';this.ask=askOldGame', ctx);
+    return [ctx.ask('jgn-game', () => playing, h => { html = h; }, () => {}), html];
+  };
+  assert.equal(ask(2.9, true)[0], false); assert.equal(ask(10, false)[0], false); assert.equal(ask(25, true)[0], false);
+  const [up, html] = ask(10, true); assert.equal(up, true); assert.match(html, /about 10 hours ago/);
 });

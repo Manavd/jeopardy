@@ -278,6 +278,7 @@ function openBank(){
   document.head.append(s);
 }
 function host(){
+  if(window.askOldGame?.('fo-game',g=>g.phase==='ask'||g.phase==='reveal',paint,host))return;
   const qs=new Map(FO_BANK.map(r=>[r[0],foCompile(r,FO_ALIAS)])),ids=[...qs.keys()],lex=foLexicon([...qs.values()]);
   const tab=rid(8),old=load('fo-game',null);
   let G=old&&old.v===1&&isKey(old.ek)&&typeof old.room==='string'&&Array.isArray(old.players)&&(!old.qid||qs.has(old.qid))?old:foFresh(rid(5),mkKey(),load('fo-opts',{}));

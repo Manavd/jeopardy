@@ -646,6 +646,7 @@ function openAccountDlg(acct,pendingMatch,onDone){
 
 function host(){
   document.title='Pinpoint | Game Night';
+  if(window.askOldGame?.('geo-game',g=>g.phase==='guess'||g.phase==='reveal',paint,host))return;
   const tab=rid(8);
   const saved=load('geo-opts',{});
   const old=load('geo-game',null);
