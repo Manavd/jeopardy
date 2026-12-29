@@ -32,6 +32,7 @@ a{color:var(--buzz)}
   <section>
     <h2>Unofficial fan project</h2>
     <p>This site is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. (<em>Jeopardy!</em>), Exploding Kittens, Inc. (<em>Exploding Kittens</em>), or any other game publisher or rights holder. All trademarks belong to their respective owners.</p>
+    <p>Pinpoint and Far Out have their own names, questions, art and code. They are inspired by well-known kinds of guessing games.</p>
   </section>
 
   <section>
@@ -39,12 +40,13 @@ a{color:var(--buzz)}
     <p>There are no payments, ads, ad cookies, or analytics on this site. Accounts are completely optional: you can always play every game as a guest without signing in.</p>
     <p>Your browser loads fonts, scripts, maps, photos, and trivia straight from the services listed on this page, so each one it contacts can see your IP address.</p>
     <ul>
-      <li><strong>Multiplayer messages (Jeopardy and Exploding Kittens):</strong> Names and answers are scrambled before they leave your phone, and only people who scan the QR code can read them. The services that pass messages along can still see your IP address.</li>
+      <li><strong>Multiplayer messages (Jeopardy, Exploding Kittens, Pinpoint and Far Out):</strong> Names and answers are scrambled before they leave your phone, and only people who scan the QR code can read them. The services that pass messages along can still see your IP address.</li>
       <li><strong>20 Questions:</strong> Questions are checked locally in your browser. The game loads popular-page lists from Wikimedia when finding fresh people, and requests only the selected mystery person’s Wikipedia title and Wikidata ID so it can look up facts.</li>
       <li><strong>Pinpoint:</strong> Map tiles come from OpenFreeMap, and street views or photos load directly from Panoramax and Wikimedia Commons. Multiplayer guesses use the same QR-code message setup as Jeopardy and Exploding Kittens.</li>
       <li><strong>Optional Pinpoint accounts:</strong> If you choose to sign in with Google (via Firebase Authentication), your email stays private in Authentication and is never stored in the score database or shown to other players. Cloud Firestore stores only your private nickname, match history, and totals so you can track points across devices. You can delete your account and all saved scores anytime inside Pinpoint under <strong>Stats</strong>. The sign-in files download from Google in the background when you open the home page or Pinpoint, even if you never sign in.</li>
+      <li><strong>Far Out:</strong> The questions and answers are stored on this site and checked on the main screen, so solo answers never leave your device. We wrote the lists and chose how rare each answer is ourselves, so tell us if something is missing or wrong.</li>
       <li><strong>Jeopardy trivia:</strong> Live trivia clues are fetched directly from The Trivia API and Open Trivia DB.</li>
-      <li><strong>Browser storage:</strong> Your device stores game progress, timers, used-question history, Pinpoint best scores, your room code, and a random client ID in <code>localStorage</code> so you can refresh or reconnect. If you sign in to Pinpoint, Firebase stores your sign-in session in browser storage (<code>IndexedDB</code> or <code>localStorage</code>). You can clear this anytime in your browser settings.</li>
+      <li><strong>Browser storage:</strong> Your device stores game progress, timers, used-question history, Pinpoint and Far Out best scores, your Far Out daily result and streak, your room code, and a random client ID in <code>localStorage</code> so you can refresh or reconnect. If you sign in to Pinpoint, Firebase stores your sign-in session in browser storage (<code>IndexedDB</code> or <code>localStorage</code>). You can clear this anytime in your browser settings.</li>
     </ul>
   </section>
 
