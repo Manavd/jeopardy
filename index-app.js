@@ -479,6 +479,7 @@ function kittens(){
   let G=load('ek-game',null),dead=false,seq=Date.now(),last={},net=null,wasOn='',ac=null;const tab=rid(8);
   if(!G||G.v!==1||!Array.isArray(G.players)||(G.phase==='play'&&(!G.players[G.cur]||!Array.isArray(G.deck)||!Array.isArray(G.discard)))||(G.phase==='over'&&!G.players[G.win]))G=fresh();
   if(!isKey(G.ek))G.ek=mkKey();
+  if(G.phase==='play'&&G.pend&&Date.now()-G.ts>6e5)G.paused=true; // back after a while: wait until phones have returned
   const base=()=>(/^https?:/.test(location.protocol)?location.href:load('jgn-url','')).split('#')[0],on=p=>Date.now()-(last[p.cid]||0)<13000;
   const tone=(f,d,type='triangle',to=f)=>{try{ac??=new AudioContext();ac.resume?.().catch?.(()=>{});const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}catch{}};
   // ---- timers: the game never waits forever on one phone
@@ -562,7 +563,7 @@ function kittens(){
   save('ek-tab',tab);window.keepGame?.(()=>'ek-game',()=>G.players.some(on),()=>dead);
   addEventListener('storage',e=>{if(e.key==='ek-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){dead=true;conns.forEach(c=>c.end(true));app.innerHTML='<div class="phone"><h1>This game is open in another tab</h1><button class="main" onclick="location.reload()">Use this tab</button></div>'}});
   connect(()=>[{key:G.ek,ch:'t'}],onMsg,()=>{const n=online();if(n!==net){net=n;render()}pub()});
-  setInterval(()=>{if(dead)return;if(!online()||dlg.open){due+=250;return}sched();if(has&&Date.now()>=due)change(()=>ekTimeout(G,R))},250);
+  setInterval(()=>{if(dead)return;if(!online()||dlg.open){due+=250;return}sched();if(has&&Date.now()-due>9e4)due=Date.now()+dur;if(has&&Date.now()>=due)change(()=>ekTimeout(G,R))},250);
   setInterval(()=>{if(dead)return;const s=G.players.map(on).join();if(s!==wasOn){wasOn=s;render()}pub()},2500);
   sched();save('ek-game',G);render();
 }
@@ -650,7 +651,7 @@ function host(){
   const TMS={buzz:['Answer after buzzing',5],double:['Daily Double',15],all:['When every team answers',30],final:['Final round',40],open:['Time to buzz in (no judge)',20]},TM={};
   {const t=load('jgn-timers',{});for(const k in TMS)TM[k]=Number.isInteger(t?.[k])&&t[k]>=3&&t[k]<=120?t[k]:TMS[k][1]}
   let dead=false;const tab=rid(8);
-  let last=[], tnote='', undo=[], seq=Date.now(), D=null, G=null;
+  let last=[], tnote='', undo=[], gone={}, seq=Date.now(), D=null, G=null;
   const rnd=n=>{const x=new Uint32Array(1),m=Math.floor(2**32/n)*n;do crypto.getRandomValues(x);while(x[0]>=m);return x[0]%n};
   const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const k=rnd(i+1);[a[i],a[k]]=[a[k],a[i]]}return a};
   // ---- live questions from The Trivia API and Open Trivia DB
@@ -723,9 +724,9 @@ function host(){
   }
   const all=()=>G.teams.map((_,i)=>i), players=()=>{const p=all().filter(i=>G.teams[i].cid);return p.length?p:all()};
   const hide=n=>{const c=shuffle([0,1,2,3,4]);return Array.from({length:n},(_,i)=>c[i]+'-'+(1+rnd(4)))};
-  const MAXT=10, newTeam=i=>({name:'Team '+(i+1),cid:null,score:0}), teamCount=()=>{const n=load('jgn-teams',3);return Number.isInteger(n)&&n>0&&n<=MAXT?n:3};
+  const MAXT=10, newTeam=i=>({id:i,name:'Team '+(i+1),cid:null,score:0}), teamCount=()=>{const n=load('jgn-teams',3);return Number.isInteger(n)&&n>0&&n<=MAXT?n:3};
   const fresh=()=>({v:4,ts:Date.now(),room:rid(5),ek:mkKey(),phase:'lobby',mode:'buzz',begun:false,round:1,board:deal(),used:{},dd:hide(1),turn:0,q:null,teams:Array.from({length:teamCount()},(_,i)=>newTeam(i))});
-  function again(o){const n=fresh();for(const k of ['room','ek','judge','jkey','jcid','auto'])n[k]=o[k];n.mode=o.mode;n.teams=o.teams.map(t=>({name:t.name,cid:t.cid,score:0}));G=n;undo=[]}
+  function again(o){const n=fresh();for(const k of ['room','ek','judge','jkey','jcid','auto'])n[k]=o[k];n.mode=o.mode;n.teams=o.teams.map((t,i)=>({id:i,name:t.name,cid:t.cid,score:0}));G=n;undo=[];gone={}}
   const B={get cats(){return G.board?G.board.r[G.round-1]:[]},get final(){return G.board.final}}, vals=()=>VALS.map(v=>v*G.round);
   const old=load('jgn-game',null);
   let jlast=0,rebind=()=>Promise.resolve();
@@ -733,6 +734,8 @@ function host(){
   else if(old.v!==4)again(old); // a board dealt before v4 may hold removed categories, so deal a new one and keep the teams
   else G=old;
   if(!isKey(G.ek))G.ek=mkKey();
+  G.teams.forEach((t,i)=>{t.id??=i});
+  if(G.auto&&G.phase==='clue'&&Date.now()-G.ts>6e5)G.paused=true; // back after a while: wait until phones have returned
   G.judge??=true;if(!isKey(G.jkey)){G.jkey=mkKey();G.jcid=null}G.jcid??=null;
   const jOn=()=>Date.now()-jlast<13000, hidden=()=>G.judge&&!!G.jcid&&!!G.q&&!G.q.vis&&!G.q.ans;
   const base=()=>(/^https?:/.test(location.protocol)?location.href.split('#')[0]:load('jgn-url','')).replace(/#.*$/,'');
@@ -826,7 +829,7 @@ function host(){
     for(const i of players()){if(q.kind==='normal'&&q.answers[i]==null)continue;const ok=q.answers[i]===a,v=q.kind==='normal'?q.val:q.wagers[i]||0;G.teams[i].score+=ok?v:-v;q.judged[i]=ok}
     const w=(q.order||[]).find(i=>q.judged[i]);if(w!=null&&q.kind==='normal')G.turn=w;upd();
   }
-  setInterval(()=>{if(dead||!G.auto)return;if(!online()||dlg.open){due+=100;return}sched();if(fire&&(fire.now||Date.now()>=due)){
+  setInterval(()=>{if(dead||!G.auto)return;if(!online()||dlg.open){due+=100;return}sched();if(fire&&Date.now()-due>9e4)due=Date.now()+dur;if(fire&&(fire.now||Date.now()>=due)){
     const f=fire,q=G.q,b=q?.buzz,late=!f.now&&q&&q.stage==='clue'&&!q.done;fire=null;
     if(late)q.late=b!=null?'Time\'s up, '+G.teams[b].name+'!':'Time\'s up!';
     f.fn();if(late)timesUp()}},100);
@@ -836,7 +839,8 @@ function host(){
     try{ac??=new AudioContext();ac.resume?.().catch?.(()=>{});const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=330;g.gain.setValueAtTime(.2,t);g.gain.setValueAtTime(.2,t+.55);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g).connect(ac.destination);o.start();o.stop(t+.7)}catch{}
     setTimeout(()=>{if(dead)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Time\'s up!');u.lang='en-US';speechSynthesis.speak(u)}catch{}},650);
   }
-  setInterval(()=>{if(dead||!timing()||G.q.up===upKey()||Date.now()-G.q.at<limit()*1000)return;G.q.up=upKey();timesUp();upd()},100);
+  setInterval(()=>{if(dead||!timing()||G.q.up===upKey())return;const over=Date.now()-G.q.at-limit()*1000;if(over<0)return;if(over>9e4){G.q.at=Date.now();return upd()} // the computer slept
+    G.q.up=upKey();timesUp();upd()},100);
   let ac=null;
   function beep(){try{ac??=new AudioContext();ac.resume?.().catch?.(()=>{});const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=520;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.35);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.36)}catch{}}
   function ask(c,r){
@@ -852,15 +856,26 @@ function host(){
     else{q.locked.push(i);q.buzz=null;if(q.kind==='double'||(G.auto?players().every(x=>q.locked.includes(x)):q.locked.length>=G.teams.length)){q.ans=q.done=true;q.open=false}}
     upd();
   }
+  // Swap in a new list of teams. Whose turn it is and which phones are connected follow each team to its new place.
+  function useTeams(list,turnId){
+    const was=G.teams,seenAt=last;
+    last=list.map(t=>seenAt[was.findIndex(x=>x.id===t.id)]||0);
+    G.teams=list.map((t,i)=>({...t,name:/^Team \d+$/.test(t.name)?'Team '+(i+1):t.name}));
+    G.turn=Math.max(0,G.teams.findIndex(t=>t.id===turnId));
+  }
   // The number typed in the lobby's team box. False when that many teams can't be set.
   function setTeams(){
     const e=$('nt');if(!e||G.phase!=='lobby')return true;
     const want=Math.round(+e.value),n=e.value.trim()===''||!Number.isFinite(want)?G.teams.length:Math.max(1,Math.min(MAXT,want)),keep=n===G.teams.length?null:fitTeams(G.teams,n),joined=G.teams.filter(t=>t.cid).length,stuck=n!==G.teams.length&&!keep;
     tnote=stuck?joined+' teams have joined. Remove one to go lower.':want>MAXT?'The most is '+MAXT+' teams.':'';
     if(keep){
-      const was=last,turn=keep.indexOf(G.turn);
-      last=keep.map(i=>was[i]||0);G.turn=Math.max(0,turn);undo=[];
-      G.teams=keep.map((k,i)=>k<0?newTeam(i):{...G.teams[k],name:/^Team \d+$/.test(G.teams[k].name)?'Team '+(i+1):G.teams[k].name});
+      if(G.begun){const p=G.phase;G.phase='board';snap();G.phase=p}else undo=[];
+      const was=G.teams,stay=keep.filter(k=>k>=0).map(k=>was[k]);
+      for(const t of was)if(!stay.includes(t))gone[t.id]=t;
+      // Typing the old number again brings back the teams that just left, points included.
+      const free=Array.from({length:MAXT},(_,i)=>i).filter(i=>!stay.some(t=>t.id===i)).sort((a,b)=>!!gone[b]?.score-!!gone[a]?.score||!!gone[b]-!!gone[a]||a-b);
+      while(stay.length<n){const i=free.shift();stay.push(gone[i]||newTeam(i));delete gone[i]}
+      useTeams(stay.sort((a,b)=>a.id-b.id),was[G.turn].id);
       save('jgn-teams',n);
     }
     e.value=G.teams.length;if(keep)upd();else render();
@@ -872,6 +887,7 @@ function host(){
     start(){
       if(!setTeams())return;
       if(!G.board||(G.auto&&!G.teams.some(t=>t.cid)))return;
+      gone={};if(G.auto&&!G.teams[G.turn].cid)G.turn=players()[0]; // only a phone can pick
       if(!G.begun){G.begun=true;const P=players();G.turn=P[rnd(P.length)];if(!G.auto)G.turn=0;save('jgn-oseen',[...new Set([...load('jgn-oseen',[]),...G.board.r.flat().flatMap(c=>c.q.map(x=>key(x[0]))),key(G.board.final.q[0])])]);save('jgn-pool',poolOf());refill()}
       G.phase='board';upd()},
     play(d){G.judge=d.m==='judge';G.auto=d.m==='auto';if(G.auto){G.jcid=null;G.jkey=mkKey();rebind()}upd();if(dlg.open&&dlg.dataset.view==='settings')acts.settings()},
@@ -916,7 +932,10 @@ function host(){
     mode(d){G.mode=d?.m==='buzz'||d?.m==='all'?d.m:(G.mode==='buzz'?'all':'buzz');upd();if(dlg.open&&dlg.dataset.view==='settings')acts.settings()},
     adj(d){snap();G.teams[+d.i].score+=+d.v;upd()},
     free(d){G.teams[+d.i].cid=null;last[+d.i]=0;tnote='';upd()},
-    undo(){const s=undo.pop();if(!s)return;const tm=G.teams,G0=G;G=JSON.parse(s);const jc=G0.jcid,jk=G0.jkey,jm=G0.judge;Object.assign(G,{ek:G0.ek,jcid:jc,jkey:jk,judge:jm,auto:G0.auto,paused:G0.paused,mode:G0.mode});G.teams.forEach((t,i)=>{t.cid=tm[i].cid;t.name=tm[i].name});if(G.q)G.q.up=upKey();upd()},
+    undo(){const s=undo.pop();if(!s)return;const tm=G.teams,G0=G;G=JSON.parse(s);gone={};const jc=G0.jcid,jk=G0.jkey,jm=G0.judge;Object.assign(G,{ek:G0.ek,jcid:jc,jkey:jk,judge:jm,auto:G0.auto,paused:G0.paused,mode:G0.mode});
+      // Points go back, but every phone stays with its team, even if the number of teams changed since.
+      const back=G.teams;G.teams=tm;useTeams([...back.map(t=>{const x=tm.find(y=>y.id===t.id);return {...t,cid:x?x.cid:null,name:x?x.name:t.name}}),...tm.filter(x=>x.cid&&!back.some(t=>t.id===x.id))],back[G.turn].id);
+      save('jgn-teams',G.teams.length);if(G.q)G.q.up=upKey();upd()},
     full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})},
     again(){delete dlg.dataset.view;dlg.onclose=null;swap(dlg,'<h2 id="dlgt">Start a new game?</h2><p style="margin:12px 0">Scores go back to $0 and you get all new questions. Teams stay connected.</p><div class="row"><button class="main" data-a="reset">New game</button><button data-a="close">Cancel</button></div>');if(!dlg.open)dlg.showModal()},
     reset(){dlg.close();again(G);upd();refill()},
@@ -968,7 +987,7 @@ function host(){
       <p class="note" data-say style="margin-top:10px">${!online()?'Connecting to phones…':net2==='loading'&&!G.board?'Getting new questions…':net2==='off'?'Can\'t reach new questions, trying again…':G.board?'Ready to play.':'Looking for new questions…'}</p></div></div>`;
     }else if(G.phase==='board'){
       const left=25-Object.keys(G.used).length;
-      h=`<h1 class="sr" data-say>${G.round>1?'Double Jeopardy board':'Jeopardy board'}. ${esc(G.teams[G.turn].name)} picks next.</h1><div class="row top"><div class="row">${G.round>1?'<h2>Double Jeopardy</h2>':''}${btn('lobby','Show QR code')}</div><div class="row">${btn('settings','Settings','quiet')}${btn('undo','Undo','quiet',undo.length?'':'disabled')}${btn('full','Full screen','quiet')}${G.round<2?btn('round2','Double Jeopardy',left?'':'main'):btn('final','Final round',left?'':'main')}</div></div>
+      h=`<h1 class="sr" data-say>${G.round>1?'Double Jeopardy board':'Jeopardy board'}. ${esc(G.teams[G.turn].name)} picks next.</h1><div class="row top"><div class="row">${G.round>1?'<h2>Double Jeopardy</h2>':''}${btn('lobby','Show QR code')}</div><div class="row">${G.auto&&G.paused?btn('pause','Resume',left?'main':''):''}${btn('settings','Settings','quiet')}${btn('undo','Undo','quiet',undo.length?'':'disabled')}${btn('full','Full screen','quiet')}${G.round<2?btn('round2','Double Jeopardy',left?'':'main'):btn('final','Final round',left?'':'main')}</div></div>
       <div class="grid">${B.cats.map(c=>`<div class="cat">${esc(c.n)}</div>`).join('')}${vals().map((v,r)=>B.cats.map((c,i)=>G.used[i+'-'+r]?'<div class="cell used"></div>':`<button class="cell" data-a="cell" data-c="${i}" data-r="${r}" aria-label="${esc(c.n)} for $${v}">$${v}</button>`).join('')).join('')}</div>${scores()}`;
     }else if(G.phase==='clue'){
       const c=clueOf(),T=i=>esc(G.teams[i].name);let body,bar='';

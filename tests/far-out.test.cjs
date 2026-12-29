@@ -12,7 +12,7 @@ const part = (from, to) => {
   assert(a >= 0 && b > a, `Missing markers: ${from}`);
   return html.slice(a, b);
 };
-const names = ['foNorm', 'foCompile', 'foLexicon', 'foCheck', 'foDay', 'foDaily', 'foPick', 'foStreak', 'foBars', 'foStop', 'foExamples', 'foFresh', 'foJoin', 'foAsk', 'foAnswer', 'foAllIn', 'foReveal', 'foTimeout', 'foRank', 'foPlace', 'foPublicView', 'foCleanState', 'FO_TIERS', 'FO_GRACE', 'FO_MAX_PLAYERS'];
+const names = ['foNorm', 'foCompile', 'foLexicon', 'foCheck', 'foDay', 'foDaily', 'foPick', 'foStreak', 'foBars', 'foStop', 'foExamples', 'foFresh', 'foJoin', 'foAsk', 'foAnswer', 'foAllIn', 'foReveal', 'foTimeout', 'foWoke', 'foRank', 'foPlace', 'foPublicView', 'foCleanState', 'FO_TIERS', 'FO_GRACE', 'FO_MAX_PLAYERS'];
 const ctx = vm.createContext({ console });
 vm.runInContext(part('// ---- Far Out rules.', '// ---- Far Out network:') + `;globalThis.F={${names}}`, ctx);
 const F = ctx.F;
@@ -178,4 +178,13 @@ test('room messages are locked with the key in the link', async () => {
   await assert.rejects(c.N.openBox(b, box));
   assert(!(await c.N.topicOf(a)).includes(a));
   assert(html.includes("'jgn-far/'") && !html.includes('jgn-geo/'));
+});
+
+test('a question whose clock ran out while nobody was here starts its clock again', () => {
+  const G = room(), end = G.deadline;
+  assert.equal(F.foWoke(G, end + 2000), false, 'a normal timeout is left alone');
+  assert.equal(F.foWoke(G, end + 5 * 36e5), true);
+  assert.equal(G.deadline, end + 5 * 36e5 + G.dur * 1000);
+  assert.equal(F.foTimeout(G, end + 5 * 36e5), false);
+  F.foReveal(G); assert.equal(F.foWoke(G, end + 9 * 36e5), false);
 });

@@ -151,6 +151,11 @@ function foReveal(G){
   G.phase='reveal';G.deadline=0;return true;
 }
 const foTimeout=(G,now=Date.now())=>G.phase==='ask'&&now>=G.deadline+FO_GRACE&&foReveal(G);
+// The clock ran out over 90 seconds ago and nothing noticed: the page was closed or the computer slept. Start the question's clock again.
+function foWoke(G,now=Date.now()){
+  if(G.phase!=='ask'||now<G.deadline+9e4)return false;
+  G.deadline=now+G.dur*1000;return true;
+}
 const foRank=G=>[...G.players].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
 const foPlace=(players,p)=>1+players.filter(x=>x.score>p.score).length;
 // What phones are told. Nobody's answer goes out before the reveal, only whether they have one in.
@@ -405,7 +410,7 @@ function host(){
       // Whatever is typed when time runs out still counts.
       return settle(foCheck(curQ(),$('ans')?.value||'',lex));
     }
-    if(foTimeout(G)){saveGame();pub();if(!S)render()}
+    if(foWoke(G)||foTimeout(G)){saveGame();pub();if(!S)render()}
     const end=S?(S.phase==='ask'?S.endAt:0):G.phase==='ask'?G.deadline:0,el=$('clk');
     if(el&&end){const t=secsLeft(end)+' sec';if(t==='10 sec'&&el.textContent&&el.textContent!==t)say('10 seconds left.');el.textContent=t}
   }

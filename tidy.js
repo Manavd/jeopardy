@@ -20,7 +20,7 @@ const GAME_ASK=3*36e5,gameAsked=new Set();
 function askOldGame(k,playing,paint,go){
   const g=gameRead(k),at=gameUsed(k),idle=Date.now()-at;
   if(gameAsked.has(k)||!g||!at||idle<=GAME_ASK||!playing(g))return false;
-  paint(`<div class="phone" style="justify-content:center"><h1 data-say>Continue last game?</h1><p data-say>It was last played about ${Math.round(idle/36e5)} hours ago.</p><button class="main" data-old="continue" data-focus>Continue</button><button data-old="new">New game</button></div>`);
+  paint(`<div class="phone" style="justify-content:center"><h1 data-say>Continue last game?</h1><p data-say>It was last played about ${Math.round(idle/36e5)} hours ago.</p><button class="main" data-old="continue" data-focus>Continue</button><button data-old="new">New game</button><a href="index.html" style="color:var(--soft);display:flex;align-items:center;min-height:44px">All games</a></div>`);
   const pick=e=>{
     const b=e.target.closest?.('[data-old]');if(!b)return;
     document.removeEventListener('click',pick);gameAsked.add(k);

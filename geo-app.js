@@ -230,6 +230,11 @@ function geoRecap(G){
     return {round:h.round,name:h.name,best};
   });
 }
+// The clock ran out over 90 seconds ago and nothing noticed: the page was closed or the computer slept. Start the round's clock again.
+function geoWoke(G,now=Date.now()){
+  if(G.phase!=='guess'||!G.deadline||now<G.deadline+9e4)return false;
+  G.deadline=now+(G.dur??G.timer)*1000;return true;
+}
 function geoTimeout(G,now=Date.now()){
   if(G.phase!=='guess'||!G.deadline||now<G.deadline)return false;
   return geoReveal(G);
@@ -893,7 +898,7 @@ function host(){
     if(dead||G.phase!=='guess'||!G.deadline)return;
     const left=Math.max(0,Math.ceil((G.deadline-Date.now())/1000));
     const el=$('clk');if(el){if(left===10&&el.textContent!=='10 sec')say('10 seconds left.');el.textContent=left+' sec'}
-    if(geoTimeout(G)){saveGame();render();pub()}
+    if(geoWoke(G)||geoTimeout(G)){saveGame();render();pub()}
   }
   function render(){
     if(dead)return;

@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const html = page('geo.html');
 const src =
   html.slice(html.indexOf('// ---- Pinpoint rules.'), html.indexOf('// ---- Pinpoint network:')) +
-  '\nglobalThis.geo={GEO_MAX_PLAYERS,GEO_COLORS,GEO_SPOTS,geoValidCoord,geoDistKm,geoScore,geoFmtDist,geoInitials,geoFresh,geoJoin,geoPool,geoPickSpot,geoUse,geoStartRound,geoApplyGuess,geoUnlockGuess,geoReveal,geoNext,geoRank,geoTimeout,geoPublicView,geoAway,geoWrapLng,geoAllIn,geoFreshMsg,geoPlace,geoRecap,geoCleanState};';
+  '\nglobalThis.geo={GEO_MAX_PLAYERS,GEO_COLORS,GEO_SPOTS,geoValidCoord,geoDistKm,geoScore,geoFmtDist,geoInitials,geoFresh,geoJoin,geoPool,geoPickSpot,geoUse,geoStartRound,geoApplyGuess,geoUnlockGuess,geoReveal,geoNext,geoRank,geoTimeout,geoWoke,geoPublicView,geoAway,geoWrapLng,geoAllIn,geoFreshMsg,geoPlace,geoRecap,geoCleanState};';
 const ctx = { console, Date, Math };
 vm.createContext(ctx);
 vm.runInContext(src, ctx);
@@ -349,4 +349,15 @@ test('geoRace moves past failures, overtakes a stalled place, and gives up clean
   const p = c.geoRace(picker(), () => new Promise(() => {}), { ctl });
   ctl.abort();
   await assert.rejects(p);
+});
+
+test('a round whose clock ran out while nobody was here starts its clock again', () => {
+  const G = g.geoFresh('abcde', 'A'.repeat(43), { rounds: 3, timer: 30 });
+  g.geoJoin(G, '111111111111', 'Solo');
+  g.geoStartRound(G, { n: 'Rome, Italy', lat: 41.9, lng: 12.5 }, { kind: 'photo' }, 1000);
+  assert.equal(g.geoWoke(G, 32000), false, 'a normal timeout is left alone');
+  assert.equal(g.geoWoke(G, 36e5), true);
+  assert.equal(G.deadline, 36e5 + 30000);
+  assert.equal(g.geoTimeout(G, 36e5), false);
+  G.deadline = 0; assert.equal(g.geoWoke(G, 72e5), false, 'rounds without a timer stay that way');
 });
