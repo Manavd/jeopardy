@@ -397,7 +397,7 @@ function launcher(){
   const fan=['Nope','Skip','Attack','Favor','Defuse'].map((t,i)=>`<span class="fc fc${i}">${t}</span>`).join('');
   const geoSvg=`<svg class="geo-map" viewBox="0 0 220 78" aria-hidden="true"><path d="M0 19h220M0 39h220M0 59h220M44 0v78M88 0v78M132 0v78M176 0v78" stroke="#1c639e" stroke-width="1"/><path d="M22 24 38 16 62 20 56 36 42 42 28 34zM58 46 72 44 80 58 70 72 60 66zM104 18 144 14 166 26 158 38 122 36 106 28zM108 42 132 42 140 58 124 72 110 60zM168 50 196 50 202 66 178 68z" fill="#0d4778"/><path d="M52 28 118 30M72 56 118 30M178 56 118 30" stroke="#d6dbd4" stroke-width="2" stroke-dasharray="4 3"/><circle cx="52" cy="28" r="5" fill="#ff8672" stroke="#fff" stroke-width="2"/><circle cx="72" cy="56" r="5" fill="#64ccc9" stroke="#fff" stroke-width="2"/><circle cx="178" cy="56" r="5" fill="#ffcd00" stroke="#fff" stroke-width="2"/><circle cx="118" cy="30" r="7" fill="#eaaa00" stroke="#001d38" stroke-width="2.5"/></svg>`;
   const farSvg=`<svg class="geo-map far-map" viewBox="0 0 220 78" aria-hidden="true"><g fill="#fff"><circle cx="40" cy="14" r="1"/><circle cx="66" cy="66" r="1"/><circle cx="92" cy="20" r="1.4"/><circle cx="128" cy="68" r="1"/><circle cx="158" cy="12" r="1"/><circle cx="196" cy="62" r="1.4"/></g><path d="M14 58 C70 58 130 48 206 16" fill="none" stroke="#d6dbd4" stroke-width="2" stroke-dasharray="4 3"/><circle cx="14" cy="58" r="11" fill="#3a9bd9"/><circle cx="62" cy="56" r="5" fill="#e0663f"/><circle cx="104" cy="48" r="10" fill="#d9a066"/><ellipse cx="184" cy="26" rx="14" ry="4" transform="rotate(-18 184 26)" fill="none" stroke="#b3a369" stroke-width="2"/><circle cx="184" cy="26" r="8" fill="#e6c56b"/><g transform="translate(144 36) rotate(68) scale(.9) translate(-11 -15)"><path d="M7 21h8l-4 9z" fill="#ff8672"/><path d="M4 15 0 23l6-2zM18 15l4 8-6-2z" fill="#eaaa00"/><path d="M11 0c5 4 6 9 5 21H6C5 9 6 4 11 0z" fill="#fff"/><circle cx="11" cy="10" r="3" fill="#1c639e"/></g></svg>`;
-  paint(`<div class="launch"><header class="site-head"><div class="brand"><h1>Game Night</h1><p class="byline">Created by Manav Desai</p></div></header><div class="games"><div class="games-left"><a class="g-jeop" href="#jeopardy"><div class="jboard" aria-hidden="true">${board}</div><div class="g-copy"><h2>Jeopardy</h2><p>Three teams buzz in from their phones, with or without a judge.</p></div></a><div class="g-pair"><a class="g-geo" href="geo.html">${geoSvg}<div class="g-copy"><h2>Pinpoint</h2><p>Guess where in the world the view is. Solo or up to 12 players.</p></div></a><a class="g-geo g-far" href="far-out.html">${farSvg}<div class="g-copy"><h2>Far Out</h2><p>Any right answer scores. The rarest one flies furthest.</p></div></a></div></div><div class="games-side"><a class="g-tq" href="#20-questions"><div class="tq-art" aria-hidden="true">${hex}</div><div class="g-copy"><h2>20 Questions</h2><p>There's a mystery person. Ask yes or no, then guess who it is.</p></div></a><a class="g-ek" href="#exploding-kittens"><div class="ek-fan" aria-hidden="true">${fan}</div><div class="g-copy"><h2>Exploding Kittens</h2><p>Play cards, dodge exploding kittens, and beware the imploding kitten.</p></div></a></div></div><footer class="row launch-foot"><span class="note">To join a game, scan the QR code on the host screen.</span><a href="about.html" style="color:var(--soft)">About, privacy and credits</a></footer></div>`);
+  paint(`<div class="launch"><header class="site-head"><div class="brand"><h1>Game Night</h1><p class="byline">Created by Manav Desai</p></div></header><div class="games"><div class="games-left"><a class="g-jeop" href="#jeopardy"><div class="jboard" aria-hidden="true">${board}</div><div class="g-copy"><h2>Jeopardy</h2><p>Teams buzz in from their phones, with or without a judge.</p></div></a><div class="g-pair"><a class="g-geo" href="geo.html">${geoSvg}<div class="g-copy"><h2>Pinpoint</h2><p>Guess where in the world the view is. Solo or up to 12 players.</p></div></a><a class="g-geo g-far" href="far-out.html">${farSvg}<div class="g-copy"><h2>Far Out</h2><p>Any right answer scores. The rarest one flies furthest.</p></div></a></div></div><div class="games-side"><a class="g-tq" href="#20-questions"><div class="tq-art" aria-hidden="true">${hex}</div><div class="g-copy"><h2>20 Questions</h2><p>There's a mystery person. Ask yes or no, then guess who it is.</p></div></a><a class="g-ek" href="#exploding-kittens"><div class="ek-fan" aria-hidden="true">${fan}</div><div class="g-copy"><h2>Exploding Kittens</h2><p>Play cards, dodge exploding kittens, and beware the imploding kitten.</p></div></a></div></div><footer class="row launch-foot"><span class="note">To join a game, scan the QR code on the host screen.</span><a href="about.html" style="color:var(--soft)">About, privacy and credits</a></footer></div>`);
   if(document.readyState==='complete')warmPinpoint();else addEventListener('load',warmPinpoint,{once:true});
 }
 
@@ -646,7 +646,7 @@ function host(){
   const TMS={buzz:['Answer after buzzing',5],double:['Daily Double',15],all:['When every team answers',30],final:['Final round',40],open:['Time to buzz in (no judge)',20]},TM={};
   {const t=load('jgn-timers',{});for(const k in TMS)TM[k]=Number.isInteger(t?.[k])&&t[k]>=3&&t[k]<=120?t[k]:TMS[k][1]}
   let dead=false;const tab=rid(8);
-  let last=[0,0,0], undo=[], seq=Date.now(), D=null, G=null;
+  let last=[], tnote='', undo=[], seq=Date.now(), D=null, G=null;
   const rnd=n=>{const x=new Uint32Array(1),m=Math.floor(2**32/n)*n;do crypto.getRandomValues(x);while(x[0]>=m);return x[0]%n};
   const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const k=rnd(i+1);[a[i],a[k]]=[a[k],a[i]]}return a};
   // ---- live questions from The Trivia API and Open Trivia DB
@@ -709,10 +709,19 @@ function host(){
     const f=pool.filter(x=>x.d===3&&!ans.has(norm(x.a)))[0]||pool.find(x=>!ans.has(norm(x.a)));if(!f)return null;
     return {r:[shuffle(r1),shuffle(r2)],final:{n:shuffle(NAMES[f.n])[0],q:[f.q,f.a,f.w.slice(0,3)]}};
   }
-  const players=()=>{const p=[0,1,2].filter(i=>G.teams[i].cid);return p.length?p:[0,1,2]};
+  // Which team slots to keep when the number of teams changes: old positions in order, -1 for a new one.
+  // Open slots go first, starting with those on $0. Returns null when more teams have joined than would fit.
+  function fitTeams(teams,n){
+    const keep=teams.map((_,i)=>i);
+    while(keep.length<n)keep.push(-1);
+    for(const spare of [t=>!t.cid&&!t.score,t=>!t.cid])for(let i=keep.length-1;i>=0&&keep.length>n;i--)if(spare(teams[keep[i]]))keep.splice(i,1);
+    return keep.length===n?keep:null;
+  }
+  const all=()=>G.teams.map((_,i)=>i), players=()=>{const p=all().filter(i=>G.teams[i].cid);return p.length?p:all()};
   const hide=n=>{const c=shuffle([0,1,2,3,4]);return Array.from({length:n},(_,i)=>c[i]+'-'+(1+rnd(4)))};
-  const fresh=()=>({v:4,ts:Date.now(),room:rid(5),ek:mkKey(),phase:'lobby',mode:'buzz',begun:false,round:1,board:deal(),used:{},dd:hide(1),turn:0,q:null,teams:[0,1,2].map(i=>({name:'Team '+(i+1),cid:null,score:0}))});
-  function again(o){const n=fresh();for(const k of ['room','ek','judge','jkey','jcid','auto'])n[k]=o[k];n.mode=o.mode;n.teams.forEach((t,i)=>{t.name=o.teams[i].name;t.cid=o.teams[i].cid});G=n;undo=[]}
+  const MAXT=10, newTeam=i=>({name:'Team '+(i+1),cid:null,score:0}), teamCount=()=>{const n=load('jgn-teams',3);return Number.isInteger(n)&&n>0&&n<=MAXT?n:3};
+  const fresh=()=>({v:4,ts:Date.now(),room:rid(5),ek:mkKey(),phase:'lobby',mode:'buzz',begun:false,round:1,board:deal(),used:{},dd:hide(1),turn:0,q:null,teams:Array.from({length:teamCount()},(_,i)=>newTeam(i))});
+  function again(o){const n=fresh();for(const k of ['room','ek','judge','jkey','jcid','auto'])n[k]=o[k];n.mode=o.mode;n.teams=o.teams.map(t=>({name:t.name,cid:t.cid,score:0}));G=n;undo=[]}
   const B={get cats(){return G.board?G.board.r[G.round-1]:[]},get final(){return G.board.final}}, vals=()=>VALS.map(v=>v*G.round);
   const old=load('jgn-game',null);
   let jlast=0,rebind=()=>Promise.resolve();
@@ -729,9 +738,9 @@ function host(){
     if(dead)return;
     const q=G.q,c=q&&clueOf();
     send(G.ek,'s',{seq:seq=Math.max(seq+1,Date.now()),phase:G.phase,mode:G.mode,auto:!!G.auto,paused:!!G.paused,tm:fire?{ms:dur,left:Math.max(0,due-Date.now())}:null,round:G.round,vals:vals(),cats:B.cats.map(x=>x.n),used:G.used,top:1000*G.round,turn:G.turn,teams:G.teams.map((t,i)=>({...t,on:on(i)})),
-     q:q&&{id:q.id,kind:q.kind,stage:q.stage,shown:q.shown,up:!!timing()&&q.up===upKey(),opts:q.opts&&q.stage==='clue'&&!q.done&&(q.typed||q.buzz!=null)?q.opts:null,val:q.kind==='double'?q.wagers[q.ctl]??q.val:q.val,cat:c.n,clue:q.stage==='clue'&&!hidden()?c.q[0]:'',hid:hidden(),ans:q.ans?c.q[1]:'',open:q.open,buzz:q.buzz,locked:q.locked,typed:q.typed,ctl:q.ctl,done:q.done,gotA:[0,1,2].map(i=>q.answers[i]!=null),gotW:[0,1,2].map(i=>q.wagers[i]!=null),judged:q.judged}});
+     q:q&&{id:q.id,kind:q.kind,stage:q.stage,shown:q.shown,up:!!timing()&&q.up===upKey(),opts:q.opts&&q.stage==='clue'&&!q.done&&(q.typed||q.buzz!=null)?q.opts:null,val:q.kind==='double'?q.wagers[q.ctl]??q.val:q.val,cat:c.n,clue:q.stage==='clue'&&!hidden()?c.q[0]:'',hid:hidden(),ans:q.ans?c.q[1]:'',open:q.open,buzz:q.buzz,locked:q.locked,typed:q.typed,ctl:q.ctl,done:q.done,gotA:all().map(i=>q.answers[i]!=null),gotW:all().map(i=>q.wagers[i]!=null),judged:q.judged}});
     if(G.jcid)send(G.jkey,'js',{seq,jcid:G.jcid,phase:G.phase,teams:G.teams.map(t=>({name:t.name,score:t.score})),turn:G.turn,vals:vals(),round:G.round,cats:B.cats.map(x=>x.n),used:G.used,acts:jacts(),
-     q:q&&{id:q.id,kind:q.kind,stage:q.stage,val:q.kind==='normal'?q.val:q.wagers[q.ctl]||0,cat:c.n,clue:q.stage==='clue'?c.q[0]:'',ans:q.stage==='clue'?c.q[1]:'',buzz:q.buzz,done:q.done,typed:q.typed,shown:q.shown,answers:q.answers,judged:q.judged,gotW:[0,1,2].map(i=>q.wagers[i]!=null),ctl:q.ctl,up:!!timing()&&q.up===upKey(),hid:hidden()}});
+     q:q&&{id:q.id,kind:q.kind,stage:q.stage,val:q.kind==='normal'?q.val:q.wagers[q.ctl]||0,cat:c.n,clue:q.stage==='clue'?c.q[0]:'',ans:q.stage==='clue'?c.q[1]:'',buzz:q.buzz,done:q.done,typed:q.typed,shown:q.shown,answers:q.answers,judged:q.judged,gotW:all().map(i=>q.wagers[i]!=null),ctl:q.ctl,up:!!timing()&&q.up===upKey(),hid:hidden()}});
   }
   // what the judge may press right now; the same list is checked when a press arrives
   function jacts(){
@@ -743,7 +752,7 @@ function host(){
     if(q&&q.stage==='wager'){if(q.kind==='final'||q.wagers[q.ctl]!=null)add('go','Start the clue')}
     else if(q&&q.typed){
       if(!q.shown)add('shown','Reveal team answers');
-      else{[0,1,2].forEach(i=>{if(q.judged[i]==null&&(q.kind==='final'||q.answers[i]!=null)){add('ok','Right',i);add('no','Wrong',i)}});if(!q.ans)add('ans','Show correct answer');add('back',q.kind==='final'?'Final scores':'Back to board')}
+      else{all().forEach(i=>{if(q.judged[i]==null&&(q.kind==='final'||q.answers[i]!=null)){add('ok','Right',i);add('no','Wrong',i)}});if(!q.ans)add('ans','Show correct answer');add('back',q.kind==='final'?'Final scores':'Back to board')}
     }else if(q){
       if(q.done)add('back','Back to board');
       else if(q.buzz!=null){add('ok','Right',q.buzz);add('no','Wrong',q.buzz)}
@@ -772,7 +781,7 @@ function host(){
       if(jacts().some(x=>x.a===m.a&&x.i===m.i))acts[m.a]({i:m.i});
       return;
     }
-    if(fromKey!==G.ek||m.t==='judge'||![0,1,2].includes(m.slot))return;
+    if(fromKey!==G.ek||m.t==='judge'||!Number.isInteger(m.slot)||!G.teams[m.slot])return;
     const t=G.teams[m.slot];
     if(m.t==='join'&&t&&typeof m.cid==='string'){
       if(t.cid&&t.cid!==m.cid&&on(m.slot)){pub();return}
@@ -836,11 +845,28 @@ function host(){
     G.teams[i].score+=ok?v:-v;q.judged[i]=ok;
     if(q.typed){if(ok&&q.kind==='normal'&&!Object.entries(q.judged).some(([k,x])=>x&&+k!==i))G.turn=i;}
     else if(ok){G.turn=i;q.ans=q.done=true;q.open=false}
-    else{q.locked.push(i);q.buzz=null;if(q.kind==='double'||(G.auto?players().every(x=>q.locked.includes(x)):q.locked.length>2)){q.ans=q.done=true;q.open=false}}
+    else{q.locked.push(i);q.buzz=null;if(q.kind==='double'||(G.auto?players().every(x=>q.locked.includes(x)):q.locked.length>=G.teams.length)){q.ans=q.done=true;q.open=false}}
     upd();
   }
+  // The number typed in the lobby's team box. False when that many teams can't be set.
+  function setTeams(){
+    const e=$('nt');if(!e||G.phase!=='lobby')return true;
+    const want=Math.round(+e.value),n=e.value.trim()===''||!Number.isFinite(want)?G.teams.length:Math.max(1,Math.min(MAXT,want)),keep=n===G.teams.length?null:fitTeams(G.teams,n),joined=G.teams.filter(t=>t.cid).length,stuck=n!==G.teams.length&&!keep;
+    tnote=stuck?joined+' teams have joined. Remove one to go lower.':want>MAXT?'The most is '+MAXT+' teams.':'';
+    if(keep){
+      const was=last,turn=keep.indexOf(G.turn);
+      last=keep.map(i=>was[i]||0);G.turn=Math.max(0,turn);undo=[];
+      G.teams=keep.map((k,i)=>k<0?newTeam(i):{...G.teams[k],name:/^Team \d+$/.test(G.teams[k].name)?'Team '+(i+1):G.teams[k].name});
+      save('jgn-teams',n);
+    }
+    e.value=G.teams.length;if(keep)upd();else render();
+    return !stuck;
+  }
+  // Waits a moment, so that a tap on a button that also ends the typing still lands on that button.
+  document.addEventListener('change',e=>{if(e.target.id==='nt'&&!dead)setTimeout(setTeams,250)});
   const acts={
     start(){
+      if(!setTeams())return;
       if(!G.board||(G.auto&&!G.teams.some(t=>t.cid)))return;
       if(!G.begun){G.begun=true;const P=players();G.turn=P[rnd(P.length)];if(!G.auto)G.turn=0;save('jgn-oseen',[...new Set([...load('jgn-oseen',[]),...G.board.r.flat().flatMap(c=>c.q.map(x=>key(x[0]))),key(G.board.final.q[0])])]);save('jgn-pool',poolOf());refill()}
       G.phase='board';upd()},
@@ -885,7 +911,7 @@ function host(){
     jfree(){G.jcid=null;jlast=0;G.jkey=mkKey();rebind();upd();if(dlg.open&&dlg.dataset.view==='settings')acts.settings()},
     mode(d){G.mode=d?.m==='buzz'||d?.m==='all'?d.m:(G.mode==='buzz'?'all':'buzz');upd();if(dlg.open&&dlg.dataset.view==='settings')acts.settings()},
     adj(d){snap();G.teams[+d.i].score+=+d.v;upd()},
-    free(d){G.teams[+d.i].cid=null;last[+d.i]=0;upd()},
+    free(d){G.teams[+d.i].cid=null;last[+d.i]=0;tnote='';upd()},
     undo(){const s=undo.pop();if(!s)return;const tm=G.teams,G0=G;G=JSON.parse(s);const jc=G0.jcid,jk=G0.jkey,jm=G0.judge;Object.assign(G,{ek:G0.ek,jcid:jc,jkey:jk,judge:jm,auto:G0.auto,paused:G0.paused,mode:G0.mode});G.teams.forEach((t,i)=>{t.cid=tm[i].cid;t.name=tm[i].name});if(G.q)G.q.up=upKey();upd()},
     full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})},
     again(){delete dlg.dataset.view;dlg.onclose=null;swap(dlg,'<h2 id="dlgt">Start a new game?</h2><p style="margin:12px 0">Scores go back to $0 and you get all new questions. Teams stay connected.</p><div class="row"><button class="main" data-a="reset">New game</button><button data-a="close">Cancel</button></div>');if(!dlg.open)dlg.showModal()},
@@ -916,11 +942,13 @@ function host(){
   document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!dead&&!b.disabled)acts[b.dataset.a]?.(b.dataset)});
   document.addEventListener('keydown',e=>{
     if(/INPUT|TEXTAREA/.test(e.target.tagName)||dlg.open||dead||G.phase!=='clue')return;
-    if('123'.includes(e.key))buzz(+e.key-1);
+    if(/^\d$/.test(e.key)&&all().includes((+e.key+9)%10))buzz((+e.key+9)%10); // 1 to 9, and 0 for team 10
     if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!G.q.typed&&G.q.kind==='normal'&&!G.q.open&&!G.q.done)acts.open()}
   });
   const btn=(a,l,c='',x='')=>`<button class="${c}" data-a="${a}" ${x}>${l}</button>`;
-  function scores(){const q=G.q;return (!online()&&G.teams.some(t=>t.cid)?'<p class="warn" data-say style="margin-top:12px">Phones are disconnected. Reconnecting…</p>':'')+`<div class="scores">${G.teams.map((t,i)=>`<div class="score c${i} ${q&&q.buzz===i||G.phase==='board'&&G.turn===i?'lit':''} ${q&&q.locked.includes(i)?'out':''}"><b>${esc(t.name)} <small>${G.phase==='board'&&G.turn===i?'picks next':t.cid&&!on(i)?'phone offline':''}</small></b><span class="num" data-say="${esc(t.name)} ${money(t.score)}">${money(t.score)}</span><span class="adj">${btn('adj','+','',`data-i="${i}" data-v="100" aria-label="Add 100 to ${esc(t.name)}"`)}${btn('adj','−','',`data-i="${i}" data-v="-100" aria-label="Subtract 100 from ${esc(t.name)}"`)}</span></div>`).join('')}</div>`}
+  // Column counts for a row of teams: --n on a big screen, --m on a small one.
+  const cols=(n=G.teams.length)=>`--n:${n>5?Math.ceil(n/2):n};--m:${n<3?n:n===4?2:3}`;
+  function scores(){const q=G.q;return (!online()&&G.teams.some(t=>t.cid)?'<p class="warn" data-say style="margin-top:12px">Phones are disconnected. Reconnecting…</p>':'')+`<div class="scores ${G.teams.length>5?'many':''}" style="${cols()}">${G.teams.map((t,i)=>`<div class="score c${i} ${q&&q.buzz===i||G.phase==='board'&&G.turn===i?'lit':''} ${q&&q.locked.includes(i)?'out':''}"><b>${esc(t.name)} <small>${G.phase==='board'&&G.turn===i?'picks next':t.cid&&!on(i)?'phone offline':''}</small></b><span class="num" data-say="${esc(t.name)} ${money(t.score)}">${money(t.score)}</span><span class="adj">${btn('adj','+','',`data-i="${i}" data-v="100" aria-label="Add 100 to ${esc(t.name)}"`)}${btn('adj','−','',`data-i="${i}" data-v="-100" aria-label="Subtract 100 from ${esc(t.name)}"`)}</span></div>`).join('')}</div>`}
   const tbar=()=>`<div class="timer"><i style="animation-duration:${dur}ms;animation-delay:-${Math.max(0,dur-(due-Date.now()))}ms"></i></div>`;
   function render(){
     if(dead)return;
@@ -930,7 +958,8 @@ function host(){
       const n=G.teams.filter(t=>t.cid).length;
       h=`<div class="lobby"><div>${!hasCrypto()?`<div class="warn"><p><b>Secure link needed.</b> Open this page over <code>https://</code> before phones join.</p></div>`:svg?`<div class="qr" role="img" aria-label="QR code to join">${svg}</div><p class="note" style="margin-top:10px;overflow-wrap:anywhere">Scan with your phone camera to join.</p>`:`<div class="warn"><p><b>This copy isn't online yet.</b> Phones can't scan into a file on your computer. Put it online, then open it from its web address.</p><p>Already online? Paste the address:</p><div class="row"><input id="u" aria-label="Web address of this page" style="color:var(--ink)" placeholder="https://">${btn('url','Show QR code')}</div></div>`}</div>
       <div><p><a href="#" style="color:var(--soft)">All games</a></p><h1>Jeopardy Game Night</h1><p style="font-size:20px">Scan the code, pick a team, play from your phone. One phone per team.</p>
-      ${G.teams.map((t,i)=>`<div class="slot c${i} ${t.cid?'in':''}" ${t.cid?`data-say="${esc(t.name)} is ${on(i)?'ready':'offline'}"`:''}><span>${t.cid?esc(t.name):'Team '+(i+1)+' is open'}</span>${t.cid?(on(i)?'Ready':'Offline')+' '+btn('free','Remove','',`data-i="${i}" aria-label="Remove ${esc(t.name)}"`):''}</div>`).join('')}
+      <div class="tcount"><label for="nt">How many teams?</label><input id="nt" type="number" inputmode="numeric" min="1" max="${MAXT}" value="${G.teams.length}" aria-describedby="ntn"><span class="note" id="ntn">1 to ${MAXT}</span></div>${tnote?`<p class="tnote" data-say>${tnote}</p>`:''}
+      <div class="slots ${G.teams.length>4?'many':''}">${G.teams.map((t,i)=>`<div class="slot c${i} ${t.cid?'in':''}" ${t.cid?`data-say="${esc(t.name)} is ${on(i)?'ready':'offline'}"`:''}><span>${t.cid?esc(t.name):'Team '+(i+1)+' is open'}</span>${t.cid?(on(i)?'Ready':'Offline')+' '+btn('free','Remove','',`data-i="${i}" aria-label="Remove ${esc(t.name)}"`):''}</div>`).join('')}</div>
       <div class="row" style="margin-top:20px">${G.auto&&!n||!G.board?`<button class="main" data-a="start" disabled>${G.board?'Waiting for a team':'Getting questions…'}</button>`:btn('start',G.begun?'Back to the board':n?'Start game':'Start without phones','main')}${btn('settings','Settings','quiet')}</div>
       <p class="note" data-say style="margin-top:10px">${!online()?'Connecting to phones…':net2==='loading'&&!G.board?'Getting new questions…':net2==='off'?'Can\'t reach new questions, trying again…':G.board?'Ready to play.':'Looking for new questions…'}</p></div></div>`;
     }else if(G.phase==='board'){
@@ -940,16 +969,16 @@ function host(){
     }else if(G.phase==='clue'){
       const c=clueOf(),T=i=>esc(G.teams[i].name);let body,bar='';
       if(q.stage==='wager'){
-        const who=q.kind==='final'?[0,1,2]:[q.ctl];
+        const who=q.kind==='final'?all():[q.ctl];
         body=`<h1 data-say style="font-size:clamp(34px,5vw,72px)">${q.kind==='final'?'Final round':'Daily Double!'}</h1><p data-say style="font-size:24px">${esc(c.n)}</p>
-        <div class="subs" ${who.length<2?'style="max-width:380px;grid-template-columns:1fr"':''}>${who.map(i=>`<div class="sub c${i}"><b>${T(i)}</b><span>${q.wagers[i]!=null?(q.kind==='final'?'Wager locked in':'Wager '+money(q.wagers[i])):'Wager on your phone, up to '+money(maxW(i))}</span>${G.teams[i].cid?'':`<div class="row" style="flex-wrap:nowrap"><input id="w${i}" type="number" inputmode="numeric" style="color:var(--ink)" aria-label="Wager for ${T(i)}">${btn('setw','Set','',`data-i="${i}" aria-label="Set wager for ${T(i)}"`)}</div>`}</div>`).join('')}</div>`;
-        bar=(q.kind==='double'?[0,1,2].filter(i=>i!==q.ctl).map(i=>btn('ctl','Give to '+T(i),'quiet',`data-i="${i}"`)).join(''):'')+btn('go','Show clue','main',q.kind==='double'&&q.wagers[q.ctl]==null?'disabled':'')+btn('undo','Undo','quiet');
+        <div class="subs" style="${who.length<2?'max-width:380px;--n:1':cols()}">${who.map(i=>`<div class="sub c${i}"><b>${T(i)}</b><span>${q.wagers[i]!=null?(q.kind==='final'?'Wager locked in':'Wager '+money(q.wagers[i])):'Wager on your phone, up to '+money(maxW(i))}</span>${G.teams[i].cid?'':`<div class="row" style="flex-wrap:nowrap"><input id="w${i}" type="number" inputmode="numeric" style="color:var(--ink)" aria-label="Wager for ${T(i)}">${btn('setw','Set','',`data-i="${i}" aria-label="Set wager for ${T(i)}"`)}</div>`}</div>`).join('')}</div>`;
+        bar=(q.kind==='double'?all().filter(i=>i!==q.ctl).map(i=>btn('ctl','Give to '+T(i),'quiet',`data-i="${i}"`)).join(''):'')+btn('go','Show clue','main',q.kind==='double'&&q.wagers[q.ctl]==null?'disabled':'')+btn('undo','Undo','quiet');
       }else{
         body=`<p data-say style="font-size:20px">${esc(c.n)}${q.kind==='final'?', Final':' for '+money(q.kind==='double'?q.wagers[q.ctl]:q.val)}</p><div class="big" data-say>${hidden()?'Listen to the judge':esc(c.q[0])}</div>`;
         const secs=limit();if(G.auto){if(q.late)body+=`<div class="late" data-say>${esc(q.late)}</div>`;if(fire&&!q.done)body+=tbar()}else if(timing()&&q.up===upKey())body+='<div class="late" data-say>Time\'s up!</div>';else if(timing())body+=`<div class="timer"><i style="animation-duration:${secs}s;animation-delay:-${Math.max(0,(Date.now()-q.at)/1000)}s"></i></div>`;
         if(q.typed){
-          if(q.shown)body+=`<div class="subs">${[0,1,2].map(i=>`<div class="sub c${i}" data-say="${T(i)}: ${esc(q.answers[i]??'no answer')}${q.judged[i]!=null?q.judged[i]?', right':', wrong':''}"><b>${T(i)}</b><span>${esc(q.answers[i]??'(no answer)')}</span>${q.kind==='final'?`<span>Wager ${money(q.wagers[i]||0)}</span>`:''}${q.judged[i]!=null?`<b>${q.judged[i]?'Right':'Wrong'}</b>`:G.auto||q.kind==='normal'&&q.answers[i]==null?'':`<div class="row">${btn('ok','Right','',`data-i="${i}" aria-label="${T(i)} right"`)}${btn('no','Wrong','',`data-i="${i}" aria-label="${T(i)} wrong"`)}</div>`}</div>`).join('')}</div>`;
-          else body+=`<div class="subs">${[0,1,2].map(i=>`<div class="sub c${i}"><b>${T(i)}</b><span>${q.answers[i]!=null?'Answer in':'Thinking…'}</span></div>`).join('')}</div>`;
+          if(q.shown)body+=`<div class="subs" style="${cols()}">${all().map(i=>`<div class="sub c${i}" data-say="${T(i)}: ${esc(q.answers[i]??'no answer')}${q.judged[i]!=null?q.judged[i]?', right':', wrong':''}"><b>${T(i)}</b><span>${esc(q.answers[i]??'(no answer)')}</span>${q.kind==='final'?`<span>Wager ${money(q.wagers[i]||0)}</span>`:''}${q.judged[i]!=null?`<b>${q.judged[i]?'Right':'Wrong'}</b>`:G.auto||q.kind==='normal'&&q.answers[i]==null?'':`<div class="row">${btn('ok','Right','',`data-i="${i}" aria-label="${T(i)} right"`)}${btn('no','Wrong','',`data-i="${i}" aria-label="${T(i)} wrong"`)}</div>`}</div>`).join('')}</div>`;
+          else body+=`<div class="subs" style="${cols()}">${all().map(i=>`<div class="sub c${i}"><b>${T(i)}</b><span>${q.answers[i]!=null?'Answer in':'Thinking…'}</span></div>`).join('')}</div>`;
           if(q.ans)body+=`<div class="ans" data-say="Answer: ${esc(c.q[1])}">${esc(c.q[1])}</div>`;
           bar=(q.shown?(q.ans?'':btn('ans','Show correct answer','main')):btn('shown','Reveal team answers','main'))+btn('back',q.kind==='final'?'Final scores':'Back to board',q.shown&&q.ans?'main':'');
         }else{
@@ -958,15 +987,15 @@ function host(){
           if(q.ans)body+=`<div class="ans" data-say="Answer: ${esc(c.q[1])}">${esc(c.q[1])}</div>`;
           if(q.done)bar=btn('back','Back to board','main');
           else if(q.buzz!=null)bar=btn('ok','Right','main',`data-i="${q.buzz}"`)+btn('no','Wrong','',`data-i="${q.buzz}"`);
-          else bar=(q.open?'<span class="open-lbl" data-say>Buzzers are open</span>'+[0,1,2].filter(i=>!q.locked.includes(i)&&!on(i)).map(i=>btn('bz',T(i)+' buzzed','quiet',`data-i="${i}"`)).join(''):btn('open','Open buzzers','main'))+btn('ans','No one knows');
+          else bar=(q.open?'<span class="open-lbl" data-say>Buzzers are open</span>'+all().filter(i=>!q.locked.includes(i)&&!on(i)).map(i=>btn('bz',T(i)+' buzzed','quiet',`data-i="${i}"`)).join(''):btn('open','Open buzzers','main'))+btn('ans','No one knows');
         }
         bar+=(hidden()?btn('reveal','Show question to everyone','quiet'):'')+btn('undo','Undo','quiet',undo.length?'':'disabled');
       }
       if(G.auto){bar=btn('skip','Skip ahead','',G.paused?'disabled':'')+btn('pause',G.paused?'Resume':'Pause',G.paused?'main':'quiet')+btn('undo','Undo','quiet',undo.length?'':'disabled');if(q.stage==='wager'&&fire)body+=tbar()}
       h=`<div class="clue">${body}</div><div class="row bar">${bar}</div>${scores()}`;
     }else{
-      const o=[0,1,2].sort((a,b)=>G.teams[b].score-G.teams[a].score),top=G.teams[o[0]].score,w=o.filter(i=>G.teams[i].score===top);
-      h=`<div class="clue"><h1 data-say style="font-size:clamp(40px,7vw,100px)">${w.length>1?'It\'s a tie!':'Winner: '+esc(G.teams[o[0]].name)}</h1><div class="subs">${o.map(i=>`<div class="sub c${i}"><b>${esc(G.teams[i].name)}</b><span class="num" style="font-size:48px">${money(G.teams[i].score)}</span></div>`).join('')}</div></div><div class="row bar">${btn('again','New game','main')}${btn('undo','Undo','quiet',undo.length?'':'disabled')}</div>`;
+      const o=all().sort((a,b)=>G.teams[b].score-G.teams[a].score),top=G.teams[o[0]].score,w=o.filter(i=>G.teams[i].score===top);
+      h=`<div class="clue"><h1 data-say style="font-size:clamp(40px,7vw,100px)">${w.length>1?'It\'s a tie!':'Winner: '+esc(G.teams[o[0]].name)}</h1><div class="subs" style="${cols()}">${o.map(i=>`<div class="sub c${i}"><b>${esc(G.teams[i].name)}</b><span class="num" style="font-size:${G.teams.length>3?'clamp(24px,3.2vw,44px)':'48px'}">${money(G.teams[i].score)}</span></div>`).join('')}</div></div><div class="row bar">${btn('again','New game','main')}${btn('undo','Undo','quiet',undo.length?'':'disabled')}</div>`;
     }
     paint(h);
   }
@@ -976,7 +1005,7 @@ function host(){
   const wake=()=>{if(!document.hidden)navigator.wakeLock?.request('screen').catch(()=>{})};
   document.addEventListener('visibilitychange',wake);document.addEventListener('click',wake,{once:true});wake();
   rebind=connect(()=>[{key:G.ek,ch:'t'},{key:G.jkey,ch:'jt'}],onMsg,()=>{const n=online();if(n!==net){net=n;render()}pub()});
-  setInterval(()=>{const s=[0,1,2].map(on).join()+jOn();if(s!==wasOn){wasOn=s;render()}pub()},2500);
+  setInterval(()=>{const s=all().map(on).join()+jOn();if(s!==wasOn){wasOn=s;render()}pub()},2500);
   save('jgn-game',G);render();refill();
 }
 
@@ -999,13 +1028,13 @@ function judge(room,key){
     if(!S)return paint('<div class="phone"><h1 data-say>Connecting the judge screen…</h1><p>Keep the main screen open.</p></div>');
     if(S.jcid!==cid)return paint('<div class="phone"><h1 data-say>There is already a judge</h1><p>Remove them on the main screen, then scan the new code.</p></div>');
     const q=S.q,T=i=>esc(S.teams[i].name),btns=l=>l.map(x=>`<button class="${'ok start go shown back'.split(' ').includes(x.a)?'main':x.a==='undo'||x.a==='reveal'?'quiet':''}" style="flex:1 1 130px;min-height:58px" data-j="${esc(x.a)}" data-i="${x.i??''}">${esc(x.l)}</button>`).join('');
-    const status=f=>'<p>'+(q.kind==='double'?[q.ctl]:[0,1,2]).map(i=>T(i)+': '+(f(i)?'in':'waiting')).join('<br>')+'</p>';
+    const status=f=>'<p>'+(q.kind==='double'?[q.ctl]:S.teams.map((_,i)=>i)).map(i=>T(i)+': '+(f(i)?'in':'waiting')).join('<br>')+'</p>';
     let b='',rest=S.acts;
     if(S.phase==='board')b=`<p data-say>${T(S.turn)} picks next. Tap their choice.${S.round>1?' Double Jeopardy!':''}</p>`+S.cats.map((n,c)=>`<div><b>${esc(n)}</b><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px">${S.vals.map((v,r)=>`<button style="padding:0" data-c="${c}" data-r="${r}" aria-label="${esc(n)} for $${v}" ${S.used[c+'-'+r]?'disabled':''}>${v}</button>`).join('')}</div></div>`).join('');
     else if(q){
       b=`<p data-say>${esc(q.cat)}${q.kind==='final'?', final round':q.val?' for '+money(q.val):''}</p><h1 data-say style="font-size:28px">${esc(q.clue)}</h1><div class="ans" data-say="Answer: ${esc(q.ans)}" style="font-size:26px;text-align:center">${esc(q.ans)}</div>`;
       if(q.stage==='wager')b=`<h1 data-say style="font-size:clamp(44px,14vw,72px);color:var(--buzz)">${q.kind==='final'?'Final round':'Daily Double!'}</h1><p style="font-size:20px">${esc(q.cat)}</p><p>${q.kind==='final'?'Wagers come first. The question appears after you start the clue.':T(q.ctl)+' wagers first. The question appears after you start the clue.'}</p>`+status(i=>q.gotW[i]);
-      else if(q.typed){if(q.shown)b+=[0,1,2].map(i=>{const a=S.acts.filter(x=>x.i===i);return `<div class="sub c${i}"><b>${T(i)}${q.judged[i]!=null?': '+(q.judged[i]?'right':'wrong'):''}</b><span>${esc(q.answers[i]??'(no answer)')}</span>${a.length?`<div class="row">${btns(a)}</div>`:''}</div>`}).join('');if(!q.shown)b+=status(i=>q.answers[i]!=null);rest=rest.filter(x=>x.i==null)}
+      else if(q.typed){if(q.shown)b+=S.teams.map((_,i)=>{const a=S.acts.filter(x=>x.i===i);return `<div class="sub c${i}"><b>${T(i)}${q.judged[i]!=null?': '+(q.judged[i]?'right':'wrong'):''}</b><span>${esc(q.answers[i]??'(no answer)')}</span>${a.length?`<div class="row">${btns(a)}</div>`:''}</div>`}).join('');if(!q.shown)b+=status(i=>q.answers[i]!=null);rest=rest.filter(x=>x.i==null)}
       else b+=q.buzz!=null&&!q.done?`<div class="who c${q.buzz}" data-say style="text-align:center">${q.up?'Time\'s up, '+T(q.buzz)+'!':T(q.buzz)+' buzzed'}</div>`:q.done?'':'<p data-say>Buzzers are open.</p>';
     }else b=S.phase==='over'?'<h1 data-say>Game over</h1>':'<h1 data-say>You\'re the judge</h1><p>Questions and answers show up here, and only here.</p>';
     paint(`<div class="phone" style="justify-content:flex-start">${lost?'<p class="warn" data-say>Lost the main screen. Reconnecting…</p>':''}${b}<div class="row">${btns(rest)}</div><p class="note">${S.teams.map((t,i)=>T(i)+' '+money(t.score)).join(' &nbsp; ')}</p></div>`);
@@ -1022,7 +1051,7 @@ function phone(room,ek){
   let S=null,at=0,sig='',pick=null,busy='',editing='';
   const mine=()=>S?S.teams.findIndex(t=>t.cid===cid):-1;
   const tx=(t,x={})=>send(ek,'t',{t,cid,slot:mine(),q:S?.q?.id,...x});
-  connect(()=>[{key:ek,ch:'s'}],m=>{if(S&&m.seq<=S.seq)return;const b=S?.q?.buzz;S=m;at=Date.now();if(S.q&&S.q.buzz!==b&&S.q.buzz===mine()&&mine()>=0)navigator.vibrate?.(120);if(mine()>=0)busy='';render()},()=>render());
+  connect(()=>[{key:ek,ch:'s'}],m=>{if(S&&m.seq<=S.seq)return;const b=S?.q?.buzz;S=m;at=Date.now();if(pick>=S.teams.length)pick=null;if(S.q&&S.q.buzz!==b&&S.q.buzz===mine()&&mine()>=0)navigator.vibrate?.(120);if(mine()>=0)busy='';render()},()=>render());
   setInterval(()=>{if(mine()>=0)tx('hi');render()},3500);
   const wake=()=>navigator.wakeLock?.request('screen').catch(()=>{});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();if(mine()>=0)tx('hi')}});
@@ -1041,7 +1070,7 @@ function phone(room,ek){
     const k=JSON.stringify([lost,S&&!at,S&&[S.phase,S.mode,S.auto,S.paused,S.cats,S.used,S.round,S.turn,S.teams,S.q],pick,busy,editing]);if(k===sig)return;sig=k;
     if(!S)return paint(`<div class="phone"><h1 data-say>Finding the game…</h1><p>Keep the main screen open to game <b>${esc(room.toUpperCase())}</b>.</p></div>`);
     const i=mine(),q=S.q;
-    if(i<0)return paint(`<form id="fj" class="phone"><h1>Pick your team</h1>${S.teams.map((t,n)=>`<button type="button" class="pick c${n}" data-p="${n}" aria-pressed="${pick===n}" ${t.cid&&t.on?'disabled':''}>${t.cid&&t.on?esc(t.name)+' (taken)':'Team '+(n+1)}</button>`).join('')}<input id="nm" aria-label="Team name" maxlength="18" autocomplete="off" placeholder="Team name"><p class="note">Use a nickname.</p><button class="main" ${pick==null?'disabled':''}>Join game</button><p data-say>${esc(busy)}</p></form>`);
+    if(i<0)return paint(`<form id="fj" class="phone"><h1>Pick your team</h1><div class="picks ${S.teams.length>4?'many':''}">${S.teams.map((t,n)=>`<button type="button" class="pick c${n}" data-p="${n}" aria-pressed="${pick===n}" ${t.cid&&t.on?'disabled':''}>${t.cid&&t.on?esc(t.name)+' (taken)':'Team '+(n+1)}</button>`).join('')}</div><input id="nm" aria-label="Team name" maxlength="18" autocomplete="off" placeholder="Team name"><p class="note">Use a nickname.</p><button class="main" ${pick==null?'disabled':''}>Join game</button><p data-say>${esc(busy)}</p></form>`);
     const me=S.teams[i];let b='';const msg=(t,s='')=>`<div style="flex:1;display:grid;place-content:center;text-align:center;gap:10px"><h1 data-say>${t}</h1><p data-say>${s}</p></div>`;
     if(S.phase==='lobby')b=msg('You\'re in','Waiting for the host to start.');
     else if(S.phase==='board')b=`<div><h1 data-say style="font-size:26px">${S.turn===i?'Your pick':esc(S.teams[S.turn].name)+' is picking'}</h1><p data-say>${S.turn===i?(S.auto?'Tap a dollar amount.':'Call out a category and dollar amount.'):S.round>1?'Double Jeopardy':''}</p></div>`+(S.cats||[]).map((n,c)=>{const left=S.vals.filter((v,r)=>!S.used[c+'-'+r]).length;return `<div class="mini"><b ${left?'':'class="gone"'}>${esc(n)}</b><div>${S.vals.map((v,r)=>S.used[c+'-'+r]?`<span class="gone">$${v}<i class="sr"> taken</i></span>`:S.auto&&S.turn===i?`<button data-pc="${c}" data-pr="${r}" aria-label="${esc(n)} for $${v}">$${v}</button>`:`<span>$${v}</span>`).join('')}</div></div>`}).join('');
