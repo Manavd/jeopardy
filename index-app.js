@@ -7,16 +7,6 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const money=n=>(n<0?'−$':'$')+Math.abs(n).toLocaleString('en-US');
 const VALS=[200,400,600,800,1000];
-const BANK=[{"n": "Go Jackets", "g": true, "q": [["Tech's nickname is this kind of wasp", "Yellow jacket", ["Hornet", "Mud dauber", "Paper wasp"]], ["Tech and Georgia usually play football around this holiday", "Thanksgiving", ["Labor Day", "Halloween", "Christmas"]], ["Tech won the 2007 NCAA women's title in this sport", "Tennis", ["Volleyball", "Softball", "Golf"]], ["Tech lost the 2004 men's basketball title game to this school", "UConn", ["Duke", "Kansas", "Syracuse"]], ["It was the official name of Tech's \"Thrillerdome\"", "Alexander Memorial Coliseum", ["The Omni", "Ponce de Leon Park", "Lakewood Arena"]]]},
-{"n": "Tech History", "g": true, "q": [["The first degree Tech offered was in this field", "Mechanical engineering", ["Computer science", "Architecture", "Business"]], ["Women first enrolled at Tech in this decade", "1950s", ["1890s", "1920s", "1970s"]], ["Until 1948, Tech was the Georgia School of this", "Technology", ["Mines", "Agriculture", "Science"]], ["In 1961, Tech did this without a court order, a first in the Deep South", "Admitted Black students", ["Admitted women", "Offered a PhD", "Banned fraternities"]], ["This U.S. president spoke at Tech in 1905 and shook students' hands", "Theodore Roosevelt", ["William Howard Taft", "Woodrow Wilson", "William McKinley"]]]},
-{"n": "Tech Alumni", "g": true, "q": [["This golfer with a Tech engineering degree won the 1930 Grand Slam", "Bobby Jones", ["Ben Hogan", "Sam Snead", "Arnold Palmer"]], ["This Tech catcher became captain of the Red Sox", "Jason Varitek", ["Buster Posey", "Brian McCann", "Jorge Posada"]], ["This Tech shortstop won two AL batting titles with Boston", "Nomar Garciaparra", ["Derek Jeter", "Alex Rodriguez", "Cal Ripken Jr."]], ["This Tech grad was CEO of Walmart from 2009 to 2014", "Mike Duke", ["Doug McMillon", "Lee Scott", "Frank Blake"]], ["Tech's school of international affairs is named for this U.S. senator", "Sam Nunn", ["Zell Miller", "Johnny Isakson", "Max Cleland"]]]},
-{"n": "Tech Campus Life", "g": true, "q": [["At homecoming, Tech freshmen run a dawn race for this dessert", "Cake", ["Pie", "Donuts", "Cookies"]], ["It's the name of Tech's football student section", "The Swarm", ["The Hive", "The Stingers", "The Colony"]], ["Tech's recreation center pool hosted this sport at the Atlanta Games", "Swimming", ["Gymnastics", "Fencing", "Wrestling"]], ["Tech students compete for this annual invention award", "InVenture Prize", ["Buzz Bowl", "Jacket Cup", "Wreck Award"]], ["This Tech building makes more power than it uses", "Kendeda Building", ["Klaus Building", "Skiles Building", "Love Building"]]]},
-{"n": "More Georgia Tech", "g": true, "q": [["Tech's European campus is in this country", "France", ["Spain", "Italy", "Germany"]], ["At Tech, ISyE stands for Industrial and this kind of engineering", "Systems", ["Software", "Structural", "Safety"]], ["He became Tech's president in 2019", "Ángel Cabrera", ["Bud Peterson", "Wayne Clough", "Jere Morehead"]], ["Tech's library is named for Price and this last name", "Gilbert", ["Crosland", "Clough", "Ferst"]], ["Before it honored a coach, Tech's stadium was known as this", "Grant Field", ["Sanford Field", "Rose Field", "Hardy Field"]]]},
-{"n": "Walt Disney World", "t": true, "q": [["It's the Disney World park with the famous castle", "Magic Kingdom", ["EPCOT", "Hollywood Studios", "Typhoon Lagoon"]], ["It's the Star Wars land at Hollywood Studios", "Galaxy's Edge", ["Tomorrowland", "Outer Rim", "Pandora"]], ["The \"C\" in EPCOT stands for this", "Community", ["City", "Creative", "Company"]], ["A Yeti guards this Animal Kingdom coaster", "Expedition Everest", ["Big Thunder Mountain", "Slinky Dog Dash", "Kali River Rapids"]], ["Frozen Ever After replaced this Norway boat ride", "Maelstrom", ["Horizons", "Body Wars", "World of Motion"]]]},
-{"n": "Coaster Country", "t": true, "q": [["On this kind of coaster, riders hang facedown", "Flying", ["Dive", "Launched", "Wooden"]], ["It's the 200-foot hypercoaster at Six Flags Over Georgia", "Goliath", ["Mind Bender", "Scorcher", "Twisted Cyclone"]], ["This 1989 Cedar Point ride was the first full-circuit coaster over 200 feet", "Magnum XL-200", ["Raptor", "Gemini", "Millennium Force"]], ["This 2003 Cedar Point ride was the first coaster over 400 feet", "Top Thrill Dragster", ["Maverick", "Steel Vengeance", "Kingda Ka"]], ["This company built Cedar Point's Millennium Force", "Intamin", ["Vekoma", "Mack Rides", "Gerstlauer"]]]},
-{"n": "Universal Orlando", "t": true, "q": [["Guests ride this train between two Universal parks", "Hogwarts Express", ["Polar Express", "Orient Express", "Knight Bus"]], ["This green hero has a launched coaster there", "The Incredible Hulk", ["Green Lantern", "Shrek", "Green Arrow"]], ["Diagon Alley's indoor coaster is set in this wizard bank", "Gringotts", ["Azkaban", "Ollivanders", "Honeydukes"]], ["This Jurassic World coaster opened in 2021", "VelociCoaster", ["T. Rex Rally", "Raptor Run", "Dino Dash"]], ["This Universal park opened in Orlando in 1999", "Islands of Adventure", ["CityWalk", "Volcano Bay", "Sea World"]]]},
-{"n": "Name the Park's State", "t": true, "q": [["Six Flags Great Adventure", "New Jersey", ["New York", "Maryland", "Delaware"]], ["Silver Dollar City", "Missouri", ["Colorado", "Nevada", "Arkansas"]], ["Carowinds sits in North Carolina and this state", "South Carolina", ["Virginia", "Tennessee", "Georgia"]], ["Holiday World", "Indiana", ["Illinois", "Iowa", "Kentucky"]], ["Lagoon", "Utah", ["Oregon", "Idaho", "Arizona"]]]},
-{"n": "Disneyland and Beyond", "t": true, "q": [["Skippers tell bad jokes on this boat ride", "Jungle Cruise", ["Mark Twain Riverboat", "Storybook Land", "Grizzly River Run"]], ["It's a runaway mine train", "Big Thunder Mountain", ["Space Mountain", "Splash Mountain", "Incredicoaster"]], ["Shanghai's Disney park is in this country", "China", ["Japan", "Korea", "Singapore"]], ["Singing birds entertain in this Adventureland room", "Enchanted Tiki Room", ["Hall of Presidents", "Carousel of Progress", "Country Bear Jamboree"]], ["This 1959 Disneyland ride was the first tubular steel coaster", "Matterhorn Bobsleds", ["Gadget's Go Coaster", "Revolution", "Corkscrew"]]]}];
 
 
 // ---- 20 Questions: facts come from Wikipedia and Wikidata, and every answer is worked out from them
@@ -399,7 +389,7 @@ function warmPinpoint(){
 }
 function launcher(){
   document.title='Game Night';
-  const cats=['Go Jackets','On Screen','Board Games','Map Quest','Name That Tune'];
+  const cats=['Potpourri','On Screen','Board Games','Map Quest','Name That Tune'];
   const used=new Set(['3-0','1-2','4-1']),hi='2-2';
   const board=cats.map(n=>`<div class="jcat">${n}</div>`).join('')+VALS.map((v,r)=>cats.map((_,c)=>used.has(c+'-'+r)?'<div class="jcell used"></div>':`<div class="jcell${c+'-'+r===hi?' hi':''}">$${v}</div>`).join('')).join('');
   const hcls=['y','n','y','h','n','y','y','w'];
@@ -662,8 +652,7 @@ function host(){
   // ---- live questions from The Trivia API and Open Trivia DB
   const norm=a=>a.normalize('NFD').toLowerCase().replace(/^(the|an?) /,'').replace(/[^\p{L}\p{N}]/gu,'')||a;
   const key=q=>{let h=5381,k=7;for(const ch of q){h=(h*33^ch.charCodeAt(0))>>>0;k=(k*131+ch.charCodeAt(0))>>>0}return h.toString(36)+k.toString(36)};
-  const banked=new Set(BANK.flatMap(c=>c.q.map(x=>norm(x[1]))));
-  const usable=(q,a)=>q.trim().length>14&&q.length<151&&a.trim().length>0&&a.length<37&&!banked.has(norm(a))&&!/\b(these|following|below|above|shown|pictured|currently|current|today|latest|as of|not|isn't|wasn't|never)\b|n't\b|_{2,}/i.test(q)&&!/\b(all|none|both|neither) of|^(true|false)$/i.test(a)&&!norm(q).includes(norm(a));
+  const usable=(q,a)=>q.trim().length>14&&q.length<151&&a.trim().length>0&&a.length<37&&!/\b(these|following|below|above|shown|pictured|currently|current|today|latest|as of|not|isn't|wasn't|never)\b|n't\b|_{2,}/i.test(q)&&!/\b(all|none|both|neither) of|^(true|false)$/i.test(a)&&!norm(q).includes(norm(a));
   let net2='idle';
   const poolOf=()=>{const s=new Set(load('jgn-oseen',[]));return load('jgn-pool',[]).filter(x=>Array.isArray(x.w)&&!s.has(key(x.q)))};
   function addPool(list){
@@ -698,8 +687,7 @@ function host(){
   const SHAPES=[...[4,5,6,7,8].map(n=>[n+'-Letter Words',a=>word(a).length===n]),...'abcdefghilmnoprstw'.split('').flatMap(l=>[['Starts With "'+l.toUpperCase()+'"',a=>word(a)[0]===l],['Ends in "'+l.toUpperCase()+'"',a=>word(a).at(-1)===l]]),['Double Letters',a=>/([a-z])\1/.test(word(a))],['Same First & Last Letter',a=>word(a).length>2&&word(a)[0]===word(a).at(-1)],['Double "O"',a=>/oo/.test(word(a))],['Name the Year',a=>/^1\d{3}$|^20\d\d$/.test(a)],['By the Numbers',a=>/^\d{1,3}$/.test(a)],['Two-Word Answers',a=>/^[a-z]+ [a-z]+$/i.test(a)],['"AR" Is Inside',a=>/.ar./.test(word(a))],['"AN" Is Inside',a=>/.an./.test(word(a))],['"IN" Is Inside',a=>/.in./.test(word(a))],['"ER" Is Inside',a=>/.er./.test(word(a))]];
   // Deal 10 categories and a final from questions never played here. Returns null when there aren't enough.
   function deal(){
-    const used=new Set(load('jgn-oseen',[])),ans=new Set(),taken=new Set();let pool=shuffle(poolOf());const byTopic={};for(const x of pool)(byTopic[x.n]??=[]).push(x.a,...x.w);
-    const sp=f=>{const c=shuffle(BANK.filter(c=>c[f]&&!c.q.some(x=>used.has(key(x[0])))))[0];if(c)c.q.forEach(x=>ans.add(norm(x[1])));return c&&{n:c.n,q:c.q.map(x=>[x[0],x[1],x[2]])}};
+    const ans=new Set(),taken=new Set();let pool=shuffle(poolOf());const byTopic={};for(const x of pool)(byTopic[x.n]??=[]).push(x.a,...x.w);
     function five(n,fit,shape){
       if(taken.has(n))return null;const l=pool.filter(fit),mine=new Set(),pick=[];
       const add=x=>{const a=norm(x.a);if(pick.length>4||ans.has(a)||mine.has(a))return;mine.add(a);pick.push(x)};
@@ -710,27 +698,26 @@ function host(){
       const choices=x=>{if(!shape)return x.w.slice(0,3);const own=x.w.filter(shape),near=shuffle(byTopic[x.n].filter(a=>shape(a)&&!mine.has(norm(a)))),out=[];for(const a of [...own,...near.slice(0,own.length?1:2),...x.w])if(out.length<3&&norm(a)!==norm(x.a)&&!out.some(b=>norm(b)===norm(a)))out.push(a);return out};
       return {n,q:pick.sort((a,b)=>a.d-b.d).map(x=>[x.q,x.a,choices(x)])};
     }
-    const g=sp('g'),t=sp('t');[g,t].forEach(c=>c&&taken.add(c.n));
-    const topics=[],shapes=[],need=8+(g?0:1)+(t?0:1);
+    const topics=[],shapes=[],need=10;
     const letter=new Set();
     for(const id of shuffle(Object.keys(NAMES))){if(topics.length>=need-4)break;const c=five(shuffle(NAMES[id])[0],x=>String(x.n)===id);if(c)topics.push(c)}
     for(const [n,f] of shuffle(SHAPES)){const kind=n.slice(0,6);if(shapes.length>3)break;if(kind==='Starts'&&letter.has('S')||kind==='Ends i'&&letter.has('E'))continue;const c=five(n,x=>f(x.a),f);if(c){shapes.push(c);if(kind==='Starts')letter.add('S');if(kind==='Ends i')letter.add('E')}}
     for(const id of shuffle(Object.keys(NAMES))){if(topics.length+shapes.length>=need)break;for(const nm of NAMES[id]){const c=five(nm,x=>String(x.n)===id);if(c){topics.push(c);break}}}
     if(topics.length+shapes.length<need)return null;
-    const r1=g?[g]:[],r2=t?[t]:[],rest=[...shapes,...topics];
+    const r1=[],r2=[],rest=[...shapes,...topics];
     rest.forEach((c,i)=>((i%2&&r2.length<5)||r1.length>4?r2:r1).push(c));
     const f=pool.filter(x=>x.d===3&&!ans.has(norm(x.a)))[0]||pool.find(x=>!ans.has(norm(x.a)));if(!f)return null;
     return {r:[shuffle(r1),shuffle(r2)],final:{n:shuffle(NAMES[f.n])[0],q:[f.q,f.a,f.w.slice(0,3)]}};
   }
   const players=()=>{const p=[0,1,2].filter(i=>G.teams[i].cid);return p.length?p:[0,1,2]};
   const hide=n=>{const c=shuffle([0,1,2,3,4]);return Array.from({length:n},(_,i)=>c[i]+'-'+(1+rnd(4)))};
-  const fresh=()=>({v:3,ts:Date.now(),room:rid(5),ek:mkKey(),phase:'lobby',mode:'buzz',begun:false,round:1,board:deal(),used:{},dd:hide(1),turn:0,q:null,teams:[0,1,2].map(i=>({name:'Team '+(i+1),cid:null,score:0}))});
+  const fresh=()=>({v:4,ts:Date.now(),room:rid(5),ek:mkKey(),phase:'lobby',mode:'buzz',begun:false,round:1,board:deal(),used:{},dd:hide(1),turn:0,q:null,teams:[0,1,2].map(i=>({name:'Team '+(i+1),cid:null,score:0}))});
   function again(o){const n=fresh();for(const k of ['room','ek','judge','jkey','jcid','auto'])n[k]=o[k];n.mode=o.mode;n.teams.forEach((t,i)=>{t.name=o.teams[i].name;t.cid=o.teams[i].cid});G=n;undo=[]}
   const B={get cats(){return G.board?G.board.r[G.round-1]:[]},get final(){return G.board.final}}, vals=()=>VALS.map(v=>v*G.round);
   const old=load('jgn-game',null);
   let jlast=0,rebind=()=>Promise.resolve();
   if(!old||Date.now()-(old.ts||0)>3*36e5)G=fresh();
-  else if(old.v!==3)again(old);
+  else if(old.v!==4&&!(old.v===3&&old.begun))again(old); // a board dealt before v4 may hold removed categories; a game under way keeps its board
   else G=old;
   if(!isKey(G.ek))G.ek=mkKey();
   G.judge??=true;if(!isKey(G.jkey)){G.jkey=mkKey();G.jcid=null}G.jcid??=null;
