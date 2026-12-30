@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 const page = require('./page.cjs');
+const { jeoBank } = require('../jeopardy-bank.js');
 
 const html = page('index.html');
 const from = html.indexOf('  const rnd=n=>{const x=new Uint32Array(1)'), to = html.indexOf('  const all=()=>G.teams', from);
@@ -17,8 +18,8 @@ function deck(n, topics = TOPICS) {
   const answer = () => Math.random() < 0.4 ? word() + ' ' + word() : word();
   return topics.flatMap(t => Array.from({ length: n }, (_, i) => ({ n: t, q: `Sample ${t} clue number ${i}`, a: answer(), w: [answer(), answer(), answer()], d: 1 + i % 3 })));
 }
-function run(code, pool = []) {
-  const c = vm.createContext({ crypto: webcrypto, load: (k, d) => k === 'jgn-pool' ? pool : d, save() {}, clearTimeout, setTimeout });
+function run(code, pool = [], { bank = [], cats = [], seen = [] } = {}) {
+  const c = vm.createContext({ crypto: webcrypto, load: (k, d) => ({ 'jgn-pool': pool, 'jgn-cats': cats, 'jgn-oseen': seen })[k] ?? d, save() {}, clearTimeout, setTimeout, jeoBank: () => bank });
   return vm.runInContext(`(()=>{${html.slice(from, to)};return ${code}})()`, c);
 }
 const dealFrom = pool => run('deal()', pool);
@@ -40,6 +41,64 @@ test('a full board can be dealt from live trivia alone', () => {
 
 test('the board has no Georgia Tech or theme park categories', () => {
   assert(!/Go Jackets|Tech (History|Alumni|Campus Life)|More Georgia Tech|Walt Disney World|Coaster Country|Universal Orlando|Name the Park's State|Disneyland and Beyond/.test(html));
+});
+
+// Plays n games in a row the way the page does: each one remembers its categories and clues.
+function season(n, pool, bank = jeoBank()) {
+  const cats = [], seen = [], games = [];
+  for (let i = 0; i < n; i++) {
+    const g = JSON.parse(run('(()=>{const b=deal();return JSON.stringify(b&&{b,k:kinds(b),q:[...b.r.flat().flatMap(c=>c.q),b.final.q].map(x=>key(x[0]))})})()', pool(i), { bank, cats, seen }));
+    assert(g, `game ${i + 1} got no board`);
+    cats.unshift(g.k); seen.push(...g.q); games.push(g);
+  }
+  return games;
+}
+const LIVE = [...TOPICS, '13', '14', '15', '16', '18', '20', '24', '25', '26', '27', '28', '29', '31', '32'];
+function noRepeats(games) {
+  games.forEach((g, i) => {
+    assert.equal(g.k.length, 11, 'a category has no kind');
+    const now = new Set(g.k); assert.equal(now.size, 11, 'a kind is on the board twice');
+    for (let j = Math.max(0, i - 5); j < i; j++) for (const k of games[j].k) assert(!now.has(k), `${k} came back after ${i - j} games`);
+  });
+}
+
+test('no kind of category comes back for five games, with live trivia', () => {
+  const games = season(30, () => deck(30, LIVE));
+  noRepeats(games);
+  assert(games.every(g => g.b.live && g.k.filter(k => k[0] === 'b').length >= 4), 'each board mixes live and own categories');
+  const all = games.flatMap(g => g.q); assert.equal(new Set(all).size, all.length, 'a question repeats');
+});
+
+test('no kind of category comes back for five games, even when the trivia sites are down', () => {
+  const games = season(40, () => []);
+  noRepeats(games);
+  const first = games.slice(0, 15).flatMap(g => g.q); assert.equal(new Set(first).size, first.length, 'a question repeats early');
+});
+
+test('no kind comes back when only a few live topics are there', () => noRepeats(season(20, () => deck(12, TOPICS.slice(0, 4)))));
+
+test('no board is dealt before the site\'s own categories load', () => {
+  assert.equal(run('(bank=null,deal())', deck(30)), null);
+});
+
+test('the site\'s own categories are well formed', () => {
+  const bank = jeoBank(), norm = a => a.normalize('NFD').toLowerCase().replace(/^(the|an?) /, '').replace(/[^\p{L}\p{N}]/gu, '') || a;
+  assert(bank.length >= 120); assert.equal(new Set(bank.map(c => c.n)).size, bank.length);
+  const clues = bank.flatMap(c => c.q.map(x => x[0])); assert.equal(new Set(clues).size, clues.length, 'a clue is there twice');
+  for (const c of bank) {
+    assert(c.n && c.n.length <= 36, c.n); assert.equal(c.q.length, 10, c.n);
+    assert.equal(new Set(c.q.map(x => norm(x[1]))).size, 10, c.n + ' has the same answer twice');
+    for (const x of c.q) { assert.equal(x.length, 2, x.join()); assert(x[0].length <= 150 && x[1].length <= 36, x.join()); assert(!norm(x[0]).includes(norm(x[1])), 'gives itself away: ' + x.join()); }
+  }
+});
+
+test('no two kinds of category share a name', () => {
+  const names = [...jeoBank().map(c => c.n), ...JSON.parse(run('JSON.stringify([...Object.values(NAMES).flat(),...SHAPES.map(s=>s[0])])'))].map(n => n.toLowerCase());
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});
+
+test('wrong choices for the site\'s own clues are three other answers', () => {
+  for (const g of season(6, () => [])) for (const [, a, w] of [...g.b.r.flat().flatMap(c => c.q), g.b.final.q]) { assert.equal(w.length, 3); assert.equal(new Set([a, ...w]).size, 4); }
 });
 
 test('too few questions gives no board instead of a short one', () => {

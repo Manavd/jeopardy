@@ -663,56 +663,80 @@ function host(){
   function addPool(list){
     const p=poolOf(),have=new Set(p.map(x=>key(x.q))),s=new Set(load('jgn-oseen',[]));
     for(const x of list){if(typeof x.q!=='string'||typeof x.a!=='string'||!Array.isArray(x.w)||x.w.length<3||x.w.some(y=>typeof y!=='string')||![1,2,3].includes(x.d))continue;const k=key(x.q);if(!have.has(k)&&!s.has(k)&&usable(x.q,x.a)){have.add(k);p.push(x)}}
-    save('jgn-pool',shuffle(p).slice(0,900));
+    save('jgn-pool',shuffle(p).slice(0,1000));
   }
   const DIFF={easy:1,medium:2,hard:3};
   const TTA={arts_and_literature:'Arts & Literature',film_and_tv:'Film & TV',food_and_drink:'Food & Drink',general_knowledge:'General Knowledge',geography:'Geography',history:'History',music:'Music',science:'Science',society_and_culture:'Society & Culture',sport_and_leisure:'Sport & Leisure'};
-  const OTDB={13:'Musicals & Theater',14:'Television',16:'Board Games',20:'Mythology',27:'Animals',28:'Vehicles'};
+  const OTDB={13:'Musicals & Theater',14:'Television',15:'Video Games',16:'Board Games',18:'Computers',20:'Mythology',27:'Animals',24:'Politics',25:'Art',26:'Celebrities',29:'Comics',31:'Anime',32:'Cartoons',28:'Vehicles'};
   const getJ=async u=>{const t=await fetch(u,{signal:AbortSignal.timeout(9000)});if(!t.ok)throw Error(t.status);return t.json()};
   let retry=0;
+  // Topics running low that are free to use again soon.
+  const low=ids=>{const n={};for(const x of poolOf())n[x.n]=(n[x.n]||0)+1;return shuffle(ids).filter(id=>(n[id]||0)<8)};
   async function refill(){
-    if(net2==='loading'||dead||(poolOf().length>300&&G.board))return;net2='loading';
-    const ids=shuffle(Object.keys(TTA));let got=0;
-    for(const part of [ids.slice(0,5),ids.slice(5)])await Promise.all(part.map(async c=>{
+    if(net2==='loading'||dead)return;
+    const tta=poolOf().filter(x=>x.n in TTA).length<250||low(Object.keys(TTA)).length>3?shuffle(Object.keys(TTA)):[],pick=low(Object.keys(OTDB)).slice(0,3);
+    if(bank?.length&&!tta.length&&!pick.length)return redeal();
+    net2='loading';let got=0;
+    await loadBank();redeal();
+    for(const part of [tta.slice(0,5),tta.slice(5)])await Promise.all(part.map(async c=>{
       try{const l=await getJ('https://the-trivia-api.com/v2/questions?limit=50&types=text_choice&difficulties=easy,medium,hard&categories='+c);addPool(l.filter(x=>!x.isNiche).map(x=>({n:c,q:x.question.text.trim(),a:x.correctAnswer.trim(),w:x.incorrectAnswers,d:DIFF[x.difficulty]})));got++}catch{}}));
     redeal();
-    const pick=shuffle(Object.keys(OTDB)).slice(0,3);
     for(let i=0;i<pick.length;i++){
       if(dead)return;const c=pick[i];
-      try{const l=await getJ('https://opentdb.com/api.php?amount=30&type=multiple&encode=url3986&category='+c),D=decodeURIComponent;addPool((l.results||[]).map(x=>({n:c,q:D(x.question).trim(),a:D(x.correct_answer).trim(),w:x.incorrect_answers.map(D),d:DIFF[x.difficulty]})));if(l.results?.length)got++}catch{}
+      try{const l=await getJ('https://opentdb.com/api.php?amount=20&type=multiple&encode=url3986&category='+c),D=decodeURIComponent;addPool((l.results||[]).map(x=>({n:c,q:D(x.question).trim(),a:D(x.correct_answer).trim(),w:x.incorrect_answers.map(D),d:DIFF[x.difficulty]})));if(l.results?.length)got++}catch{}
       if(!got)break;if(i<pick.length-1)await new Promise(z=>setTimeout(z,5600));
     }
-    net2=got?'ready':'off';redeal();if(G.phase==='lobby')render();
-    if(!got){clearTimeout(retry);retry=setTimeout(refill,20000)}
+    net2=got||G.board?'ready':'off';redeal();if(G.phase==='lobby')render();
+    if(!G.board){clearTimeout(retry);retry=setTimeout(refill,20000)}
   }
-  function redeal(){if(!dead&&!G.begun&&!G.board){G.board=deal();if(G.board)upd()}}
-  const NAMES={arts_and_literature:['Arts & Letters','By the Book','Creative Types'],film_and_tv:['On Screen','Lights, Camera','Binge Watch'],food_and_drink:['Food & Drink','Potent Potables & More','What\'s Cooking?'],general_knowledge:['Potpourri','Grab Bag','A Little of Everything'],geography:['Around the World','Map Quest','Going Places'],history:['Blast From the Past','History Class','Back in the Day'],music:['Face the Music','Name That Tune','Turn It Up'],science:['Lab Report','Science Fair','It\'s Elementary'],society_and_culture:['People & Culture','The Human Race','How We Live'],sport_and_leisure:['Game Day','Play Ball','Good Sports'],13:['On Stage'],14:['TV Time'],16:['Board Games'],20:['Myths & Legends'],27:['Wild Animals'],28:['Planes, Trains & Cars']};
+  // Deals a board as soon as there are questions, and once more when live ones arrive, unless the host has changed it.
+  function redeal(){if(dead||G.begun||G.edited||G.board&&(dlg.open||G.board.live))return;const b=deal();if(b&&(!G.board||b.live)){G.board=b;upd()}}
+  // This site's own categories. Only the main screen loads them.
+  let bank=typeof jeoBank==='function'?jeoBank():null;
+  const loadBank=()=>bank?.length?null:new Promise(ok=>{const s=document.createElement('script');s.src='jeopardy-bank.js';s.onload=()=>{bank=jeoBank();ok()};s.onerror=()=>{s.remove();bank=[];ok()};document.head.append(s)});
+  const NAMES={arts_and_literature:['Arts & Letters','By the Book','Creative Types'],film_and_tv:['On Screen','Lights, Camera','Binge Watch'],food_and_drink:['Food & Drink','Potent Potables & More','What\'s Cooking?'],general_knowledge:['Potpourri','Grab Bag','A Little of Everything'],geography:['Around the World','Map Quest','Going Places'],history:['Blast From the Past','History Class','Back in the Day'],music:['Face the Music','Name That Tune','Turn It Up'],science:['Lab Report','Science Fair','It\'s Elementary'],society_and_culture:['People & Culture','The Human Race','How We Live'],sport_and_leisure:['Game Day','Play Ball','Good Sports'],13:['On Stage'],14:['TV Time'],16:['Board Games'],20:['Myths & Legends'],27:['Wild Animals'],28:['Planes, Trains & Cars'],15:['Press Start'],18:['Does Not Compute'],24:['Politics as Usual'],25:['Art Class'],26:['Celebrity Sightings'],29:['Comic Relief'],31:['Anime Club'],32:['Saturday Morning Cartoons']};
   // wordplay categories are found by the shape of the answer
   const word=a=>/^[a-z]+$/i.test(a)?a.toLowerCase():'';
   const SHAPES=[...[4,5,6,7,8].map(n=>[n+'-Letter Words',a=>word(a).length===n]),...'abcdefghilmnoprstw'.split('').flatMap(l=>[['Starts With "'+l.toUpperCase()+'"',a=>word(a)[0]===l],['Ends in "'+l.toUpperCase()+'"',a=>word(a).at(-1)===l]]),['Double Letters',a=>/([a-z])\1/.test(word(a))],['Same First & Last Letter',a=>word(a).length>2&&word(a)[0]===word(a).at(-1)],['Double "O"',a=>/oo/.test(word(a))],['Name the Year',a=>/^1\d{3}$|^20\d\d$/.test(a)],['By the Numbers',a=>/^\d{1,3}$/.test(a)],['Two-Word Answers',a=>/^[a-z]+ [a-z]+$/i.test(a)],['"AR" Is Inside',a=>/.ar./.test(word(a))],['"AN" Is Inside',a=>/.an./.test(word(a))],['"IN" Is Inside',a=>/.in./.test(word(a))],['"ER" Is Inside',a=>/.er./.test(word(a))]];
-  // Deal 10 categories and a final from questions never played here. Returns null when there aren't enough.
+  // Every category belongs to a kind: a live topic under any of its names, a type of wordplay, or one of the site's own.
+  // jgn-cats lists the kinds in each past game, newest first, and a kind sits out for GAP games.
+  const GAP=5,past=()=>{const h=load('jgn-cats',[]);return Array.isArray(h)?h.filter(Array.isArray):[]};
+  const kindOf=n=>'w:'+(/^Starts/.test(n)?'starts':/^Ends/.test(n)?'ends':/Letter Words$/.test(n)?'length':/Inside$/.test(n)?'inside':/^Double/.test(n)?'double':n);
+  const kinds=b=>[...b.r.flat(),b.final].map(c=>c.k).filter(Boolean);
+  // Deal 10 categories and a final with new questions and no kind from the last GAP games. Returns null when there aren't enough.
   function deal(){
-    const ans=new Set(),taken=new Set();let pool=shuffle(poolOf());const byTopic={};for(const x of pool)(byTopic[x.n]??=[]).push(x.a,...x.w);
-    function five(n,fit,shape){
-      if(taken.has(n))return null;const l=pool.filter(fit),mine=new Set(),pick=[];
+    if(!bank)return null;
+    const games=past(),off=new Set(games.slice(0,GAP).flat()),ago=k=>{const i=games.findIndex(g=>g.includes(k));return i<0?1e9:i};
+    // the ones that can be used, longest ago first
+    const free=(list,kind)=>shuffle(list).map(x=>[x,kind(x)]).filter(([,k])=>!off.has(k)).sort((a,b)=>ago(b[1])-ago(a[1])).map(([x])=>x);
+    const ans=new Set(),seen=new Set(load('jgn-oseen',[])),out=[];let pool=shuffle(poolOf());const byTopic={};for(const x of pool)(byTopic[x.n]??=[]).push(x.a,...x.w);
+    const use=(c,k)=>{off.add(k);c.q.forEach(x=>ans.add(norm(x[1])));out.push({...c,k});return true};
+    function five(n,k,fit,shape){
+      if(off.has(k))return false;const l=pool.filter(fit),mine=new Set(),pick=[];
       const add=x=>{const a=norm(x.a);if(pick.length>4||ans.has(a)||mine.has(a))return;mine.add(a);pick.push(x)};
       for(const [d,m] of [[1,2],[2,2],[3,1]])l.filter(x=>x.d===d).slice(0,m).forEach(add);
-      l.forEach(add);if(pick.length<5)return null;
-      taken.add(n);mine.forEach(a=>ans.add(a));pool=pool.filter(x=>!pick.includes(x));
+      l.forEach(add);if(pick.length<5)return false;
+      pool=pool.filter(x=>!pick.includes(x));
       // wrong choices for wordplay fit the same pattern and come from the same topic, topped up with the question's own
       const choices=x=>{if(!shape)return x.w.slice(0,3);const own=x.w.filter(shape),near=shuffle(byTopic[x.n].filter(a=>shape(a)&&!mine.has(norm(a)))),out=[];for(const a of [...own,...near.slice(0,own.length?1:2),...x.w])if(out.length<3&&norm(a)!==norm(x.a)&&!out.some(b=>norm(b)===norm(a)))out.push(a);return out};
-      return {n,q:pick.sort((a,b)=>a.d-b.d).map(x=>[x.q,x.a,choices(x)])};
+      return use({n,q:pick.sort((a,b)=>a.d-b.d).map(x=>[x.q,x.a,choices(x)])},k);
     }
-    const topics=[],shapes=[],need=10;
-    const letter=new Set();
-    for(const id of shuffle(Object.keys(NAMES))){if(topics.length>=need-4)break;const c=five(shuffle(NAMES[id])[0],x=>String(x.n)===id);if(c)topics.push(c)}
-    for(const [n,f] of shuffle(SHAPES)){const kind=n.slice(0,6);if(shapes.length>3)break;if(kind==='Starts'&&letter.has('S')||kind==='Ends i'&&letter.has('E'))continue;const c=five(n,x=>f(x.a),f);if(c){shapes.push(c);if(kind==='Starts')letter.add('S');if(kind==='Ends i')letter.add('E')}}
-    for(const id of shuffle(Object.keys(NAMES))){if(topics.length+shapes.length>=need)break;for(const nm of NAMES[id]){const c=five(nm,x=>String(x.n)===id);if(c){topics.push(c);break}}}
-    if(topics.length+shapes.length<need)return null;
-    const r1=[],r2=[],rest=[...shapes,...topics];
-    rest.forEach((c,i)=>((i%2&&r2.length<5)||r1.length>4?r2:r1).push(c));
-    const f=pool.filter(x=>x.d===3&&!ans.has(norm(x.a)))[0]||pool.find(x=>!ans.has(norm(x.a)));if(!f)return null;
-    return {r:[shuffle(r1),shuffle(r2)],final:{n:shuffle(NAMES[f.n])[0],q:[f.q,f.a,f.w.slice(0,3)]}};
+    const bk=c=>'b:'+c.n.split(':')[0],wrong=(c,x)=>shuffle(c.q.filter(y=>y!==x)).slice(0,3).map(y=>y[1]);
+    // one clue from each pair, easiest to hardest; old clues only when a second pass allows them
+    function own(c,again){
+      if(off.has(bk(c)))return false;const pick=[];
+      for(let i=0;i<10;i+=2){const x=shuffle(c.q.slice(i,i+2)).find(x=>!ans.has(norm(x[1]))&&(again||!seen.has(key(x[0]))));if(!x)return false;pick.push([...x,wrong(c,x)])}
+      return use({n:c.n,q:pick},bk(c));
+    }
+    const topics=n=>{for(const id of free(Object.keys(NAMES),id=>'t:'+id)){if(n<1||out.length>9)break;if(five(shuffle(NAMES[id])[0],'t:'+id,x=>String(x.n)===id))n--}};
+    const shapes=n=>{for(const [name,f] of free(SHAPES,s=>kindOf(s[0]))){if(n<1||out.length>9)break;if(five(name,kindOf(name),x=>f(x.a),f))n--}};
+    const site=again=>{for(const c of free(bank,bk)){if(out.length>9)break;own(c,again)}};
+    topics(3);const live=out.length>0;shapes(2);site();topics(9);shapes(9);site(true);
+    if(out.length<10)return null;
+    const r1=[],r2=[];out.sort((a,b)=>a.k<b.k?-1:1).forEach((c,i)=>((i%2&&r2.length<5)||r1.length>4?r2:r1).push(c));
+    const okF=x=>!off.has('t:'+x.n)&&!ans.has(norm(x.a)),f=pool.find(x=>x.d===3&&okF(x))||pool.find(okF);let final=f&&{n:shuffle(NAMES[f.n])[0],k:'t:'+f.n,q:[f.q,f.a,f.w.slice(0,3)]};
+    for(const again of [false,true])if(!final)for(const c of free(bank,bk)){const x=shuffle(c.q.slice(6)).find(x=>!ans.has(norm(x[1]))&&(again||!seen.has(key(x[0]))));if(x){final={n:c.n,k:bk(c),q:[...x,wrong(c,x)]};break}}
+    return final?{live,r:[shuffle(r1),shuffle(r2)],final}:null;
   }
   // Which team slots to keep when the number of teams changes: old positions in order, -1 for a new one.
   // Open slots go first, starting with those on $0. Returns null when more teams have joined than would fit.
@@ -732,7 +756,7 @@ function host(){
   let jlast=0,rebind=()=>Promise.resolve();
   if(!old)G=fresh();
   else if(old.v!==4)again(old); // a board dealt before v4 may hold removed categories, so deal a new one and keep the teams
-  else G=old;
+  else{G=old;if(!G.begun&&!G.edited&&G.board&&!kinds(G.board).length)G.board=null} // dealt before categories were remembered
   if(!isKey(G.ek))G.ek=mkKey();
   G.teams.forEach((t,i)=>{t.id??=i});
   if(G.auto&&G.phase==='clue'&&Date.now()-G.ts>6e5)G.paused=true; // back after a while: wait until phones have returned
@@ -888,7 +912,7 @@ function host(){
       if(!setTeams())return;
       if(!G.board||(G.auto&&!G.teams.some(t=>t.cid)))return;
       gone={};if(G.auto&&!G.teams[G.turn].cid)G.turn=players()[0]; // only a phone can pick
-      if(!G.begun){G.begun=true;const P=players();G.turn=P[rnd(P.length)];if(!G.auto)G.turn=0;save('jgn-oseen',[...new Set([...load('jgn-oseen',[]),...G.board.r.flat().flatMap(c=>c.q.map(x=>key(x[0]))),key(G.board.final.q[0])])]);save('jgn-pool',poolOf());refill()}
+      if(!G.begun){G.begun=true;const P=players();G.turn=P[rnd(P.length)];if(!G.auto)G.turn=0;save('jgn-oseen',[...new Set([...load('jgn-oseen',[]),...G.board.r.flat().flatMap(c=>c.q.map(x=>key(x[0]))),key(G.board.final.q[0])])]);save('jgn-pool',poolOf());save('jgn-cats',[kinds(G.board),...past()].slice(0,60));refill()}
       G.phase='board';upd()},
     play(d){G.judge=d.m==='judge';G.auto=d.m==='auto';if(G.auto){G.jcid=null;G.jkey=mkKey();rebind()}upd();if(dlg.open&&dlg.dataset.view==='settings')acts.settings()},
     settings(){
