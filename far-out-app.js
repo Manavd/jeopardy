@@ -306,7 +306,8 @@ const fit=()=>{const v=window.visualViewport;if(!v||v.scale>1.01)return;document
 window.visualViewport?.addEventListener('resize',fit);fit();
 const QUIPS=[['Still on the launch pad, but it counts.','Everybody says that one.'],['A short hop.','Off the ground, just.'],['Good height.','Now you are moving.'],['Few people get that one.','A long way out.'],['Almost nobody says that.','As far as it goes.']];
 const secsLeft=end=>Math.max(0,Math.ceil((end-Date.now())/1000));
-const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const nf=n=>Number(n||0).toLocaleString('en-US');
+const plural=(n,w)=>nf(n)+' '+w+(n===1?'':'s');
 function qrOnly(){
   paint('<div class="phone mid"><h1 data-say>Scan the QR code to join</h1><p data-say>Point your phone camera at the QR code on the host screen.</p><p><a href="index.html">All games</a></p></div>');
 }
@@ -391,7 +392,7 @@ function host(){
     const isD=S.mode==='daily',max=FO_DAILY*100,total=scoreOf(S),n=S.res.length+(S.phase==='ask'?1:0);
     const lives=`<span class="pips" role="img" aria-label="${S.lives} of ${FO_LIVES} lives left">${[1,2,3].map(i=>`<i class="${i>S.lives?'gone':''}"></i>`).join('')}</span>`;
     const steps=`<span class="steps" aria-hidden="true">${passed()}${S.phase==='ask'?'<i class="now"></i>':''}${'<i></i>'.repeat(Math.max(0,S.ids.length-n))}</span>`;
-    const top=`<div class="hud">${isD?steps:lives}<span class="note"><span class="wide">Question </span>${n}${isD?' of '+S.ids.length:''}</span><span class="num">${total}<span class="sr"> points</span></span><button class="quiet" data-a="home">Leave</button></div>`;
+    const top=`<div class="hud">${isD?steps:lives}<span class="note"><span class="wide">Question </span>${n}${isD?' of '+S.ids.length:''}</span><span class="num">${nf(total)}<span class="sr"> points</span></span><button class="quiet" data-a="home">Leave</button></div>`;
     if(S.phase==='ask'){
       const q=curQ();
       paint(`<div class="play asking">${top}<div class="prompt"><h1 class="quiz" data-say>${esc(q.q)}</h1>${isD?sky(total,max):''}</div><div class="under"><p id="msg" class="msg">${esc(msg)}</p><button class="quiet" data-a="skip">Skip</button></div>${ansBar(S.endAt,FO_SECS,'go')}</div>`);
@@ -403,7 +404,7 @@ function host(){
       fly();return;
     }
     const st=load('fo-stats',{}),best=load('fo-best',{score:0});
-    paint(`<div class="play over"><div><h1 data-say>${isD?`You reached ${foStop(total,max)}`:`You lasted ${plural(S.res.length,'question')}`}</h1><p class="said" data-say>${isD?`${total} of ${max} points.${st.streak>1?` ${st.streak} days in a row.`:''}${st.played>1?` Your best is ${st.best}.`:''}`:`${plural(total,'point')}. ${S.isBest?'New personal best!':`Your best is ${best.score}.`}`}</p></div>${isD?sky(total,max,from):''}
+    paint(`<div class="play over"><div><h1 data-say>${isD?`You reached ${foStop(total,max)}`:`You lasted ${plural(S.res.length,'question')}`}</h1><p class="said" data-say>${isD?`${total} of ${max} points.${st.streak>1?` ${st.streak} days in a row.`:''}${st.played>1?` Your best is ${st.best}.`:''}`:`${plural(total,'point')}. ${S.isBest?'New personal best!':`Your best is ${nf(best.score)}.`}`}</p></div>${isD?sky(total,max,from):''}
       <div class="row">${isD?'<button class="main" data-a="share" data-focus>Share result</button><button class="quiet" data-a="endless">Play endless</button>':'<button class="main" data-a="endless" data-focus>Play again</button>'}<button class="quiet" data-a="home">Done</button></div>${note?`<p class="note" data-say>${esc(note)}</p>`:''}
       <p class="note">Open a question to see every answer.</p><div class="rows">${S.res.map((r,i)=>{const q=qs.get(S.ids[i]);return `<details class="log"><summary class="rw">${lvl(r.t)}<div>${r.a?esc(r.a):'No answer'}<small>${esc(q.q)}</small></div><div class="pts">${r.p}</div></summary>${tiers(q)}</details>`}).join('')}</div>${isD?'<p class="note">A new flight leaves at midnight.</p>':''}</div>`);
   }
@@ -421,7 +422,7 @@ function host(){
     const dDone=d?.phase==='over',streak=st.last>=today()-1&&st.streak>1?` ${st.streak} days in a row.`:'';
     paint(`<div class="home"><div><p><a href="index.html">All games</a></p><h1>Far Out</h1><p class="lead">Any right answer moves your rocket. The one nobody else thinks of moves it furthest.</p>${sky(dDone?scoreOf(d):0,FO_DAILY*100)}
       <div class="modes"><div class="mode"><div><h2>Daily flight</h2><p class="note">${dDone?`Done for today: ${scoreOf(d)} points, reached ${foStop(scoreOf(d),FO_DAILY*100)}.${streak}`:`Seven new questions every day, ${FO_SECS} seconds each. Same for everyone.${streak}`}</p></div><button class="${n||dDone?'quiet':'main'}" data-a="daily">${dDone?'Results':d?'Continue':'Launch'}</button></div>
-      <div class="mode"><div><h2>Endless</h2><p class="note">New questions until you miss three.${best.score?` Your best is ${best.score}.`:''}</p></div><button class="${dDone&&!n?'main':'quiet'}" data-a="endless">${e&&e.phase!=='over'?'Continue':'Play'}</button></div></div>
+      <div class="mode"><div><h2>Endless</h2><p class="note">New questions until you miss three.${best.score?` Your best is ${nf(best.score)}.`:''}</p></div><button class="${dDone&&!n?'main':'quiet'}" data-a="endless">${e&&e.phase!=='over'?'Continue':'Play'}</button></div></div>
       <div class="row" style="margin-top:14px"><button class="quiet" data-a="help">How to play</button></div></div>
       <div class="party"><h2>Play together</h2>${qr}${n?`<div class="seats">${G.players.map(seat).join('')}</div>`:'<p>Up to 12 players, each on their own phone. Give the same answer as somebody else and you both get half.</p>'}<div class="row">${n?'<button class="main" data-a="start">Start group game</button>':''}<button class="quiet" data-a="settings">Settings</button></div><p class="note">${G.rounds} questions, ${G.timer} seconds each. ${n?(online()?'Ready to play.':'Connecting to phones...'):''}</p></div></div>`);
   }
@@ -432,7 +433,7 @@ function host(){
       paint(`<div class="play"><div class="row top"><div class="row"><span class="num" style="font-size:21px">Question ${G.round} of ${G.rounds}</span></div><div class="row"><button class="quiet" data-a="swap">Different question</button><button data-a="reveal">Reveal now</button>${btns}</div></div>${clockRow(G.deadline,G.dur)}<h1 class="quiz" data-say>${esc(q.q)}</h1><p>Answer on your phone. Say the same as somebody else and you both get half.</p><p class="note" id="lockn">${esc(waitText())}</p><div class="seats" id="gseats">${gseats()}</div></div>`);
       tick();return;
     }
-    const ranked=foRank(G),row=(p,over)=>`<div class="rw"><i class="dot" style="background:${p.color}"></i><div>${over?foPlace(G.players,p)+'. ':''}<b>${esc(p.name)}</b><small>${over?`Reached ${foStop(p.score,max)}`:p.last?.a?`${esc(p.last.a)}, ${FO_TIERS[p.last.t].n.toLowerCase()}${p.last.same?', shared':''}`:'No answer'}</small></div><div class="pts">${p.score}${over?'':`<small>+${p.last?.p||0}</small>`}</div><div class="lane"><i style="width:${Math.max(0,(p.score-(over?0:p.last?.p||0))/max*100)}%" data-to="${p.score/max*100}"></i></div></div>`;
+    const ranked=foRank(G),row=(p,over)=>`<div class="rw"><i class="dot" style="background:${p.color}"></i><div>${over?foPlace(G.players,p)+'. ':''}<b>${esc(p.name)}</b><small>${over?`Reached ${foStop(p.score,max)}`:p.last?.a?`${esc(p.last.a)}, ${FO_TIERS[p.last.t].n.toLowerCase()}${p.last.same?', shared':''}`:'No answer'}</small></div><div class="pts">${nf(p.score)}${over?'':`<small>+${p.last?.p||0}</small>`}</div><div class="lane"><i style="width:${Math.max(0,(p.score-(over?0:p.last?.p||0))/max*100)}%" data-to="${p.score/max*100}"></i></div></div>`;
     if(G.phase==='reveal'){
       const most=Math.max(...G.players.map(p=>p.last?.p||0)),top=G.players.filter(p=>most&&p.last?.p===most),said=top[0]?.last.a,who=top.length>2?top.length+' players':top.map(p=>esc(p.name)).join(' and ');
       const line=!top.length?'Nobody left the ground':top.length===1?`${who} went furthest with ${esc(said)}`:top.every(p=>p.last.a===said)?`${who} ${top.length===2?'both ':''}said ${esc(said)}`:`${who} went furthest`;
@@ -532,7 +533,7 @@ function phone(room,ek){
     const k=JSON.stringify([mode,lost,S?.go,S?.players.length>=FO_MAX_PLAYERS,p?.name,p?.score,p?.last,busy]);
     if(k!==sig){
       sig=k;
-      const head=p?`<div class="me"><span><i class="dot" style="background:${p.color}"></i>${esc(p.name)}</span><span class="num">${p.score}</span></div>${lost?'<p class="warn" data-say>Lost the main screen. Reconnecting...</p>':''}`:'';
+      const head=p?`<div class="me"><span><i class="dot" style="background:${p.color}"></i>${esc(p.name)}</span><span class="num">${nf(p.score)}</span></div>${lost?'<p class="warn" data-say>Lost the main screen. Reconnecting...</p>':''}`:'';
       if(mode==='find')paint('<div class="phone mid"><h1 data-say>Finding the game...</h1><p>Keep the main screen open.</p></div>');
       else if(mode==='join'){const typed=$('nm')?.value||'';paint(S.players.length>=FO_MAX_PLAYERS?'<div class="phone mid"><h1>Far Out</h1><p data-say>This game is full.</p></div>':`<form id="fj" class="phone mid"><h1>Far Out</h1><p>${S.phase==='lobby'?'Enter a nickname to join the room.':'The game has started, but you can still jump in.'}</p><input id="nm" aria-label="Nickname" maxlength="14" autocomplete="off" placeholder="Nickname" value="${esc(typed)}"><p class="note">Use a nickname.</p><button class="main">Join game</button><p data-say>${esc(busy)}</p></form>`)}
       else if(mode==='lobby')paint(`<div class="phone">${head}<div class="phone mid"><h1 data-say>You are in</h1><p data-say>Waiting for the host to start.</p></div></div>`);

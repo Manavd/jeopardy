@@ -53,3 +53,5 @@ setInterval(()=>{
   if(slept)return; // the computer just woke up: give phones and people a minute to come back first
   clearOldGames(gameWatch?gameWatch():[],now);
 },6e4)}
+// iPhones only show a button's pressed look when the page listens for touches.
+if(typeof document==='object')document.addEventListener('touchstart',()=>{},{passive:true});

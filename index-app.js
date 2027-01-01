@@ -369,6 +369,11 @@ function announce(){
 }
 dlg.addEventListener('close',()=>setTimeout(()=>{if(!mouse&&!dlg.open&&document.activeElement===document.body)(app.querySelector('[data-a=settings],[data-a=help]')||app).focus({preventScroll:true})}));
 function paint(html){swap(app,html,true);announce()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-reload]'))location.reload()});
+// Motion that explains a change. Skipped for anyone who asked their device for less of it.
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const move=(el,frames,duration)=>{if(el&&!calm.matches)el.animate?.(frames,{duration,easing:'cubic-bezier(.16,1,.3,1)'})};
+const bump=el=>move(el,[{scale:1},{scale:1.3,offset:.3},{scale:1}],450);
 const qrOnly=(msg='Point your phone camera at the QR code on the host screen.')=>paint(`<div class="phone"><h1 data-say>Scan the QR code to join</h1><p data-say>${esc(msg)}</p><p><a href="#" style="color:var(--soft)">All games</a></p></div>`);
 const jh=location.hash.match(/^#judge-([a-z0-9]{5})-([A-Za-z0-9_-]{43})$/);
 const oldJudge=/^#judge-/i.test(location.hash)&&!jh;
@@ -447,7 +452,7 @@ function twenty(){
     else{
       p=`<p class="note" data-say>${last?'Turn 20. Make your final guess.':`Turn ${n+1} of 20`}</p><div class="say" data-say="${!busy&&!peek&&prev?`Answer ${n}: ${esc(prev.a)}`:''}">${busy?esc(busy):peek?esc(S.n):prev?esc(prev.a)+(/^(Yes|No)$/.test(prev.a)?'!':''):'Ask away'}</div>`;
       if(S.mode==='us')p+=last?'<p>Say your guess out loud.</p><div class="row"><button class="main" data-h="Correct">They got it</button><button data-h="No" data-hg>They didn\'t</button></div>':`<div class="row">${['Yes','No','Sort of'].map(a=>`<button data-h="${a}">${a}</button>`).join('')}</div><div class="row"><button class="main" data-h="Correct">They guessed it</button><button data-h="No" data-hg>Wrong guess</button></div>`;
-      else p+=`<form id="tf"><input id="q" maxlength="200" autocomplete="off" aria-label="${last?'Your final guess':'Your question'}" placeholder="${last?'Who is it?':'Are they alive?'}"><button class="main" ${busy||!F?'disabled':''}>${last?'Final guess':'Ask'}</button></form>`;
+      else p+=`<form id="tf"><input id="q" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="${last?'Your final guess':'Your question'}" placeholder="${last?'Who is it?':'Are they alive?'}"><button class="main" ${busy||!F?'disabled':''}>${last?'Final guess':'Ask'}</button></form>`;
       p+=`<div class="row">${S.mode==='us'?`<button class="quiet" data-peek>${peek?'Hide the name':'Show the name'}</button>`:last?'':`<button class="quiet" data-g ${busy||!F?'disabled':''}>This is my guess</button>`}${S.mode==='us'&&n?'<button class="quiet" data-un>Undo</button>':''}<button class="quiet" data-up>Give up</button></div><p data-say>${esc(note)}</p>`;
     }
     if(L.length)p+=`<ol>${L.map((x,i)=>`<li><span class="note">${i+1}</span><span>${x.g?'Guess: ':''}${esc(x.q)}</span><b class="${cls(x.a)}">${esc(x.a)}</b></li>`).reverse().join('')}</ol>`;
@@ -561,7 +566,7 @@ function kittens(){
   document.addEventListener('click',e=>{ekWake();const b=e.target.closest('[data-a]');if(b&&!dead&&!b.disabled)acts[b.dataset.a]?.(b.dataset)});
   document.addEventListener('visibilitychange',ekWake);ekWake();
   save('ek-tab',tab);window.keepGame?.(()=>'ek-game',()=>G.players.some(on),()=>dead);
-  addEventListener('storage',e=>{if(e.key==='ek-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){dead=true;conns.forEach(c=>c.end(true));app.innerHTML='<div class="phone"><h1>This game is open in another tab</h1><button class="main" onclick="location.reload()">Use this tab</button></div>'}});
+  addEventListener('storage',e=>{if(e.key==='ek-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){dead=true;conns.forEach(c=>c.end(true));app.innerHTML='<div class="phone"><h1>This game is open in another tab</h1><button class="main" data-reload>Use this tab</button></div>'}});
   connect(()=>[{key:G.ek,ch:'t'}],onMsg,()=>{const n=online();if(n!==net){net=n;render()}pub()});
   setInterval(()=>{if(dead)return;if(!online()||dlg.open){due+=250;return}sched();if(has&&Date.now()-due>9e4)due=Date.now()+dur;if(has&&Date.now()>=due)change(()=>ekTimeout(G,R))},250);
   setInterval(()=>{if(dead)return;const s=G.players.map(on).join();if(s!==wasOn){wasOn=s;render()}pub()},2500);
@@ -603,7 +608,7 @@ function ephone(room,ek){
     const lost=!at||Date.now()-at>11000,k=JSON.stringify([lost,S&&{...S,seq:0,mid:0,tm:0},!S&&pubS&&[pubS.phase,pubS.names],sel,step,ord,busy,waiting()]);if(k===sig)return;sig=k;
     if(!S){
       if(!pubS)return paint(`<div class="phone"><h1 data-say>Finding the game…</h1><p>Keep the main screen open to game <b>${esc(room.toUpperCase())}</b>.</p></div>`);
-      return paint(`<form class="phone"><h1>Exploding Kittens</h1><p>${pubS.names.length?'In so far: '+pubS.names.map(esc).join(', '):'You\'re the first one here.'}</p><input id="nm" aria-label="Nickname" maxlength="14" autocomplete="off" placeholder="Nickname"><p class="note">Use a nickname.</p><button class="main">Join game</button><p data-say>${esc(busy)}</p></form>`);
+      return paint(`<form class="phone"><h1>Exploding Kittens</h1><p>${pubS.names.length?'In so far: '+pubS.names.map(esc).join(', '):'You\'re the first one here.'}</p><input id="nm" aria-label="Nickname" maxlength="14" autocomplete="off" enterkeyhint="go" placeholder="Nickname"><p class="note">Use a nickname.</p><button class="main">Join game</button><p data-say>${esc(busy)}</p></form>`);
     }
     const me=S.pl[S.seat],myTurn=S.phase==='play'&&S.cur===S.seat&&!me.o,d=S.pend,mine=d&&d.by===S.seat,msg=(t,s='')=>`<div style="flex:1;display:grid;place-content:center;text-align:center;gap:10px"><h1 data-say>${t}</h1><p data-say>${s}</p></div>`;
     const tb=S.tm&&!S.paused?`<div class="timer" style="width:100%"><i style="animation-duration:${S.tm.ms}ms;animation-delay:-${S.tm.ms-S.tm.left}ms"></i></div>`:'';
@@ -630,7 +635,7 @@ function ephone(room,ek){
             else if(c==='triple')top+=`<p data-say>Ask for which card?</p><div class="kopts">${Object.keys(EKC).filter(t=>t!=='boom'&&t!=='hole').map(t=>`<button data-want="${t}">${EKC[t][0]}</button>`).join('')}</div>`;
             else if(c==='five')top+=`<p data-say>Take which discard?</p><div class="kopts">${S.disc.map(x=>`<button data-pick="${x.id}">${EKC[x.t][0]}</button>`).join('')}</div>`;
             top+='<button class="quiet" data-x="cancel">Cancel</button>';
-          }else top+=`<div class="kgo"><button class="main" data-x="draw" ${waiting()?'disabled':''}>Draw and end turn</button>${sel.length?`<button class="kplay" data-x="play" data-say ${ok&&!waiting()?'':'disabled'}>${ok?'Play '+({pair:'pair',triple:'three of a kind',five:'five different'}[c]||EKC[c][0]):'Can\'t play that'}</button>`:''}</div><p class="note" data-say>${S.up?'<b>The Imploding Kitten is on top!</b>':`${S.deck} cards left.`}</p>`;
+          }else top+=`<div class="kgo"><button class="main" data-x="draw" ${waiting()?'disabled':''}>Draw and end turn</button>${!S.hand.length?'':!sel.length?'<button class="kplay" disabled>Tap a card to play it</button>':`<button class="kplay" data-x="play" data-say ${ok&&!waiting()?'':'disabled'}>${ok?'Play '+({pair:'pair',triple:'three of a kind',five:'five different'}[c]||EKC[c][0]):'Can\'t play that'}</button>`}</div><p class="note" data-say>${S.up?'<b>The Imploding Kitten is on top!</b>':`${S.deck} cards left.`}</p>`;
         }else top=`<h2 data-say>${name(S.cur)}'s turn</h2><p class="note" data-say>${S.deck} cards left. ${S.up?'The Imploding Kitten is on top!':'Draw carefully.'}</p>`;
         if(S.top&&myTurn)top+=`<div class="ktop" data-say><b>Next cards:</b> ${S.top.map((t,i)=>(i+1)+'. '+EKC[t][0]).join(', ')}</div>`;
         if(S.msg)top+=`<p class="ktop" data-say>${esc(S.msg)}</p>`;
@@ -865,10 +870,17 @@ function host(){
   }
   setInterval(()=>{if(dead||!timing()||G.q.up===upKey())return;const over=Date.now()-G.q.at-limit()*1000;if(over<0)return;if(over>9e4){G.q.at=Date.now();return upd()} // the computer slept
     G.q.up=upKey();timesUp();upd()},100);
-  let ac=null;
+  let tile=null,tallies=[],ac=null;
+  // The clue grows out of the tile that was picked, and a score jumps when it changes.
+  function moves(){
+    const el=app.querySelector('.clue'),now=G.teams.map(t=>t.score);
+    if(tile&&el){const b=el.getBoundingClientRect();move(el,[{transform:`translate(${tile.x+tile.width/2-b.x-b.width/2}px,${tile.y+tile.height/2-b.y-b.height/2}px) scale(${Math.max(.12,tile.width/b.width)})`,opacity:0},{opacity:1,offset:.35},{transform:'none',opacity:1}],520)}
+    if(now.length===tallies.length)now.forEach((v,i)=>{if(v!==tallies[i])bump(app.querySelector(`.score.c${i} .num`))});
+    tile=null;tallies=now;
+  }
   function beep(){try{ac??=new AudioContext();ac.resume?.().catch?.(()=>{});const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=520;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.35);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.36)}catch{}}
   function ask(c,r){
-    if(G.used[c+'-'+r])return;snap();const kind=G.dd.includes(c+'-'+r)?'double':'normal';
+    if(G.used[c+'-'+r])return;tile=app.querySelector(`.cell[data-c="${c}"][data-r="${r}"]`)?.getBoundingClientRect();snap();const kind=G.dd.includes(c+'-'+r)?'double':'normal';
     G.used[c+'-'+r]=1;G.phase='clue';
     G.q={at:Date.now(),id:rid(6),c,r,kind,val:vals()[r],stage:kind==='double'?'wager':'clue',typed:kind==='normal'&&G.mode==='all',open:kind==='normal',buzz:null,locked:[],answers:{},wagers:{},judged:{},shown:false,ans:false,done:false,ctl:G.turn};if(G.auto)mkOpts();upd();
   }
@@ -1044,11 +1056,11 @@ function host(){
       const o=all().sort((a,b)=>G.teams[b].score-G.teams[a].score),top=G.teams[o[0]].score,w=o.filter(i=>G.teams[i].score===top);
       h=`<div class="clue"><h1 data-say style="font-size:clamp(40px,7vw,100px)">${w.length>1?'It\'s a tie!':'Winner: '+esc(G.teams[o[0]].name)}</h1><div class="subs" style="${cols()}">${o.map(i=>`<div class="sub c${i}"><b>${esc(G.teams[i].name)}</b><span class="num" style="font-size:${G.teams.length>3?'clamp(24px,3.2vw,44px)':'48px'}">${money(G.teams[i].score)}</span></div>`).join('')}</div></div><div class="row bar">${btn('again','New game','main')}${btn('undo','Undo','quiet',undo.length?'':'disabled')}</div>`;
     }
-    paint(h);
+    paint(h);moves();
   }
   let wasOn='',net=null;
   save('jgn-tab',tab);window.keepGame?.(()=>'jgn-game',()=>all().some(on)||jOn(),()=>dead);
-  addEventListener('storage',e=>{if(e.key==='jgn-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){dead=true;conns.forEach(c=>c.end(true));if(dlg.open)dlg.close();app.innerHTML='<div class="phone"><h1>This game is open in another tab</h1><p>Close one of them so they don\'t compete.</p><button class="main" onclick="location.reload()">Use this tab</button></div>'}});
+  addEventListener('storage',e=>{if(e.key==='jgn-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){dead=true;conns.forEach(c=>c.end(true));if(dlg.open)dlg.close();app.innerHTML='<div class="phone"><h1>This game is open in another tab</h1><p>Close one of them so they don\'t compete.</p><button class="main" data-reload>Use this tab</button></div>'}});
   const wake=()=>{if(!document.hidden)navigator.wakeLock?.request('screen').catch(()=>{})};
   document.addEventListener('visibilitychange',wake);document.addEventListener('click',wake,{once:true});wake();
   rebind=connect(()=>[{key:G.ek,ch:'t'},{key:G.jkey,ch:'jt'}],onMsg,()=>{const n=online();if(n!==net){net=n;render()}pub()});
@@ -1077,14 +1089,14 @@ function judge(room,key){
     const q=S.q,T=i=>esc(S.teams[i].name),btns=l=>l.map(x=>`<button class="${'ok start go shown back'.split(' ').includes(x.a)?'main':x.a==='undo'||x.a==='reveal'?'quiet':''}" style="flex:1 1 130px;min-height:58px" data-j="${esc(x.a)}" data-i="${x.i??''}">${esc(x.l)}</button>`).join('');
     const status=f=>'<p>'+(q.kind==='double'?[q.ctl]:S.teams.map((_,i)=>i)).map(i=>T(i)+': '+(f(i)?'in':'waiting')).join('<br>')+'</p>';
     let b='',rest=S.acts;
-    if(S.phase==='board')b=`<p data-say>${T(S.turn)} picks next. Tap their choice.${S.round>1?' Double Jeopardy!':''}</p>`+S.cats.map((n,c)=>`<div><b>${esc(n)}</b><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px">${S.vals.map((v,r)=>`<button style="padding:0" data-c="${c}" data-r="${r}" aria-label="${esc(n)} for $${v}" ${S.used[c+'-'+r]?'disabled':''}>${v}</button>`).join('')}</div></div>`).join('');
+    if(S.phase==='board')b=`<div><h1 data-say style="font-size:24px">${T(S.turn)} picks next</h1><p>Tap their choice.${S.round>1?' Double Jeopardy!':''}</p></div>`+S.cats.map((n,c)=>`<div><b>${esc(n)}</b><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px">${S.vals.map((v,r)=>`<button style="padding:0" data-c="${c}" data-r="${r}" aria-label="${esc(n)} for $${v}" ${S.used[c+'-'+r]?'disabled':''}>${v}</button>`).join('')}</div></div>`).join('');
     else if(q){
-      b=`<p data-say>${esc(q.cat)}${q.kind==='final'?', final round':q.val?' for '+money(q.val):''}</p><h1 data-say style="font-size:28px">${esc(q.clue)}</h1><div class="ans" data-say="Answer: ${esc(q.ans)}" style="font-size:26px;text-align:center">${esc(q.ans)}</div>`;
+      b=`<p data-say>${esc(q.cat)}${q.kind==='final'?', final round':q.val?' for '+money(q.val):''}</p><h1 data-say style="font-size:28px">${esc(q.clue)}</h1><div class="ans" data-say="Answer: ${esc(q.ans)}" style="font-size:26px">${esc(q.ans)}</div>`;
       if(q.stage==='wager')b=`<h1 data-say style="font-size:clamp(44px,14vw,72px);color:var(--buzz)">${q.kind==='final'?'Final round':'Daily Double!'}</h1><p style="font-size:20px">${esc(q.cat)}</p><p>${q.kind==='final'?'Wagers come first. The question appears after you start the clue.':T(q.ctl)+' wagers first. The question appears after you start the clue.'}</p>`+status(i=>q.gotW[i]);
       else if(q.typed){if(q.shown)b+=S.teams.map((_,i)=>{const a=S.acts.filter(x=>x.i===i);return `<div class="sub c${i}"><b>${T(i)}${q.judged[i]!=null?': '+(q.judged[i]?'right':'wrong'):''}</b><span>${esc(q.answers[i]??'(no answer)')}</span>${a.length?`<div class="row">${btns(a)}</div>`:''}</div>`}).join('');if(!q.shown)b+=status(i=>q.answers[i]!=null);rest=rest.filter(x=>x.i==null)}
-      else b+=q.buzz!=null&&!q.done?`<div class="who c${q.buzz}" data-say style="text-align:center">${q.up?'Time\'s up, '+T(q.buzz)+'!':T(q.buzz)+' buzzed'}</div>`:q.done?'':'<p data-say>Buzzers are open.</p>';
+      else b+=q.buzz!=null&&!q.done?`<div class="who c${q.buzz}" data-say>${q.up?'Time\'s up, '+T(q.buzz)+'!':T(q.buzz)+' buzzed'}</div>`:q.done?'':'<p data-say>Buzzers are open.</p>';
     }else b=S.phase==='over'?'<h1 data-say>Game over</h1>':'<h1 data-say>You\'re the judge</h1><p>Questions and answers show up here, and only here.</p>';
-    paint(`<div class="phone" style="justify-content:flex-start">${lost?'<p class="warn" data-say>Lost the main screen. Reconnecting…</p>':''}${b}<div class="row">${btns(rest)}</div><p class="note">${S.teams.map((t,i)=>T(i)+' '+money(t.score)).join(' &nbsp; ')}</p></div>`);
+    paint(`<div class="phone" style="justify-content:flex-start">${lost?'<p class="warn" data-say>Lost the main screen. Reconnecting…</p>':''}${b}<div class="row" style="align-items:stretch">${btns(rest)}</div><p class="note">${S.teams.map((t,i)=>T(i)+' '+money(t.score)).join(' &nbsp; ')}</p></div>`);
   }
   render();
 }
@@ -1095,7 +1107,7 @@ function phone(room,ek){
   if(!room||!isKey(ek))return qrOnly();
   if(!hasCrypto())return paint('<div class="phone"><h1>Secure link needed</h1><p>Open this page over <code>https://</code> to join the game.</p></div>');
   const cid=load('jgn-cid',null)||rid(12);save('jgn-cid',cid);
-  let S=null,at=0,sig='',pick=null,busy='',editing='';
+  let S=null,at=0,sig='',pick=null,busy='',editing='',had=null;
   const mine=()=>S?S.teams.findIndex(t=>t.cid===cid):-1;
   const tx=(t,x={})=>send(ek,'t',{t,cid,slot:mine(),q:S?.q?.id,...x});
   connect(()=>[{key:ek,ch:'s'}],m=>{if(S&&m.seq<=S.seq)return;const b=S?.q?.buzz;S=m;at=Date.now();if(pick>=S.teams.length)pick=null;if(S.q&&S.q.buzz!==b&&S.q.buzz===mine()&&mine()>=0)navigator.vibrate?.(120);if(mine()>=0)busy='';render()},()=>render());
@@ -1117,7 +1129,7 @@ function phone(room,ek){
     const k=JSON.stringify([lost,S&&!at,S&&[S.phase,S.mode,S.auto,S.paused,S.cats,S.used,S.round,S.turn,S.teams,S.q],pick,busy,editing]);if(k===sig)return;sig=k;
     if(!S)return paint(`<div class="phone"><h1 data-say>Finding the game…</h1><p>Keep the main screen open to game <b>${esc(room.toUpperCase())}</b>.</p></div>`);
     const i=mine(),q=S.q;
-    if(i<0)return paint(`<form id="fj" class="phone"><h1>Pick your team</h1><div class="picks ${S.teams.length>4?'many':''}">${S.teams.map((t,n)=>`<button type="button" class="pick c${n}" data-p="${n}" aria-pressed="${pick===n}" ${t.cid&&t.on?'disabled':''}>${t.cid&&t.on?esc(t.name)+' (taken)':'Team '+(n+1)}</button>`).join('')}</div><input id="nm" aria-label="Team name" maxlength="18" autocomplete="off" placeholder="Team name"><p class="note">Use a nickname.</p><button class="main" ${pick==null?'disabled':''}>Join game</button><p data-say>${esc(busy)}</p></form>`);
+    if(i<0)return paint(`<form id="fj" class="phone"><h1>Pick your team</h1><div class="picks ${S.teams.length>4?'many':''}">${S.teams.map((t,n)=>`<button type="button" class="pick c${n}" data-p="${n}" aria-pressed="${pick===n}" ${t.cid&&t.on?'disabled':''}>${t.cid&&t.on?esc(t.name)+' (taken)':'Team '+(n+1)}</button>`).join('')}</div><input id="nm" aria-label="Team name" maxlength="18" autocomplete="off" enterkeyhint="go" placeholder="Team name"><p class="note">Use a nickname.</p><button class="main" ${pick==null?'disabled':''}>Join game</button><p data-say>${esc(busy)}</p></form>`);
     const me=S.teams[i];let b='';const msg=(t,s='')=>`<div style="flex:1;display:grid;place-content:center;text-align:center;gap:10px"><h1 data-say>${t}</h1><p data-say>${s}</p></div>`;
     if(S.phase==='lobby')b=msg('You\'re in','Waiting for the host to start.');
     else if(S.phase==='board')b=`<div><h1 data-say style="font-size:26px">${S.turn===i?'Your pick':esc(S.teams[S.turn].name)+' is picking'}</h1><p data-say>${S.turn===i?(S.auto?'Tap a dollar amount.':'Call out a category and dollar amount.'):S.round>1?'Double Jeopardy':''}</p></div>`+(S.cats||[]).map((n,c)=>{const left=S.vals.filter((v,r)=>!S.used[c+'-'+r]).length;return `<div class="mini"><b ${left?'':'class="gone"'}>${esc(n)}</b><div>${S.vals.map((v,r)=>S.used[c+'-'+r]?`<span class="gone">$${v}<i class="sr"> taken</i></span>`:S.auto&&S.turn===i?`<button data-pc="${c}" data-pr="${r}" aria-label="${esc(n)} for $${v}">$${v}</button>`:`<span>$${v}</span>`).join('')}</div></div>`}).join('');
@@ -1129,13 +1141,13 @@ function phone(room,ek){
         const mx=q.kind==='final'?Math.max(0,me.score):Math.max(S.top,me.score);
         if(q.kind==='double'&&q.ctl!==i)b=msg('Daily Double',esc(S.teams[q.ctl].name)+' is making a wager.');
         else if(q.gotW[i]&&!redo)b=msg('Wager locked in')+'<button data-change>Change it</button>';
-        else b=`<form id="fw" style="display:grid;gap:14px"><h1 data-say>${esc(q.cat)}</h1><p data-say>How much will you wager? Up to ${money(mx)}.</p><input id="fw-${q.id}" type="number" inputmode="numeric" min="0" max="${mx}" aria-label="Wager"><button class="main">Lock in wager</button></form>`;
+        else b=`<form id="fw" style="display:grid;gap:14px"><h1 data-say>${esc(q.cat)}</h1><p data-say>How much will you wager? Up to ${money(mx)}.</p><input id="fw-${q.id}" type="number" inputmode="numeric" min="0" max="${mx}" aria-label="Wager" required enterkeyhint="done"><button class="main">Lock in wager</button></form>`;
       }else if(q.typed){
         if(q.judged[i]!=null)b=msg(q.judged[i]?'Right!':'Not this time',q.ans?'Answer: '+esc(q.ans):'');
         else if(q.shown)b=msg(q.gotA[i]?'Answer in':'Time\'s up');
         else if(S.auto)b=q.gotA[i]||!q.opts?msg('Answer in','Waiting for the others.'):choose();
         else if(q.gotA[i]&&!redo)b=msg('Answer in')+'<button data-change>Change it</button>';
-        else b=`<form id="fa" style="display:grid;gap:14px"><p data-say style="font-size:21px">${q.hid?'Listen to the judge, then type your answer.':esc(q.clue)}</p><input id="fv-${q.id}" maxlength="80" autocomplete="off" placeholder="Your answer" aria-label="Your answer"><button class="main">Send answer</button></form>`;
+        else b=`<form id="fa" style="display:grid;gap:14px"><p data-say style="font-size:21px">${q.hid?'Listen to the judge, then type your answer.':esc(q.clue)}</p><input id="fv-${q.id}" maxlength="80" autocomplete="off" placeholder="Your answer" aria-label="Your answer" required enterkeyhint="send"><button class="main">Send answer</button></form>`;
       }else if(S.auto&&q.buzz===i&&q.opts)b=choose();
       else{
         const st=q.done?(q.judged[i]?'Right!':'Look up'):q.buzz===i?(q.up?'Time\'s up!':'Your answer!'):q.buzz!=null?esc(S.teams[q.buzz].name)+(q.kind==='double'?' is answering':' buzzed'):q.locked.includes(i)?'Locked out':!q.open?'Wait for it…':'';
@@ -1143,6 +1155,7 @@ function phone(room,ek){
       }
     }
     paint(`<div class="phone c${i}" style="justify-content:flex-start;padding-bottom:10px"><div class="me"><span>${esc(me.name)}</span><span class="num" data-say="Your score: ${money(me.score)}">${money(me.score)}</span></div>${lost?'<p class="warn" data-say>Lost the main screen. Reconnecting…</p>':S.paused?'<p class="warn" data-say>Game paused</p>':''}${S.auto&&q&&q.done&&q.ans?`<div class="ans" data-say="Answer: ${esc(q.ans)}" style="text-align:center">${esc(q.ans)}</div>`:''}${b}</div>`);
+    if(had!=null&&had!==me.score)bump(app.querySelector('.me .num'));had=me.score;
   }
   wake();render();
 }

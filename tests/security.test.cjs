@@ -27,6 +27,12 @@ for (const file of ['index.html', 'geo.html', 'far-out.html', 'about.html']) {
   });
 }
 
+test('no button depends on inline code, which the policy blocks', () => {
+  for (const file of ['index.html', 'geo.html', 'far-out.html', 'about.html', 'index-app.js', 'geo-app.js', 'far-out-app.js', 'tidy.js']) {
+    assert(!/<[a-z][^<>]*\son[a-z]+=\\?["']/i.test(fs.readFileSync(file, 'utf8')), `${file} has an inline handler, so that control would do nothing`);
+  }
+});
+
 test('every message service is allowed by the policy', () => {
   for (const file of ['index.html', 'geo.html', 'far-out.html']) {
     const { html, rules } = policy(file);

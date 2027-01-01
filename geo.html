@@ -15,13 +15,19 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-y:contain;scrollbar-color:#fff6 #0000}
+::selection{background:var(--buzz);color:var(--deep)}
 body{background:var(--bg);color:var(--ink);font:17px/1.45 Rubik,system-ui,sans-serif;overflow-x:hidden}
+h1,h2{text-wrap:balance}
 h1,h2,h3,.num{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-height:1.1;margin:0}
 p{margin:0}
 a{color:var(--soft)}
 button,input{font:inherit;color:inherit}
 button{touch-action:manipulation;cursor:pointer;border:0;border-radius:12px;background:var(--tile);padding:11px 20px;min-height:44px;font-weight:700}
 @media(hover:hover){button:hover{background:var(--hi)}}
+button{transition:scale .12s}
+button:active:not(:disabled):not([aria-disabled=true]){scale:.96}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 button:disabled{opacity:.45;cursor:default}
 button.main{background:var(--buzz);color:var(--deep)}
 @media(hover:hover){button.main:hover{background:#ffc53d}}
@@ -34,7 +40,7 @@ button.seg[aria-pressed=true]{background:var(--ink);border-color:var(--ink);colo
 #app:focus,dialog:focus{outline:0}
 html.tap button:focus-visible{outline:0}
 button[aria-disabled=true]{opacity:.45;cursor:default}
-input{background:var(--deep);border:2px solid var(--hi);border-radius:12px;padding:10px 12px;font-size:17px;width:100%}
+input{caret-color:var(--buzz);background:var(--deep);border:2px solid var(--hi);border-radius:12px;padding:10px 12px;font-size:17px;width:100%}
 #app{min-height:100%;display:flex;flex-direction:column;padding:14px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));max-width:1500px;margin:auto;gap:12px}
 ::placeholder{color:var(--soft);opacity:.75}
 #app a[href="index.html"]{display:inline-block;padding:12px 0;margin:-12px 0}
@@ -73,6 +79,7 @@ input{background:var(--deep);border:2px solid var(--hi);border-radius:12px;paddi
 .lb .dot{width:14px;height:14px;border-radius:50%;border:2px solid #fff}
 .lb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .lb .dist{font-size:13px;color:var(--soft);display:block}
+.lb .pts,.lb .dist,#clk,#pclk{font-variant-numeric:tabular-nums}
 .lb .pts{text-align:right;font-weight:700}
 .lb .pts small{display:block;color:var(--buzz);font-size:13px}
 .pin{width:28px;height:28px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;color:#fff;font:700 11px/1 Rubik,sans-serif}
@@ -99,12 +106,17 @@ html.tap .mapbox::before,html.tap .mapbox::after,html.tap .viewer-wrap::before,h
 .me .dot{width:14px;height:14px;border-radius:50%;border:2px solid #fff;display:inline-block;margin-right:8px;vertical-align:-2px}
 .podium{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:18px 0}
 .podium h1{font-size:clamp(36px,7vw,76px);color:var(--buzz)}
+.podium .row{justify-content:center}
 .podium .lboard{width:min(640px,100%);max-height:50vh;text-align:left}
-dialog{border:0;border-radius:12px;background:var(--bg);color:var(--ink);width:min(620px,94vw);max-height:92vh;max-height:92dvh;padding:18px 20px}
+dialog{border:0;border-radius:12px;background:var(--bg);color:var(--ink);width:min(620px,94vw);max-height:92vh;max-height:92dvh;overscroll-behavior:contain;padding:18px 20px}
 dialog::backdrop{background:#000a}
+/* The title and Done button stay in reach while a long dialog scrolls. */
+dialog>.top:first-child{position:sticky;top:-18px;z-index:2;margin:-18px 0 0;padding:18px 0 10px;background:var(--bg)}
 dialog h3{font-size:21px;color:var(--buzz);margin:0 0 6px}
 .set-sec{padding:11px 0;border-top:2px solid var(--tile);display:grid;gap:8px}
 .set-sec:first-of-type{border-top:0;padding-top:2px}
+/* The zoom buttons come from Pannellum at 26px. Touch screens get thumb-sized ones. */
+@media(pointer:coarse){.pnlm-zoom-controls{transform:scale(1.7);transform-origin:0 0}}
 .pnlm-load-box{display:none!important}
 .pnlm-panorama-info{display:none!important}
 .stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

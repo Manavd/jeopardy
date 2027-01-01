@@ -7,16 +7,18 @@
 <style>
 :root{color-scheme:dark;--bg:#003057;--deep:#001d38;--tile:#0d4778;--hi:#1c639e;--ink:#fff;--soft:#d6dbd4;--buzz:#eaaa00}
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-y:contain;scrollbar-color:#fff6 #0000}
+::selection{background:var(--buzz);color:var(--deep)}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Rubik,system-ui,sans-serif;padding:24px max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 main{max-width:720px;margin:0 auto;display:grid;gap:28px}
-h1,h2{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-height:1.15;margin:0}
+h1,h2{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance}
 h1{font-size:clamp(32px,5vw,48px)}
 h2{font-size:clamp(22px,3vw,28px);margin-bottom:10px;color:var(--buzz)}
 section{padding:0}
 p,ul{margin:0}
 p+p,p+ul{margin-top:10px}
 ul{padding-left:20px;display:grid;gap:8px}
-a{color:var(--buzz)}
+a{color:var(--buzz);text-underline-offset:3px}
 .back{display:inline-block;padding:12px 0;margin:-12px 0;color:var(--soft);font-weight:700;text-decoration:none}
 .back:focus-visible{color:var(--ink);text-decoration:underline}
 @media(hover:hover){.back:hover{color:var(--ink);text-decoration:underline}}
