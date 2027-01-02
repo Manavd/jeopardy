@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const page = require('./page.cjs');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
-const { FO_ALIAS, FO_BANK, FO_PLACES } = require('../far-out-bank.js');
+const { FO_ALIAS, FO_BANK, FO_SETS } = require('../far-out-bank.js');
 
 const html = page('far-out.html');
 const part = (from, to) => {
@@ -12,71 +12,107 @@ const part = (from, to) => {
   assert(a >= 0 && b > a, `Missing markers: ${from}`);
   return html.slice(a, b);
 };
-const names = ['foNorm', 'foCompile', 'foLexicon', 'foExact', 'foCheck', 'foDay', 'foDaily', 'foPick', 'foStreak', 'foBars', 'foStop', 'foExamples', 'foFresh', 'foJoin', 'foAsk', 'foAnswer', 'foAllIn', 'foReveal', 'foTimeout', 'foWoke', 'foRank', 'foPlace', 'foPublicView', 'foCleanState', 'FO_TIERS', 'FO_GRACE', 'FO_MAX_PLAYERS'];
+const names = ['foNorm', 'foCompile', 'foBook', 'foFits', 'foExact', 'foCheck', 'foDay', 'foDaily', 'foPick', 'foStreak', 'foBars', 'foStop', 'foExamples', 'foFresh', 'foJoin', 'foAsk', 'foAnswer', 'foAllIn', 'foReveal', 'foTimeout', 'foWoke', 'foRank', 'foPlace', 'foPublicView', 'foCleanState', 'FO_TIERS', 'FO_THEMES', 'FO_GRACE', 'FO_MAX_PLAYERS'];
 const ctx = vm.createContext({ console });
 vm.runInContext(part('// ---- Far Out rules.', '// ---- Far Out network:') + `;globalThis.F={${names}}`, ctx);
 const F = ctx.F;
 const plain = x => JSON.parse(JSON.stringify(x));
-const Q = Object.fromEntries(FO_BANK.map(r => [r[0], F.foCompile(r, FO_ALIAS)]));
-const lex = F.foLexicon(Object.values(Q));
-const said = (id, text) => { const i = F.foCheck(Q[id], text, lex); return i < 0 ? null : Q[id].ans[i].a; };
+const book = F.foBook(FO_BANK, FO_ALIAS, FO_SETS);
+const Q = Object.fromEntries(book.ids.map(id => [id, book.get(id)]));
+const opt = r => r[r.length - 1];
+const said = (id, text, late) => { const i = F.foCheck(Q[id], text, late); return i < 0 ? null : Q[id].ans[i].a; };
 const cid = n => String.fromCharCode(97 + n).repeat(12);
 
-test('every question is complete and has an answer at each level', () => {
+test('every question is broad and has an answer at each level', () => {
   assert(FO_BANK.length >= 200);
   assert.equal(new Set(FO_BANK.map(r => r[0])).size, FO_BANK.length);
+  const count = Object.values(Q).map(q => q.ans.length).sort((a, b) => a - b);
+  assert(count[count.length >> 1] >= 250, `half of the questions take ${count[count.length >> 1]} answers or fewer`);
   for (const q of Object.values(Q)) {
     assert(/^Name .+\.$/.test(q.q), q.id);
-    assert(q.ans.length >= 9, `${q.id} is too short`);
+    assert(q.ans.length >= 50, `${q.id} only takes ${q.ans.length} answers`);
     for (let t = 0; t < 5; t++) assert(q.ans.some(a => a.t === t), `${q.id} has nothing at level ${t}`);
-    assert(!/[—←→·]/.test(q.q + q.ans.map(a => a.a).join('')), q.id);
+    assert(q.ans.filter(a => !a.h).length >= 12, `${q.id} has too few answers to show`);
+    assert(!/[—←→·~|=]/.test(q.q + q.ans.map(a => a.a).join('')), q.id);
   }
 });
 
-test('no spelling belongs to two answers, and every answer finds itself', () => {
+test('every list a question points to exists, and themes have enough for a round', () => {
+  for (const r of FO_BANK) for (const k of ['set', 'more', 'lex']) for (const n of (opt(r)[k] || '').split(',').filter(Boolean)) assert(FO_SETS[n], `${r[0]}: no list ${n}`);
+  for (const r of FO_BANK) assert(F.FO_THEMES[opt(r).g], `${r[0]}: no theme`);
+  for (const g of Object.keys(F.FO_THEMES)) assert(new Set(book.ids.filter(i => book.theme(i) === g).map(i => book.kind(i))).size >= 7, g);
+});
+
+test('no spelling is listed twice, and every answer finds itself', () => {
   for (const r of FO_BANK) {
-    const seen = new Map();
-    r.slice(2, 7).join('|').split('|').forEach((item, i) => {
-      const [name, only] = item.split('==');
-      for (const n of (only || name).split('=')) {
-        const k = F.foNorm(n);
-        assert(k, `${r[0]}: empty answer`);
-        assert(!seen.has(k) || seen.get(k) === i, `${r[0]}: "${n}" is listed twice`);
-        seen.set(k, i);
-      }
-    });
-    for (const a of Q[r[0]].ans) { assert(a.a.length <= 60); assert.equal(said(r[0], a.a), a.a, `${r[0]}: ${a.a}`); }
+    if (!opt(r).set) {
+      const seen = new Map();
+      r.slice(2, 7).join('|').split('|').forEach((item, i) => {
+        const [name, only] = item.replace(/^~/, '').split('==');
+        for (const n of (only || name).split('=')) {
+          const k = F.foNorm(n);
+          assert(k, `${r[0]}: empty answer`);
+          assert(!seen.has(k) || seen.get(k) === i, `${r[0]}: "${n}" is listed twice`);
+          seen.set(k, i);
+        }
+      });
+    }
+    for (const a of Q[r[0]].ans) { assert(a.a.length <= 60); assert(F.foExact(Q[r[0]], a.a) >= 0, `${r[0]}: ${a.a}`); }
   }
+});
+
+test('questions with a rule only take answers that fit it', () => {
+  assert(F.foFits('Xi\'an', { max: 4 }) && !F.foFits('Oslo', { starts: 'aeiu' }) && F.foFits('Côte', { ends: 'e' }) && F.foFits('The Matrix', { pre: 'the ' }) && !F.foFits('The Matrix', { words: 1 }));
+  for (const a of Q['animal-v'].ans) assert(/^[aeiou]/i.test(F.foNorm(a.a)), a.a);
+  for (const a of Q['country-a'].ans) assert(/a$/.test(F.foNorm(a.a)), a.a);
+  for (const a of Q['name-4'].ans) assert(a.a.length <= 4, a.a);
+  for (const a of Q['word-q'].ans) assert(/q/i.test(a.a), a.a);
+  assert.equal(said('animal-v', 'dog'), null);
 });
 
 test('closed lists have the right number of answers', () => {
-  const want = { africa: 54, namerica: 23, elements: 118, 'one-letter': 14, constellations: 88, 'us-capitals': 50, colonies: 13, mississippi: 10, 'border-canada': 13, eu: 27, nato: 32, presidents: 45, nba: 30, nfl: 32, mlb: 30, 'greek-letters': 24, 'nato-alphabet': 26, india: 23, equator: 13, samerica: 12, oceania: 14, ussr: 15, 'border-russia': 14, 'border-drc': 9, commonwealth: 56, provinces: 13, 'national-parks': 63, 'atlantic-states': 14, 'two-word-states': 10, 'states-end-a': 21, 'a-country': 11, 'g-country': 11, 'i-country': 9, 'l-country': 9, 'p-country': 10, moonwalkers: 12, 'best-picture': 98, nhl: 32, 'premier-league': 51, sec: 16, poker: 10, monopoly: 28, zodiac: 12, 'chinese-zodiac': 12, pokemon: 150 };
+  const want = { africa: 54, elements: 118, 'us-capitals': 50, ustate: 50, 'national-parks': 63, pokemon: 1024 };
   for (const [id, n] of Object.entries(want)) assert.equal(Q[id].ans.length, n, id);
 });
 
-test('answers are matched the way people type them', () => {
-  const ok = [['africa', 'the gambia', 'Gambia'], ['africa', "Côte d'Ivoire", 'Ivory Coast'], ['nba', 'lakers', 'Los Angeles Lakers'], ['nba', 'boston', 'Boston Celtics'], ['mlb', 'red sox', 'Boston Red Sox'], ['mlb', 'st. louis', 'Saint Louis Cardinals'], ['presidents', 'lincoln', 'Abraham Lincoln'], ['languages-code', 'c++', 'C++'], ['languages-code', 'c#', 'C#'], ['languages-code', 'c', 'C'], ['trees', 'oak tree', 'Oak'], ['rivers', 'the river thames', 'Thames'], ['fruit', 'STRAWBERRIES', 'Strawberry'], ['elements', 'sulpher', 'Sulfur'], ['elements', 'aluminium', 'Aluminum'], ['trees', 'oka', 'Oak'], ['potter', 'snape', 'Severus Snape'], ['nhl', 'leafs', 'Toronto Maple Leafs'], ['composers', 'bach', 'Johann Sebastian Bach']];
-  for (const [id, text, want] of ok) assert.equal(said(id, text), want, text);
+test('every European country people would say counts', () => {
+  for (const c of ['England', 'Scotland', 'Wales', 'Northern Ireland', 'UK', 'Great Britain', 'Ireland', 'Republic of Ireland', 'France', 'Spain', 'Portugal', 'Germany', 'Italy', 'Switzerland', 'Austria', 'Belgium', 'Netherlands', 'Holland', 'Luxembourg', 'Denmark', 'Sweden', 'Norway', 'Finland', 'Iceland', 'Poland', 'Czechia', 'Czech Republic', 'Slovakia', 'Slovenia', 'Hungary', 'Romania', 'Bulgaria', 'Greece', 'Croatia', 'Serbia', 'Bosnia', 'Montenegro', 'Kosovo', 'Albania', 'Macedonia', 'North Macedonia', 'Estonia', 'Latvia', 'Lithuania', 'Ukraine', 'Belarus', 'Moldova', 'Russia', 'Turkey', 'Cyprus', 'Malta', 'Monaco', 'Andorra', 'San Marino', 'Vatican', 'Liechtenstein', 'Georgia', 'Armenia', 'Azerbaijan', 'Gibraltar', 'Faroe Islands']) {
+    assert(F.foExact(Q.europe, c) >= 0, c); assert(F.foExact(Q.country, c) >= 0 || /Gibraltar|Faroe/.test(c), c);
+  }
 });
 
-test('real but wrong answers and vague typos are refused', () => {
-  for (const [id, text] of [['landlocked', 'Gambia'], ['landlocked', 'Slovenia'], ['africa', 'Nigera'], ['nba', 'Los Angeles'], ['b-country', 'Myanmar'], ['africa', ''], ['africa', '   '], ['africa', 'x'], ['africa', '<b>']]) assert.equal(said(id, text), null, text);
+test('answers are matched the way people type them', () => {
+  const ok = [['africa', 'the gambia', 'Gambia'], ['africa', "Côte d'Ivoire", 'Ivory Coast'], ['team', 'lakers', 'Los Angeles Lakers'], ['team', 'red sox', 'Boston Red Sox'], ['leader', 'lincoln', 'Abraham Lincoln'], ['tree', 'oak', 'Oak'], ['water', 'the river thames', 'Thames'], ['fruit', 'STRAWBERRIES', 'Strawberry'], ['elements', 'aluminium', 'Aluminum'], ['potter', 'snape', 'Severus Snape'], ['composers', 'bach', 'Johann Sebastian Bach'], ['movie', 'spiderman', 'Spider-Man'], ['hobby', 'run', 'Running'], ['camping', 'a tent', 'Tent'], ['music', 'jayz', 'Jay-Z'], ['animal', 'dogs', 'Dog']];
+  for (const [id, text, want] of ok) { assert.equal(said(id, text), want, text); assert(F.foExact(Q[id], text) >= 0, text); }
+});
+
+test('half a name or extra words bring up the answer to confirm', () => {
+  for (const [id, text, want] of [['movie', 'shawshank', 'The Shawshank Redemption'], ['tvshow', 'stranger', 'Stranger Things'], ['animal', 'a big dog', 'Dog'], ['animal', 'elefant', 'Elephant'], ['europe', 'Lichtenstein', 'Liechtenstein']]) {
+    assert.equal(said(id, text), want, text); assert.equal(F.foExact(Q[id], text), -1, text);
+  }
+  assert.equal(said('movie', 'shawshank', true), null, 'nobody can confirm when time is up');
+});
+
+test('real but wrong answers and nonsense are refused', () => {
+  for (const [id, text] of [['africa', 'France'], ['africa', 'Iran'], ['europe', 'Iran'], ['europe', 'Brazil'], ['ustate', 'Miami'], ['us-capitals', 'New York'], ['animal', 'asdf'], ['animal', 'table lamp'], ['africa', ''], ['africa', '   '], ['africa', 'x'], ['africa', '<b>']]) assert.equal(said(id, text), null, text);
 });
 
 test('a misspelling finds its answer but does not count as naming it', () => {
   assert.equal(said('coffee', 'late'), 'Latte');
-  for (const [id, text] of [['africa', 'Lesoto'], ['nba', 'lakrs'], ['elements', 'einstienium']]) { assert(said(id, text), text); assert.equal(F.foExact(Q[id], text), -1); }
-  assert(F.foExact(Q.nba, 'lakers') >= 0);
+  for (const [id, text] of [['africa', 'Lesoto'], ['team', 'lakrs'], ['elements', 'einstienium']]) { assert(said(id, text), text); assert.equal(F.foExact(Q[id], text), -1); }
+  assert(F.foExact(Q.team, 'lakers') >= 0);
 });
 
 test('there is a new daily flight every day and nothing comes back for two weeks', () => {
   const ids = Object.keys(Q), span = Math.floor(ids.length / 7), first = Math.ceil(20000 / span) * span, last = new Map();
-  assert.equal(FO_PLACES.filter(i => !Q[i]).length, 0);
+  const keys = [book.theme, book.kind];
   for (let d = first; d < first + span * 6; d++) {
-    const a = F.foDaily(d, ids, FO_PLACES), maps = a.filter(i => FO_PLACES.includes(i)).length;
-    assert.deepEqual(plain(a), plain(F.foDaily(d, [...ids].reverse(), FO_PLACES)));
+    const a = F.foDaily(d, ids, keys), themes = {}, kinds = new Set(a.map(book.kind));
+    for (const i of a) themes[book.theme(i)] = (themes[book.theme(i)] || 0) + 1;
+    assert.deepEqual(plain(a), plain(F.foDaily(d, [...ids].reverse(), keys)));
+    assert(Object.keys(themes).length >= 4 && Math.max(...Object.values(themes)) <= 3, JSON.stringify(themes));
+    assert.equal(kinds.size, 7, `two questions from one list on one day: ${a}`);
     assert.equal(new Set(a).size, 7);
-    assert(maps >= 1 && maps <= 4, `${maps} place questions in one day`);
     for (const i of a) { assert(!last.has(i) || d - last.get(i) >= 14, `${i} came back after ${d - last.get(i)} days`); last.set(i, d); }
     if (d === first + span - 1) assert(last.size >= span * 7);
   }
@@ -104,7 +140,7 @@ test('streaks count days in a row and a day only counts once', () => {
 test('example answers are rare ones that nobody gave', () => {
   const eg = F.foExamples(Q.africa, n => n - 1, 5, [Q.africa.ans.findIndex(a => a.a === 'Lesotho')]);
   assert.equal(eg.length, 5);
-  assert(eg.every(a => a.t >= 3 && a.a !== 'Lesotho'));
+  assert(eg.every(a => a.t >= 3 && !a.h && a.a !== 'Lesotho'));
 });
 
 test('the score decides how far you get', () => {
@@ -120,7 +156,7 @@ function room() {
   F.foAsk(G, Q.africa, 1000);
   return G;
 }
-const send = (G, i, text, n = 1, at = 2000, go = G.go) => F.foAnswer(G, Q.africa, cid(i), { go, n, text }, lex, at);
+const send = (G, i, text, n = 1, at = 2000, go = G.go) => F.foAnswer(G, Q.africa, cid(i), { go, n, text }, at);
 
 test('joining checks ids, names and room size', () => {
   const G = room();

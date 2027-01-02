@@ -1,7 +1,7 @@
 // Clears games nobody has touched for 24 hours. Shared by every game page.
 // A game counts as in use while its page gets taps or typing, or a phone is connected to it.
 // Only the games listed here are ever removed: settings, best scores, streaks and history stay.
-const GAME_KEYS=['jgn-game','ek-game','tq-round','geo-game','fo-game','fo-daily','fo-endless'],GAME_IDLE=24*36e5;
+const GAME_KEYS=['jgn-game','ek-game','tq-round','geo-game','fo-game','fo-daily','fo-endless','fo-trip'],GAME_IDLE=24*36e5;
 const gameRead=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 function gameStamp(k,now=Date.now()){try{localStorage.setItem(k+'-at',JSON.stringify(now))}catch{}}
 // When a saved game was last in use. A time in the future means the clock was changed, so start counting again.

@@ -6,9 +6,10 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 
 // ---- Far Out rules. Tested directly by tests/far-out.test.cjs.
-const FO_MAX_PLAYERS=12,FO_DAILY=7,FO_SECS=25,FO_LIVES=3,FO_GRACE=900;
-const FO_TIERS=[{n:'Obvious',p:10},{n:'Common',p:25},{n:'Uncommon',p:45},{n:'Rare',p:70},{n:'Far out',p:100}];
+const FO_MAX_PLAYERS=12,FO_DAILY=7,FO_SECS=25,FO_LIVES=3,FO_GRACE=900,FO_PAST=30;
+const FO_TIERS=[{n:'Obvious',p:10},{n:'Common',p:30},{n:'Uncommon',p:60},{n:'Rare',p:85},{n:'Far out',p:100}];
 const FO_COLORS=['#e63946','#2a9d8f','#e9c46a','#457b9d','#f4a261','#8338ec','#06d6a0','#ff006e','#3a86ff','#fb8500','#8ac926','#9b5de5'];
+const FO_THEMES={food:'Food and drink',nature:'Nature',places:'Places',pop:'Movies, music and TV',things:'Everyday life',words:'Names and words',people:'People and science',sport:'Sports and games'};
 // How far a share of the maximum score gets you.
 const FO_STOPS=[[0,'Earth'],[.05,'the Moon'],[.15,'Mars'],[.28,'Jupiter'],[.42,'Saturn'],[.56,'Uranus'],[.7,'Neptune'],[.84,'Pluto'],[1,'deep space']];
 const foStop=(score,max)=>FO_STOPS.filter(s=>score>=s[0]*max-1e-9).pop()[1];
@@ -17,34 +18,72 @@ function foNorm(s){
     .replace(/&/g,' and ').replace(/\+\+/g,' plus plus').replace(/#/g,' sharp').replace(/['’‘`.]/g,'').replace(/[^a-z0-9]+/g,' ').trim()
     .replace(/^(the|a|an) (?=.)/,'').replace(/\bst\b/g,'saint').replace(/\bmt\b/g,'mount');
 }
+// One of the long lists, as [{n:spellings, h:accepted but never shown}]. ">a>b" is two lists shuffled together.
+function foSet(sets,name,kept=new Map()){
+  if(kept.has(name))return kept.get(name);
+  const s=sets[name]||'';let out;
+  if(s[0]==='>'){const ls=s.slice(1).split('>').map(n=>foSet(sets,n,kept));out=ls.flatMap(l=>l.map((e,i)=>[i/l.length,e])).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}
+  else out=s.split('|').filter(Boolean).map(x=>{const h=x[0]==='~';return {n:(h?x.slice(1):x).split('='),h}});
+  kept.set(name,out);return out;
+}
+// Does a spelling meet the question's rule, such as starting with a vowel?
+function foFits(name,f){
+  const w=name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’.]/g,'').split(/[^a-z0-9]+/).filter(Boolean),l=w.join('');
+  return !!l&&(!f.starts||f.starts.includes(l[0]))&&(!f.ends||f.ends.includes(l[l.length-1]))&&(!f.has||l.includes(f.has))&&(!f.max||l.length<=f.max)&&(!f.min||l.length>=f.min)
+    &&(!f.dbl||w.some(x=>/([a-z])\1/.test(x)))&&(!f.words||(f.words===1?w.length===1:w.length>=f.words))&&(!f.pre||name.toLowerCase().startsWith(f.pre));
+}
+// How rare the entry at position i of n is. Long lists run from the best known to the least.
+const foLevel=(i,n)=>i<Math.max(3,Math.min(n*.06,12))?0:i<Math.min(n*.2,50)?1:i<Math.min(n*.45,130)?2:i<Math.min(n*.75,300)?3:4;
+// Running and run, dogs and dog, all count as the same thing.
+const foStem=k=>k.split(' ').filter((w,_,a)=>a.length<2||!/^(a|an|the|my|your|his|her|their|our|some)$/.test(w)).map(w=>{
+  if(w.length>4)w=w.replace(/ies$/,'y').replace(/(ing|ed)$/,(m,_,at)=>at>2?'':m).replace(/([b-df-hj-np-rtv-z])\1$/,'$1');
+  return w.length>3?w.replace(/([^s])s$/,'$1').replace(/e$/,''):w;
+}).join(' ');
 // Turn one row of the question file into something quick to look answers up in.
-function foCompile(row,alias={}){
-  const [id,q]=row,opt=row[7]||{},ans=[],map=new Map(),extra=new Map();
+function foCompile(row,alias={},sets={},kept=new Map()){
+  const [id,q]=row,opt=row[row.length-1],ans=[],map=new Map(),extra=new Map(),stem=new Map(),lex=new Set();
   const drop=(opt.drop||'').split('|').filter(Boolean).sort((a,b)=>b.length-a.length);
   const maybe=(k,i)=>{if(k)extra.set(k,extra.has(k)&&extra.get(k)!==i?-1:i)};
-  for(let t=0;t<5;t++)for(const item of row[t+2].split('|')){
-    const [name,only]=item.split('=='),parts=name.split('='),i=ans.length;
+  const team=(names,i)=>{
+    const w=foNorm(names[0]).split(' ');if(!opt.team||w.length<2)return;
+    const two=/(red sox|white sox|blue jays|trail blazers)$/.test(w.join(' '))?2:1,nick=w.slice(-two).join(' '),city=w.slice(0,-two).join(' ');
+    maybe(nick,i);maybe(city,i);maybe(city.replace('los angeles','la').replace('new york','ny').replace('san francisco','sf')+' '+nick,i);
+  };
+  const last=(names,i)=>{const w=foNorm(names[0]).split(' ');if(opt.last&&w.length>1){maybe(w[w.length-1],i);maybe(w[0]+' '+w[w.length-1],i)}};
+  const add=(names,t,h)=>{
+    const ks=names.map(foNorm).filter(k=>k&&!map.has(k));if(!ks.length)return -1;
+    const i=ans.length;ans.push(h?{a:names[0],t,h:1}:{a:names[0],t});for(const k of ks)map.set(k,i);return i;
+  };
+  if(opt.set){
+    const fit=[];
+    for(const e of foSet(sets,opt.set,kept)){const n=e.n.filter(x=>foFits(x,opt));if(n.length)fit.push({n,h:e.h});for(const x of e.n)if(!n.includes(x))lex.add(foNorm(x))}
+    const seen=new Set(),own=fit.filter(e=>{const k=foNorm(e.n[0]);return !seen.has(k)&&seen.add(k)});
+    own.forEach((e,i)=>add(e.n,foLevel(i,own.length),e.h));
+  }else for(let t=0;t<5;t++)for(const it of row[t+2].split('|')){
+    const h=it[0]==='~',item=h?it.slice(1):it;
+    const [name,only]=item.split('=='),parts=name.split('=');
     const names=only?only.split('='):[...parts,...(alias[parts[0]]||'').split('=')].filter(Boolean);
-    ans.push({a:names[0],t});
-    for(const n of names){const k=foNorm(n);if(!map.has(k))map.set(k,i)}
-    const w=foNorm(names[0]).split(' ');
+    const i=add(names,t,h);if(i<0)continue;
     for(const n of names)maybe(foStrip(foNorm(n),drop),i);
-    if(opt.last&&w.length>1){maybe(w[w.length-1],i);maybe(w[0]+' '+w[w.length-1],i)}
-    if(opt.team&&w.length>1){
-      const two=/(red sox|white sox|blue jays|trail blazers)$/.test(w.join(' '))?2:1,nick=w.slice(-two).join(' '),city=w.slice(0,-two).join(' ');
-      const short=city.replace('los angeles','la').replace('new york','ny').replace('san francisco','sf');
-      maybe(nick,i);maybe(city,i);maybe(short+' '+nick,i);
-    }
+    last(names,i);
+    team(names,i);
   }
+  for(const m of (opt.more||'').split(',').filter(Boolean))foSet(sets,m,kept).forEach((e,r,all)=>{const i=add(e.n,Math.max(2,foLevel(r,all.length)),1);if(i>=0){last(e.n,i);team(e.n,i)}});
   for(const [k,i] of extra)if(i>=0&&!map.has(k))map.set(k,i);
-  return {id,q,ans,map,drop};
+  if(!opt.strict)for(const [k,i] of map)for(const s of [k.replace(/ /g,''),opt.set?'':foStem(k)])if(s&&!map.has(s)&&!stem.has(s))stem.set(s,i);
+  for(const l of (opt.lex||'').split(',').filter(Boolean))for(const e of foSet(sets,l,kept))for(const x of e.n)lex.add(foNorm(x));
+  return {id,q,ans,map,stem,drop,lex,strict:!!opt.strict};
+}
+// All the questions. Each one is only worked out when it is first needed.
+function foBook(bank,alias,sets){
+  const rows=new Map(bank.map(r=>[r[0],r])),done=new Map(),kept=new Map(),opt=id=>rows.get(id)[rows.get(id).length-1];
+  return {ids:[...rows.keys()],has:id=>rows.has(id),text:id=>rows.get(id)[1],theme:id=>opt(id).g,kind:id=>opt(id).set||id,
+    get(id){if(!rows.has(id))return;if(!done.has(id))done.set(id,foCompile(rows.get(id),alias,sets,kept));return done.get(id)}};
 }
 function foStrip(k,drop){
   for(const d of drop){if(k.endsWith(' '+d))return k.slice(0,-d.length-1);if(k.startsWith(d+' '))return k.slice(d.length+1)}
   return k;
 }
-// Every name used anywhere, so a real but wrong answer is never mistaken for a typo.
-const foLexicon=qs=>new Set(qs.flatMap(q=>[...q.map.keys()]));
 function foEdits(a,b,max){
   if(Math.abs(a.length-b.length)>max)return max+1;
   let p2=[],p=Array.from({length:b.length+1},(_,j)=>j);
@@ -63,23 +102,39 @@ function foEdits(a,b,max){
 // The number of the answer this names outright, or -1. Plurals and other names for the same thing count.
 function foExact(q,text){
   const k=foNorm(text).slice(0,60);if(!k)return -1;
-  const tries=[k,foStrip(k,q.drop)];
-  for(const t of [...tries]){if(/[^s]s$/.test(t))tries.push(t.slice(0,-1));if(/es$/.test(t))tries.push(t.slice(0,-2));if(/ies$/.test(t))tries.push(t.slice(0,-3)+'y');tries.push(t.replace(/ /g,''))}
+  if(q.map.has(k))return q.map.get(k);
+  if(q.strict)return -1;
+  const bare=k.replace(/^((my|your|some|his|her|their|our|one|to|being|having|getting|going|go|its|it is|a|an|the) )+(?=.)/,''),tries=[...new Set([k,bare,foStrip(k,q.drop)])];
+  for(const t of [...tries]){if(/[^s]s$/.test(t))tries.push(t.slice(0,-1));if(/es$/.test(t))tries.push(t.slice(0,-2));if(/ies$/.test(t))tries.push(t.slice(0,-3)+'y');if(/y$/.test(t))tries.push(t.slice(0,-1)+'ies');tries.push(t.replace(/ /g,''),t+'s')}
   for(const t of tries)if(q.map.has(t))return q.map.get(t);
+  for(const t of [k,bare])for(const s of [t.replace(/ /g,''),foStem(t)])if(q.stem.has(s))return q.stem.get(s);
   return -1;
 }
-// The same, but a misspelling also finds the answer it was meant to be, when only one is that close.
-function foCheck(q,text,lex){
+// The same, but it also finds the answer a misspelling or half a name was probably meant to be. The player has to confirm those.
+// late: time is up and nobody can confirm any more, so only a clear misspelling counts.
+function foCheck(q,text,late){
   const e=foExact(q,text);if(e>=0)return e;
-  const k=foNorm(text).slice(0,60);if(k.length<3||lex?.has(k))return -1;
+  const k=foNorm(text).slice(0,60);if(k.length<(late?5:3)||q.lex.has(k))return -1;
   const max=k.length<7?1:k.length<12?2:3;
-  let best=max+1,hit=-1;
+  // The closest spelling wins, then the one more people would say.
+  let best=max+.9,hit=-1;
   for(const [key,i] of q.map){
-    if(key.length<3||key[0]!==k[0])continue;
-    const d=Math.min(foEdits(k,key,max),key.includes(' ')?foEdits(k,key.replace(/ /g,''),max):99);
-    if(d<best){best=d;hit=i}else if(d===best&&d<=max&&i!==hit)hit=-2;
+    if(key.length<3||key[0]!==k[0]&&(k.length<5||key[1]!==k[1]&&key[0]!==k[1]&&key[1]!==k[0]))continue;
+    const a=q.ans[i],d=Math.min(foEdits(k,key,max),key.includes(' ')?foEdits(k,key.replace(/ /g,''),max):99)+(a.h?.5:0)+a.t*.05;
+    if(d<best){best=d;hit=i}
   }
-  return best<=max&&hit>=0?hit:-1;
+  if(late||q.strict||hit>=0&&best<1.9)return hit;
+  const words=k.split(' ');
+  // "simpsons" for "The Simpsons Movie", "mow lawn" for "Mowing the lawn".
+  const want=foStem(k).split(' ');let t=99,near=-1;
+  for(const [key,i] of q.map)if(key.length>k.length&&key.includes(words[0].slice(0,3))){
+    const have=foStem(key).split(' '),a=q.ans[i],v=a.t*9+(a.h?40:0)+have.length;
+    if(v<t&&have.length>want.length&&want.every(w=>have.includes(w))){t=v;near=i}
+  }
+  if(near>=0)return near;
+  // "cold beer" for "beer".
+  for(let w=words.slice(1);w.length;w=w.slice(1)){const s=w.join(' '),i=s.length>2?foExact(q,s):-1;if(i>=0&&!q.ans[i].h)return i}
+  return hit;
 }
 const foDay=(d=new Date())=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
 function foSeeded(seed){let s=seed>>>0;return ()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/2**32}}
@@ -88,17 +143,19 @@ function foShuffle(a,seed){
   for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
   return a;
 }
-// Spread the place questions out evenly so no day is all maps.
-function foSpread(a,places){
-  const at=new Map();
-  for(const g of [a.filter(i=>places.includes(i)),a.filter(i=>!places.includes(i))])g.forEach((id,k)=>at.set(id,(k+.5)/g.length));
+// Deal the questions out so each theme, and each long list inside a theme, turns up as evenly as it can.
+function foSpread(a,keys){
+  if(!keys.length)return a;
+  const [key,...rest]=keys,by=new Map(),at=new Map();
+  for(const id of a){const k=key(id);if(!by.has(k))by.set(k,[]);by.get(k).push(id)}
+  let g=0;for(const list of by.values()){const off=.5+.45*Math.sin(++g);foSpread(list,rest).forEach((id,k)=>at.set(id,(k+off)/list.length))}
   return [...a].sort((x,y)=>at.get(x)-at.get(y));
 }
 // A new seven every day, the same for everyone on that date. The list is used up before anything repeats.
 // It is dealt in two halves that never mix, so a question from the end of one round cannot come straight back at the start of the next.
-function foDaily(day,ids,places=[],n=FO_DAILY){
+function foDaily(day,ids,keys=[],n=FO_DAILY){
   const span=Math.max(1,Math.floor(ids.length/n)),half=Math.floor(span/2)*n,round=Math.floor(day/span);
-  const all=foSpread(foShuffle([...ids].sort(),41),places),deal=(a,k)=>foSpread(foShuffle(a,round*7919+k),places);
+  const all=foSpread(foShuffle([...ids].sort(),41),keys),deal=(a,k)=>foSpread(foShuffle(a,round*7919+k),keys);
   const at=(day%span)*n;return [...deal(all.slice(0,half),17),...deal(all.slice(half),18)].slice(at,at+n);
 }
 // A question nobody has had lately. Today's daily questions are kept back so they are not spoiled.
@@ -116,9 +173,8 @@ function foStreak(st,day,score){
 const foBars=res=>res.map(r=>r.t==null?'_':'▁▃▅▇█'[r.t]).join('');
 // skip: positions of the answers people gave, which are not worth showing again.
 function foExamples(q,rand,n=4,skip=[]){
-  const pool=q.ans.map((a,i)=>({...a,i})).filter(a=>!skip.includes(a.i)&&a.t>=3),out=[];
-  const top=pool.filter(a=>a.t===4),rest=pool.filter(a=>a.t===3);
-  while(out.length<n&&(top.length||rest.length)){const from=top.length?top:rest;out.push(from.splice(rand(from.length),1)[0])}
+  const pool=q.ans.map((a,i)=>({...a,i})).filter(a=>!a.h&&!skip.includes(a.i)),out=[];
+  for(const t of [4,3,2])for(const from=pool.filter(a=>a.t===t);out.length<n&&from.length;)out.push(from.splice(rand(from.length),1)[0]);
   return out;
 }
 // ---- Group game
@@ -146,7 +202,7 @@ function foAsk(G,q,now=Date.now()){
 }
 // One accepted answer each. Anything not on the list can be tried again until time runs out.
 // A misspelling is sent back corrected for the player to confirm, unless time is nearly up.
-function foAnswer(G,q,cid,m,lex,now=Date.now()){
+function foAnswer(G,q,cid,m,now=Date.now()){
   const p=G.players.find(x=>x.cid===cid);
   if(!p||G.phase!=='ask'||q?.id!==G.qid||m.go!==G.go||typeof m.text!=='string'||!Number.isFinite(m.n)||now>G.deadline+FO_GRACE)return '';
   const late=now>G.deadline-1500;
@@ -154,7 +210,7 @@ function foAnswer(G,q,cid,m,lex,now=Date.now()){
   if(m.n<=p.n&&p.n!==0&&p.fix?.n!==m.n)return '';
   if(p.ans)return 'in';
   p.n=m.n;p.fix=null;
-  const text=m.text.slice(0,60),i=foCheck(q,text,lex);
+  const text=m.text.slice(0,60),i=foCheck(q,text,late);
   if(i<0){p.miss=m.n;return 'miss'}
   if(!late&&foExact(q,text)<0){p.fix={n:m.n,a:q.ans[i].a};return 'fix'}
   p.ans={i,a:q.ans[i].a,t:q.ans[i].t};p.miss=0;return 'in';
@@ -291,7 +347,7 @@ const clockBar=(end,dur)=>`<div class="timer"><i style="animation-duration:${dur
 const clockRow=(end,dur)=>`<div class="clock"><span id="clk" class="num count" aria-hidden="true"></span>${clockBar(end,dur)}</div>`;
 // The answer bar at the bottom of every question: seconds left, the box, and the time running out underneath.
 const ansBar=(end,dur,key,val='')=>`<form id="fa" class="bar"><span class="num count" id="clk" aria-hidden="true"></span><input id="ans" data-focus aria-label="Your answer" aria-describedby="msg" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="${key}" placeholder="Your answer" value="${esc(val)}"><button class="main" id="go">Launch</button>${clockBar(end,dur)}</form>`;
-const fixText=a=>`Fixed to "${a}". Launch again to confirm.`;
+const fixText=a=>`Did you mean "${a}"? Launch again to confirm.`;
 const missText=typed=>`"${typed.slice(0,24)}" is not on our list. Try another.`;
 // Put the corrected spelling in the box, ready to send again.
 function putFix(a){const el=$('ans');if(!el)return;el.value=a;armGo();if(document.activeElement===el)try{el.setSelectionRange(a.length,a.length)}catch{}}
@@ -323,32 +379,40 @@ function openBank(){
 }
 function host(){
   if(window.askOldGame?.('fo-game',g=>g.phase==='ask'||g.phase==='reveal',paint,host))return;
-  const qs=new Map(FO_BANK.map(r=>[r[0],foCompile(r,FO_ALIAS)])),ids=[...qs.keys()],lex=foLexicon([...qs.values()]);
+  const qs=foBook(FO_BANK,FO_ALIAS,FO_SETS),ids=qs.ids;
   const tab=rid(8),old=load('fo-game',null);
   let G=old&&old.v===1&&isKey(old.ek)&&typeof old.room==='string'&&Array.isArray(old.players)&&(!old.qid||qs.has(old.qid))?old:foFresh(rid(5),mkKey(),load('fo-opts',{}));
-  let S=null,msg='',dead=false,last={},net=null,wasOn='',note='',eg=[],egFor='',from=0,shownDay=foDay();
+  let S=null,msg='',dead=false,last={},net=null,wasOn='',note='',eg=[],egFor='',from=0,shownDay=foDay(),view='';
   const used=load('fo-used',[]).filter(i=>qs.has(i));
   const isOn=p=>Date.now()-(last[p.cid]||0)<13000;
   const saveGame=()=>{if(!dead){G.ts=Date.now();save('fo-game',G)}};
   const pub=()=>{if(!dead)send(G.ek,'s',foPublicView(G))};
-  // ---- solo: S is the daily flight or the endless one
+  // ---- solo: S is the daily flight, the endless one, or a trip: an earlier day or seven questions on one theme
   const today=()=>foDay();
+  const runKey=m=>m==='daily'||m==='endless'?'fo-'+m:'fo-trip';
   const loadRun=k=>{const r=load(k,null);return r&&Array.isArray(r.ids)&&r.ids.every(i=>qs.has(i))&&Array.isArray(r.res)&&['ask','show','over'].includes(r.phase)?r:null};
   const daily=()=>{const d=loadRun('fo-daily');return d&&d.day===today()?d:null};
-  const saveRun=()=>{if(S&&!dead)save(S.mode==='daily'?'fo-daily':'fo-endless',S)};
-  const flight=()=>foDaily(today(),ids,FO_PLACES);
+  const saveRun=()=>{if(S&&!dead)save(runKey(S.mode),S)};
+  const dealt=day=>foDaily(day,ids,[qs.theme,qs.kind]),flight=()=>dealt(today());
   const hold=()=>daily()?.phase==='over'?[]:flight();
   // Today's questions count as used, so Endless brings new ones.
   const seenToday=()=>{const d=flight();for(const i of d)if(!used.includes(i))used.push(i);save('fo-used',used);return d};
   const pick=()=>{const id=foPick(ids,used,hold(),randInt);save('fo-used',used);return id};
+  // Seven from one theme, never two from the same long list.
+  const themed=g=>{
+    const all=ids.filter(i=>qs.theme(i)===g),mine=used.filter(i=>all.includes(i)),out=[];
+    for(let k=0;k<FO_DAILY;k++)out.push(foPick(all,mine,[...hold(),...all.filter(i=>out.some(o=>qs.kind(o)===qs.kind(i)))],randInt));
+    for(const i of out)if(!used.includes(i))used.push(i);
+    save('fo-used',used);return out;
+  };
   const scoreOf=r=>r.res.reduce((s,x)=>s+x.p,0);
   const curQ=()=>qs.get(S.ids[S.res.length-(S.phase==='ask'?0:1)]);
   const ask=()=>{S.phase='ask';S.endAt=Date.now()+FO_SECS*1000;msg='';saveRun();render();$('ans')?.focus()};
   const passed=()=>S.res.map(r=>`<i class="${r.t==null?'none':'l'+r.t}"></i>`).join('');
-  function startSolo(mode){
-    const was=mode==='daily'?daily():loadRun('fo-endless');
-    if(was&&(mode==='daily'||was.phase!=='over')){S=was;msg='';from=scoreOf(S);render();$('ans')?.focus();return}
-    S=mode==='daily'?{mode,day:today(),ids:seenToday(),res:[]}:{mode,ids:[pick()],res:[],lives:FO_LIVES};
+  function startSolo(mode,v){
+    const was=mode==='daily'?daily():loadRun(runKey(mode));view='';
+    if(was&&(mode==='daily'||was.phase!=='over'&&was.mode===mode&&(mode==='endless'||(mode==='past'?was.day:was.theme)===v))){S=was;msg='';from=scoreOf(S);render();$('ans')?.focus();return}
+    S=mode==='daily'?{mode,day:today(),ids:seenToday(),res:[]}:mode==='past'?{mode,day:v,ids:dealt(v),res:[]}:mode==='theme'?{mode,theme:v,ids:themed(v),res:[]}:{mode,ids:[pick()],res:[],lives:FO_LIVES};
     from=0;ask();
   }
   function settle(i){
@@ -360,21 +424,23 @@ function host(){
   }
   function submit(){
     const text=$('ans')?.value||'';if(!text.trim()||S?.phase!=='ask')return;
-    const q=curQ(),i=foCheck(q,text,lex);
+    const q=curQ(),i=foCheck(q,text);
     if(i>=0&&foExact(q,text)>=0)return settle(i);
     msg=i>=0?fixText(q.ans[i].a):missText(text.trim());
     const el=$('msg');if(el)el.textContent=msg;say(msg);
     if(i>=0)putFix(q.ans[i].a);else $('ans').select();
   }
   function nextSolo(){
-    const done=S.mode==='daily'?S.res.length>=S.ids.length:S.lives<=0;
+    const done=S.mode!=='endless'?S.res.length>=S.ids.length:S.lives<=0;
     if(!done){if(S.mode==='endless')S.ids.push(pick());return ask()}
     S.phase='over';note='';
     if(S.mode==='daily')save('fo-stats',foStreak(load('fo-stats',{}),S.day,scoreOf(S)));
-    else{const best=load('fo-best',{score:0}),now=scoreOf(S);S.isBest=now>(Number(best.score)||0);if(S.isBest)save('fo-best',{score:now,asked:S.res.length})}
+    if(S.day){const d=load('fo-days',{});d[S.day]=Math.max(d[S.day]||0,scoreOf(S));for(const k in d)if(k<today()-FO_PAST)delete d[k];save('fo-days',d)}
+    if(S.mode==='endless'){const best=load('fo-best',{score:0}),now=scoreOf(S);S.isBest=now>(Number(best.score)||0);if(S.isBest)save('fo-best',{score:now,asked:S.res.length})}
     saveRun();render();
   }
-  const shareText=()=>`Far Out, ${new Date(S.day*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}\n${foBars(S.res)}\n${scoreOf(S)} of ${FO_DAILY*100} points, reached ${foStop(scoreOf(S),FO_DAILY*100)}\n${baseUrl()}`;
+  const dayName=(d,o={month:'short',day:'numeric'})=>new Date(d*864e5).toLocaleDateString('en-US',{...o,timeZone:'UTC'});
+  const shareText=()=>`Far Out, ${S.day?dayName(S.day):FO_THEMES[S.theme]}\n${foBars(S.res)}\n${scoreOf(S)} of ${FO_DAILY*100} points, reached ${foStop(scoreOf(S),FO_DAILY*100)}\n${baseUrl()}`;
   async function share(){
     const text=shareText();
     if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text})}catch{}return}
@@ -386,10 +452,12 @@ function host(){
     if(egFor!==k){egFor=k;eg=foExamples(q,randInt,5,given.map(a=>q.ans.findIndex(x=>x.a===a)))}
     return eg.length?`<div><p>${title}</p><div class="eg">${eg.map(a=>`<span>${esc(a.a)}</span>`).join('')}</div></div>`:'';
   };
-  const tiers=q=>[4,3,2,1,0].map(t=>`<p><b>${FO_TIERS[t].n}, ${FO_TIERS[t].p}:</b> ${q.ans.filter(a=>a.t===t).map(a=>esc(a.a)).join(', ')}</p>`).join('');
-  const allAnswers=q=>`<details><summary>See all ${q.ans.length} answers</summary>${tiers(q)}</details>`;
+  // Some lists run to thousands of answers, so they are only written out when somebody opens them.
+  const tiers=q=>{const more=q.ans.filter(a=>a.h).length;return [4,3,2,1,0].map(t=>{const a=q.ans.filter(a=>a.t===t&&!a.h);return a.length?`<p><b>${FO_TIERS[t].n}, ${FO_TIERS[t].p}:</b> ${a.map(a=>esc(a.a)).join(', ')}</p>`:''}).join('')+(more?`<p><b>${nf(more)} more</b> count too, but are not listed here.</p>`:'')};
+  const allAnswers=q=>`<details data-all="${q.id}"><summary>See the answers</summary></details>`;
+  document.addEventListener('toggle',e=>{const d=e.target;if(!d.open||!d.dataset?.all||d.querySelector('.every'))return;d.insertAdjacentHTML('beforeend',`<div class="every" tabindex="0" role="region" aria-label="Every answer">${tiers(qs.get(d.dataset.all))}</div>`)},true);
   function renderSolo(){
-    const isD=S.mode==='daily',max=FO_DAILY*100,total=scoreOf(S),n=S.res.length+(S.phase==='ask'?1:0);
+    const isD=S.mode!=='endless',today7=S.mode==='daily',max=FO_DAILY*100,total=scoreOf(S),n=S.res.length+(S.phase==='ask'?1:0);
     const lives=`<span class="pips" role="img" aria-label="${S.lives} of ${FO_LIVES} lives left">${[1,2,3].map(i=>`<i class="${i>S.lives?'gone':''}"></i>`).join('')}</span>`;
     const steps=`<span class="steps" aria-hidden="true">${passed()}${S.phase==='ask'?'<i class="now"></i>':''}${'<i></i>'.repeat(Math.max(0,S.ids.length-n))}</span>`;
     const top=`<div class="hud">${isD?steps:lives}<span class="note"><span class="wide">Question </span>${n}${isD?' of '+S.ids.length:''}</span><span class="num">${nf(total)}<span class="sr"> points</span></span><button class="quiet" data-a="home">Leave</button></div>`;
@@ -404,9 +472,9 @@ function host(){
       fly();return;
     }
     const st=load('fo-stats',{}),best=load('fo-best',{score:0});
-    paint(`<div class="play over"><div><h1 data-say>${isD?`You reached ${foStop(total,max)}`:`You lasted ${plural(S.res.length,'question')}`}</h1><p class="said" data-say>${isD?`${total} of ${max} points.${st.streak>1?` ${st.streak} days in a row.`:''}${st.played>1?` Your best is ${st.best}.`:''}`:`${plural(total,'point')}. ${S.isBest?'New personal best!':`Your best is ${nf(best.score)}.`}`}</p></div>${isD?sky(total,max,from):''}
-      <div class="row">${isD?'<button class="main" data-a="share" data-focus>Share result</button><button class="quiet" data-a="endless">Play endless</button>':'<button class="main" data-a="endless" data-focus>Play again</button>'}<button class="quiet" data-a="home">Done</button></div>${note?`<p class="note" data-say>${esc(note)}</p>`:''}
-      <p class="note">Open a question to see every answer.</p><div class="rows">${S.res.map((r,i)=>{const q=qs.get(S.ids[i]);return `<details class="log"><summary class="rw">${lvl(r.t)}<div>${r.a?esc(r.a):'No answer'}<small>${esc(q.q)}</small></div><div class="pts">${r.p}</div></summary>${tiers(q)}</details>`}).join('')}</div>${isD?'<p class="note">A new flight leaves at midnight.</p>':''}</div>`);
+    paint(`<div class="play over"><div><h1 data-say>${isD?`You reached ${foStop(total,max)}`:`You lasted ${plural(S.res.length,'question')}`}</h1><p class="said" data-say>${isD?`${total} of ${max} points.${!today7?` ${S.day?dayName(S.day,{month:'long',day:'numeric'}):FO_THEMES[S.theme]}.`:`${st.streak>1?` ${st.streak} days in a row.`:''}${st.played>1?` Your best is ${st.best}.`:''}`}`:`${plural(total,'point')}. ${S.isBest?'New personal best!':`Your best is ${nf(best.score)}.`}`}</p></div>${isD?sky(total,max,from):''}
+      <div class="row">${isD?'<button class="main" data-a="share" data-focus>Share result</button>'+(today7?'<button class="quiet" data-a="endless">Play endless</button>':S.mode==='past'?'<button class="quiet" data-a="view" data-v="past">Another day</button>':'<button class="quiet" data-a="view" data-v="themes">Another theme</button>'):'<button class="main" data-a="endless" data-focus>Play again</button>'}<button class="quiet" data-a="home">Done</button></div>${note?`<p class="note" data-say>${esc(note)}</p>`:''}
+      <p class="note">Open a question to see every answer.</p><div class="rows">${S.res.map((r,i)=>{const id=S.ids[i];return `<details class="log" data-all="${id}"><summary class="rw">${lvl(r.t)}<div>${r.a?esc(r.a):'No answer'}<small>${esc(qs.text(id))}</small></div><div class="pts">${r.p}</div></summary></details>`}).join('')}</div>${today7?'<p class="note">A new flight leaves at midnight.</p>':''}</div>`);
   }
   // ---- group game on the big screen
   const gq=()=>qs.get(G.qid);
@@ -415,15 +483,24 @@ function host(){
   function toLobby(){if(dlg.open)dlg.close();G.phase='lobby';G.round=0;G.qid='';G.q='';G.history=[];for(const p of G.players){p.score=0;p.ans=p.last=null}saveGame();render();pub()}
   const seat=p=>`<div class="seat ${isOn(p)?'':'off'}" data-say="${esc(p.name)} is ${isOn(p)?'in':'offline'}"><i class="dot" style="background:${p.color}"></i><span>${esc(p.name)}</span><button data-a="kick" data-cid="${esc(p.cid)}" aria-label="Remove ${esc(p.name)}">X</button></div>`;
   const waitText=()=>{const out=G.players.filter(p=>!p.ans);return `${G.players.length-out.length} of ${G.players.length} answered`+(out.length&&out.length<=3&&G.players.length>1?`. Waiting for ${out.map(p=>p.name).join(', ')}`:'')};
+  // The two lists behind the home screen: earlier days and themes.
+  function renderPick(){
+    const past=view==='past',t=loadRun('fo-trip'),on=t&&t.phase!=='over'?t:null,days=load('fo-days',{});
+    const item=(v,name,sub)=>`<button class="pick" data-a="${past?'past':'theme'}" data-v="${v}"><b>${name}</b><span>${sub}</span></button>`;
+    const list=past?Array.from({length:FO_PAST},(_,i)=>today()-1-i).map(d=>item(d,dayName(d,{weekday:'short',month:'short',day:'numeric'}),on?.day===d?'Continue':days[d]!=null?days[d]+' points':'Play'))
+      :Object.entries(FO_THEMES).map(([g,n])=>item(g,n,on?.theme===g?'Continue':ids.filter(i=>qs.theme(i)===g).length+' questions'));
+    paint(`<div class="play picks"><div class="row top"><h1 data-say>${past?'Past flights':'Pick a theme'}</h1><button class="quiet" data-a="home" data-focus>Back</button></div><p>${past?'Play any of the last 30 days. Your streak only counts the daily flight.':`Seven questions on one subject, ${FO_SECS} seconds each.`}</p><div class="pickgrid">${list.join('')}</div></div>`);
+  }
   function renderHome(){
+    if(view)return renderPick();
     const u=baseUrl(),n=G.players.length,d=daily(),st=load('fo-stats',{}),e=loadRun('fo-endless'),best=load('fo-best',{score:0});let svg='';
     if(u&&hasCrypto()&&typeof qrcode==='function'){const k=qrcode(0,'M');k.addData(u+'#f-'+G.room+'-'+G.ek);k.make();svg=k.createSvgTag({cellSize:8,margin:0,scalable:true})}
     const qr=!hasCrypto()?'<p class="warn">Open this page over https before phones join.</p>':svg?`<div class="qr" role="img" aria-label="QR code to join">${svg}</div><p class="note">Scan with your phone camera to join.</p>`:u?'<p class="warn">The QR code tool did not load. You can still play solo.</p>':'<p class="warn">Open this page from its web address so phones can join.</p>';
     const dDone=d?.phase==='over',streak=st.last>=today()-1&&st.streak>1?` ${st.streak} days in a row.`:'';
     paint(`<div class="home"><div><p><a href="index.html">All games</a></p><h1>Far Out</h1><p class="lead">Any right answer moves your rocket. The one nobody else thinks of moves it furthest.</p>${sky(dDone?scoreOf(d):0,FO_DAILY*100)}
-      <div class="modes"><div class="mode"><div><h2>Daily flight</h2><p class="note">${dDone?`Done for today: ${scoreOf(d)} points, reached ${foStop(scoreOf(d),FO_DAILY*100)}.${streak}`:`Seven new questions every day, ${FO_SECS} seconds each. Same for everyone.${streak}`}</p></div><button class="${n||dDone?'quiet':'main'}" data-a="daily">${dDone?'Results':d?'Continue':'Launch'}</button></div>
+      <div class="modes"><div class="mode"><div><h2>Daily flight</h2><p class="note">${dDone?`Done for today: ${scoreOf(d)} points, reached ${foStop(scoreOf(d),FO_DAILY*100)}.${streak}`:`Seven new questions every day, ${FO_SECS} seconds each. Everyone gets the same seven.${streak}`}</p></div><button class="${n||dDone?'quiet':'main'}" data-a="daily">${dDone?'Results':d?'Continue':'Launch'}</button></div>
       <div class="mode"><div><h2>Endless</h2><p class="note">New questions until you miss three.${best.score?` Your best is ${nf(best.score)}.`:''}</p></div><button class="${dDone&&!n?'main':'quiet'}" data-a="endless">${e&&e.phase!=='over'?'Continue':'Play'}</button></div></div>
-      <div class="row" style="margin-top:14px"><button class="quiet" data-a="help">How to play</button></div></div>
+      <div class="row" style="margin-top:14px"><button class="quiet" data-a="view" data-v="themes">Themes</button><button class="quiet" data-a="view" data-v="past">Past flights</button><button class="quiet" data-a="help">How to play</button></div></div>
       <div class="party"><h2>Play together</h2>${qr}${n?`<div class="seats">${G.players.map(seat).join('')}</div>`:'<p>Up to 12 players, each on their own phone. Give the same answer as somebody else and you both get half.</p>'}<div class="row">${n?'<button class="main" data-a="start">Start group game</button>':''}<button class="quiet" data-a="settings">Settings</button></div><p class="note">${G.rounds} questions, ${G.timer} seconds each. ${n?(online()?'Ready to play.':'Connecting to phones...'):''}</p></div></div>`);
   }
   function renderGroup(){
@@ -453,7 +530,7 @@ function host(){
     if(dead)return;
     if(S?.phase==='ask'&&Date.now()>=S.endAt){
       // Whatever is typed when time runs out still counts.
-      return settle(foCheck(curQ(),$('ans')?.value||'',lex));
+      return settle(foCheck(curQ(),$('ans')?.value||'',true));
     }
     if(foWoke(G)||foTimeout(G)){saveGame();pub();if(!S)render()}
     const end=S?(S.phase==='ask'?S.endAt:0):G.phase==='ask'?G.deadline:0,el=$('clk');
@@ -468,7 +545,7 @@ function host(){
     if(!dlg.open)dlg.showModal();
   }
   function openHelp(){
-    swap(dlg,`<div class="row top"><h2 id="dlgt">How to play</h2><button class="main" data-a="close">Got it</button></div><div class="set-sec"><p>You get a question with lots of right answers. Give one. The harder it is to think of, the more it scores.</p><p>If an answer is not on our list, keep trying until time runs out. If you misspell one, we fix it and you launch again to confirm.</p></div><div class="set-sec"><table><tr><th>Level</th><th>Points</th><th>Say, a country in Africa</th></tr>${[4,3,2,1,0].map(t=>`<tr><td>${FO_TIERS[t].n}</td><td>${FO_TIERS[t].p}</td><td>${['Egypt','Morocco','Senegal','Gabon','Lesotho'][t]}</td></tr>`).join('')}</table><p class="note">The levels are our own judgment, not a survey.</p></div>`);
+    swap(dlg,`<div class="row top"><h2 id="dlgt">How to play</h2><button class="main" data-a="close">Got it</button></div><div class="set-sec"><p>You get a question with lots of right answers. Give one. The harder it is to think of, the more it scores.</p><p>Most questions take hundreds of answers. If yours is not on our list, keep trying until time runs out. If you misspell one or type half of it, we suggest what you meant and you launch again to confirm.</p></div><div class="set-sec"><table><tr><th>Level</th><th>Points</th><th>Say, a country</th></tr>${[4,3,2,1,0].map(t=>`<tr><td>${FO_TIERS[t].n}</td><td>${FO_TIERS[t].p}</td><td>${['France','Sweden','Panama','Malawi','Tuvalu'][t]}</td></tr>`).join('')}</table><p class="note">The levels are our own judgment, not a survey.</p></div>`);
     if(!dlg.open)dlg.showModal();
   }
   function onMsg(m){
@@ -477,7 +554,7 @@ function host(){
     const p=G.players.find(x=>x.cid===m.cid);if(!p)return;
     const was=isOn(p);last[m.cid]=Date.now();
     if(m.t==='hi'){if(!was&&!S&&G.phase==='lobby')render();return}
-    if(m.t==='ans'&&foAnswer(G,gq(),m.cid,m,lex)){if(!p.ans&&p.fix)send(G.ek,'s',{t:'fix',cid:p.cid,go:G.go,n:p.fix.n,a:p.fix.a});if(foAllIn(G))return reveal();saveGame();if(!S)refreshAsk();pub()}
+    if(m.t==='ans'&&foAnswer(G,gq(),m.cid,m)){if(!p.ans&&p.fix)send(G.ek,'s',{t:'fix',cid:p.cid,go:G.go,n:p.fix.n,a:p.fix.a});if(foAllIn(G))return reveal();saveGame();if(!S)refreshAsk();pub()}
   }
   document.addEventListener('submit',e=>{if(e.target.id==='fa'){e.preventDefault();if(!dead)submit()}});
   document.addEventListener('click',e=>{
@@ -488,7 +565,10 @@ function host(){
     else if(a==='skip'&&S?.phase==='ask')settle(-1);
     else if(a==='next'&&S?.phase==='show')nextSolo();
     else if(a==='share')share();
-    else if(a==='home'){S=null;note='';render()}
+    else if(a==='past')startSolo(a,v);
+    else if(a==='theme')startSolo(a,b.dataset.v);
+    else if(a==='view'){S=null;note='';view=b.dataset.v;render();scrollTo(0,0)}
+    else if(a==='home'){S=null;view='';note='';render()}
     else if(a==='help')openHelp();
     else if(a==='settings')openSettings();
     else if(a==='close')dlg.close();
@@ -505,7 +585,7 @@ function host(){
     else if(a==='nextRound'&&G.phase==='reveal'){if(G.round<G.rounds)startRound();else{G.phase='over';saveGame();render();pub()}}
     else if(a==='again'||a==='lobby')toLobby();
   });
-  save('fo-tab',tab);window.keepGame?.(()=>S?S.mode==='daily'?'fo-daily':'fo-endless':'fo-game',()=>!S&&G.players.some(isOn),()=>dead);
+  save('fo-tab',tab);window.keepGame?.(()=>S?runKey(S.mode):'fo-game',()=>!S&&G.players.some(isOn),()=>dead);
   addEventListener('storage',e=>{if(e.key==='fo-tab'&&!dead&&e.newValue!==JSON.stringify(tab)){dead=true;if(dlg.open)dlg.close();conns.forEach(c=>c.end());paint('<div class="phone mid"><h1>Far Out is open in another tab</h1><p>Keep playing in the newest tab.</p><p><a href="far-out.html">Use this tab</a></p></div>')}});
   document.addEventListener('visibilitychange',wakeReq);wakeReq();
   connect(()=>[{key:G.ek,ch:'t'}],onMsg,()=>{if(dead)return;const n=online();if(n!==net){net=n;if(!S&&G.phase==='lobby')render()}pub()});
